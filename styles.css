@@ -125,18 +125,12 @@ li {
   font-size: 14px;
 }
 
-.site-footer span {
-  float: left;
+.site-footer p {
+  margin: 0 0 4px;
 }
 
-.site-footer a {
-  float: right;
-}
-
-.site-footer .license {
-  clear: both;
-  margin: 0;
-  padding-top: 8px;
+.site-footer p:last-child {
+  margin-bottom: 0;
 }
 
 @media (max-width: 600px) {
