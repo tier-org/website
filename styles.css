@@ -65,10 +65,32 @@ a:focus {
 }
 
 .github-link {
+  display: inline-block;
+  padding: 5px 12px;
+  border: 1px solid #d1d9e0;
+  border-radius: 6px;
+  background: #f6f8fa;
+  color: #1f2328;
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
   white-space: nowrap;
 }
 
+.github-link:visited {
+  color: #1f2328;
+}
+
+.github-link:hover {
+  border-color: #d1d9e0;
+  background: #f3f4f6;
+  text-decoration: none;
+}
+
 .github-link img {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
   vertical-align: middle;
 }
 
@@ -131,6 +153,14 @@ li {
 
 .site-footer p:last-child {
   margin-bottom: 0;
+}
+
+.footer-project-links {
+  margin: 8px 0 !important;
+}
+
+.footer-project-links .github-link {
+  font-size: 13px;
 }
 
 @media (max-width: 600px) {

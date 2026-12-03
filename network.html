@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="How Tier nodes connect, identify peers, discover users, and protect application messages.">
     <title>Network - Tier</title>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tier">
+    <meta property="og:title" content="Network - Tier">
+    <meta property="og:description" content="How Tier nodes connect, identify peers, discover users, and protect application messages.">
+    <meta property="og:url" content="https://tier.org/network.html">
+    <meta property="og:image" content="https://tier.org/assets/tier-logo.png">
+    <meta property="og:image:alt" content="Tier logo">
+    <meta name="twitter:card" content="summary">
     <link rel="icon" href="assets/tier-logo.png">
     <link rel="stylesheet" href="styles.css">
   </head>
@@ -21,7 +29,7 @@
           <a href="messenger.html">Messenger</a>
           <a class="github-link" href="https://github.com/tier-org/tier-core">
             <img src="assets/github-mark.png" width="18" height="18" alt="">
-            <span>GitHub</span>
+            <span>View on GitHub</span>
           </a>
         </nav>
       </header>
@@ -34,7 +42,7 @@
           not a central message store.
         </p>
 
-        <section>
+        <section id="node-identity-and-transport">
           <h2>Node identity and transport</h2>
           <p>
             Each node runs <code>tierd</code> and has a persistent Ed25519
@@ -120,7 +128,7 @@
           </p>
         </section>
 
-        <section>
+        <section id="network-config">
           <h2>Networks and operation</h2>
           <p>
             A node joins one named network, such as <code>mainnet</code>.
@@ -130,16 +138,43 @@
             binaries.
           </p>
           <p>
-            The daemon exposes a local Unix admin socket used by
-            <code>tierctl</code> and applications. See the
-            <a href="https://github.com/tier-org/tier-core/blob/main/docs/network.md">network operations guide</a>
-            for configuration and administration.
+            Private networks must configure the same name and reachable seed
+            addresses on all nodes. For example, <code>/etc/tier/tierd.toml</code>
+            can contain:
+          </p>
+          <pre><code>network = "lab"
+seeds = ["10.0.0.10:7777", "10.0.0.11:7777"]</code></pre>
+          <p>
+            <code>seeds</code> replaces the compiled mainnet seed list;
+            providing an empty list leaves the node isolated. The network and
+            seed settings can also be supplied with <code>TIER_NETWORK</code>
+            and <code>TIER_SEEDS</code>.
+          </p>
+          <p>
+            The daemon exposes a local Unix admin socket, normally
+            <code>/run/tierd/tierd.sock</code>. Use <code>tierctl</code> to
+            inspect the local node:
+          </p>
+          <pre><code>sudo tierctl id
+sudo tierctl peers
+sudo tierctl user ls</code></pre>
+          <p>
+            <code>tierctl peers</code> reports this node's local membership
+            counts, not a network-wide census. Node and hosted-user identities
+            are stored locally; keep their seed files protected and backed up.
           </p>
         </section>
       </main>
 
       <footer class="site-footer">
         <p><a href="index.html">Tier home</a> | <a href="https://github.com/tier-org">GitHub organization</a></p>
+        <p class="footer-project-links">
+          <a class="github-link" href="https://github.com/tier-org/tier-core">
+            <img src="assets/github-mark.png" width="16" height="16" alt="">
+            <span>View on GitHub</span>
+          </a>
+          <!-- Add the full IPFS URL for this site here after publication. -->
+        </p>
         <p>Contact: <a href="mailto:hello@tier.org">hello@tier.org</a></p>
         <p>
           OpenPGP key:
