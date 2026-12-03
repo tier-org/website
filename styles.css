@@ -27,9 +27,14 @@ a:focus {
 }
 
 .site-header {
-  overflow: hidden;
   padding: 18px 0;
   border-bottom: 1px solid #ddd;
+}
+
+.site-header:after {
+  display: block;
+  clear: both;
+  content: "";
 }
 
 .brand {
@@ -114,7 +119,6 @@ li {
 }
 
 .site-footer {
-  overflow: hidden;
   padding: 14px 0 20px;
   border-top: 1px solid #ddd;
   color: #666;
@@ -127,6 +131,12 @@ li {
 
 .site-footer a {
   float: right;
+}
+
+.site-footer .license {
+  clear: both;
+  margin: 0;
+  padding-top: 8px;
 }
 
 @media (max-width: 600px) {

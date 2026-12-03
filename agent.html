@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Tier Agent collects host telemetry and delivers it to a Tier collector.">
+    <title>Agent - Tier</title>
+    <link rel="icon" href="assets/tier-logo.png">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <a class="brand" href="index.html">
+          <img src="assets/tier-logo.png" width="32" height="32" alt="">
+          <span>Tier</span>
+        </a>
+        <nav aria-label="Main navigation">
+          <a href="network.html">Network</a>
+          <a href="agent.html" aria-current="page">Agent</a>
+          <a href="messenger.html">Messenger</a>
+          <a class="github-link" href="https://github.com/tier-org/tier-core">
+            <img src="assets/github-mark.png" width="18" height="18" alt="">
+            <span>GitHub</span>
+          </a>
+        </nav>
+      </header>
+
+      <main>
+        <h1>Tier Agent</h1>
+        <p class="project-description">
+          Tier Agent sends host metrics and events over the Tier network to a
+          collector that stores and exposes the received data locally.
+        </p>
+
+        <section>
+          <h2>Components</h2>
+          <ul>
+            <li>
+              An <strong>agent</strong> runs on a monitored host, reads samples
+              from a local source, and sends them to the configured collector.
+            </li>
+            <li>
+              A <strong>collector</strong> receives samples, stores them on its
+              host, and provides a local query socket. An instance can run both
+              roles on the same host.
+            </li>
+            <li>
+              Both the agent host and collector need a running
+              <code>tierd</code> connected to the same Tier network.
+            </li>
+          </ul>
+          <p>
+            The packaged host-metrics source reports load, memory, disk,
+            uptime, and systemd unit state every 15 seconds by default.
+            Custom commands can provide additional samples.
+          </p>
+        </section>
+
+        <section>
+          <h2>Data and delivery</h2>
+          <p>
+            A source writes one sample per line. A <code>gauge</code> is a
+            replaceable value, such as current memory usage. An
+            <code>event</code> is an append-only record, such as a deployment
+            notification.
+          </p>
+          <pre><code>gauge host.mem_used_pct 51.7
+event deploy.release v1.2.3 started</code></pre>
+          <p>
+            Samples are sent as end-to-end sealed Tier messages to the
+            collector. Communicators can relay the ciphertext but cannot read
+            the sample contents. Delivery is best-effort and online-only:
+            samples are not spooled for later delivery when the collector is
+            unavailable.
+          </p>
+        </section>
+
+        <section>
+          <h2>Storage and access</h2>
+          <p>
+            The collector stores data locally, by default under
+            <code>/var/lib/tier-agent/data</code>. Gauges are kept as a current
+            snapshot; events are segmented and retained according to the
+            collector configuration (seven days by default). The local query
+            socket can return all data or filter by a key.
+          </p>
+          <p>
+            An optional web dashboard displays current gauges and recent
+            events. It is not a time-series database: gauge history, alerting,
+            and offline replay are not provided.
+          </p>
+        </section>
+
+        <section>
+          <h2>Dashboard security</h2>
+          <p>
+            The dashboard is disabled by default. When enabled, it listens on
+            <code>127.0.0.1:8080</code> by default and has no built-in
+            authentication or TLS. Keep it on loopback or restrict access
+            with a firewall or a trusted reverse proxy that provides both.
+            Binding to <code>0.0.0.0</code> or <code>::</code> exposes it to
+            reachable hosts.
+          </p>
+          <p>
+            Use SSH port forwarding for remote access, for example:
+          </p>
+          <pre><code>ssh -N -L 8080:127.0.0.1:8080 operator@collector</code></pre>
+        </section>
+
+        <section>
+          <h2>Setup</h2>
+          <p>
+            Bootstrap a collector, optionally enabling its local dashboard:
+          </p>
+          <pre><code>sudo tier-agent bootstrap collector --enable-web-server</code></pre>
+          <p>Then configure each monitored host with the collector's Tier address:</p>
+          <pre><code>sudo tier-agent bootstrap client --collector=&lt;COLLECTOR-ADDRESS&gt;</code></pre>
+          <p>
+            Bootstrap writes configuration and identity seeds and enables the
+            matching systemd units. Use <code>tier-agent id</code> to print an
+            agent's Tier user ID. See the
+            <a href="https://github.com/tier-org/tier-core/blob/main/docs/agent.md">Agent documentation</a>
+            for configuration, queries, and custom sample sources.
+          </p>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <span><a href="index.html">Tier home</a></span>
+        <a href="mailto:hello@tier.org">hello@tier.org</a>
+        <p class="license">
+          Tier software is licensed under the
+          <a href="https://github.com/tier-org/tier-core/blob/main/LICENSE">Apache License, Version 2.0</a>.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>
