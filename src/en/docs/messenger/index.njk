@@ -1,0 +1,140 @@
+---
+layout: docs.njk
+title: "Messenger - Tier Docs"
+description: "tier-messenger: start it, manage identity and contacts, keys and commands, encryption suites, and local data."
+currentPage: "docs"
+docSlug: "messenger"
+pageH1: "Messenger"
+---
+
+<p>
+  <code>tier-messenger</code> is the interactive terminal messenger included in the Tier package.
+  It connects to the local <code>tierd</code> over its Unix admin socket. The daemon must be running
+  and connected to the same Tier network as the people you want to reach.
+</p>
+
+<section id="start">
+  <h2>Start</h2>
+  <pre><code>sudo tier-messenger</code></pre>
+  <p>
+    On a packaged install the admin socket is accessible to root only, hence <code>sudo</code> (see
+    <a href="/{{ lang }}/docs/administration#admin-socket">Admin socket</a>).
+  </p>
+  <p>
+    The messenger chats as a user identity hosted on the node. Without options it uses the only
+    hosted identity, or creates one if there is none. If the node hosts several, select one:
+  </p>
+  <pre><code>sudo tier-messenger --as &lt;64-hex-user-id&gt;</code></pre>
+  <p>
+    The identity lives on the node, in <code>/var/lib/tier/users/</code>, not in the messenger. To use
+    it on another node, import its seed there with <code>tierctl user add &lt;seed&gt;</code> (see
+    <a href="/{{ lang }}/docs/identity#users">User identity</a>).
+  </p>
+</section>
+
+<section id="contacts">
+  <h2>Contacts and verification</h2>
+  <p>
+    Type <code>:profile</code> to see your user ID (64 hex) and the same ID as a Tier address. Either
+    can be shared. To add a contact, type <code>:contacts/add</code> and enter their 64-hex ID or
+    Tier address in either form; the messenger stores the hex ID (see
+    <a href="/{{ lang }}/docs/addresses">Addresses</a>).
+  </p>
+  <p>
+    Verify the full ID with the person over a separate trusted channel. <code>:contacts/verify</code>
+    sets a verified marker, but it is only a reminder that you did that check, not an independent
+    identity check.
+  </p>
+</section>
+
+<section id="keys">
+  <h2>Keys</h2>
+  <p>The interface is keyboard-driven and modal, vim-like.</p>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>h</code> / <code>l</code> or ← / →</td><td>Focus the chats or messages pane</td></tr>
+      <tr><td><code>j</code> / <code>k</code> or ↓ / ↑</td><td>Move within the focused pane</td></tr>
+      <tr><td><code>g</code> / <code>G</code></td><td>Top / bottom of the pane</td></tr>
+      <tr><td><code>y</code></td><td>Copy the selected message (messages pane)</td></tr>
+      <tr><td><code>i</code> or <code>Enter</code></td><td>Write a message (insert mode)</td></tr>
+      <tr><td><code>Enter</code> while writing</td><td>Send</td></tr>
+      <tr><td><code>Esc</code></td><td>Return to normal mode</td></tr>
+      <tr><td><code>:</code></td><td>Command line</td></tr>
+      <tr><td><code>?</code></td><td>In-app help</td></tr>
+      <tr><td><code>:q</code></td><td>Quit (there is no bare <code>q</code>)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="commands">
+  <h2>Commands</h2>
+  <table>
+    <thead>
+      <tr><th>Command</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>:profile</code></td><td>Show your ID and address</td></tr>
+      <tr><td><code>:profile/name [name]</code></td><td>Set your local display name</td></tr>
+      <tr><td><code>:contacts</code></td><td>Address book</td></tr>
+      <tr><td><code>:contacts/add</code></td><td>Add a contact; prompts for the ID or address, then a name</td></tr>
+      <tr><td><code>:contacts/rename [name]</code></td><td>Rename the selected contact</td></tr>
+      <tr><td><code>:contacts/remove</code></td><td>Remove the selected contact</td></tr>
+      <tr><td><code>:contacts/verify</code></td><td>Toggle the selected contact's verified marker</td></tr>
+      <tr><td><code>:contacts/suite &lt;suite&gt;</code></td><td>Suite for the selected contact; <code>default</code> clears the override</td></tr>
+      <tr><td><code>:set</code></td><td>Settings</td></tr>
+      <tr><td><code>:set suite &lt;suite&gt;</code></td><td>Default suite: <code>classical</code>, <code>hybrid</code>, or <code>pq</code></td></tr>
+      <tr><td><code>:password/set</code></td><td>Enable the local UI lock</td></tr>
+      <tr><td><code>:password/off</code></td><td>Disable the local UI lock</td></tr>
+      <tr><td><code>:lock</code></td><td>Lock now</td></tr>
+      <tr><td><code>:q</code></td><td>Quit</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <code>hybrid</code> is the default suite. See <a href="/{{ lang }}/docs/encryption#suites">Suites</a>
+    for what each one does. The lock is application access control only; it does not encrypt the
+    messenger's database.
+  </p>
+</section>
+
+<section id="delivery">
+  <h2>Delivery</h2>
+  <p>
+    Messages are end-to-end sealed for the recipient and authenticated by the sender's identity.
+    Clients find each other through communicators; when possible a message travels directly between
+    nodes, otherwise through a communicator relay that sees only ciphertext.
+  </p>
+  <p>
+    Delivery is best-effort and online-only. The recipient's messenger, or another subscriber for that
+    user, must be connected to receive a message; the network does not queue messages for offline
+    users. A check mark means the recipient node delivered the message to a live subscriber; it is
+    not a read receipt.
+  </p>
+</section>
+
+<section id="local-data">
+  <h2>Local data</h2>
+  <p>
+    Contacts, names, settings, and conversation history are stored locally in SQLite, not in the
+    network. The database path is <code>$XDG_DATA_HOME/tier-messenger/store.db</code>, or
+    <code>$HOME/.local/share/tier-messenger/store.db</code>, in the environment of the account that
+    runs the messenger. It is not encrypted; use operating-system account security or disk
+    encryption to protect history.
+  </p>
+</section>
+
+<section id="options">
+  <h2>Options</h2>
+  <pre><code>tier-messenger [--sock &lt;path&gt;] [--db &lt;path&gt;] [--as &lt;user-id&gt;]
+tier-messenger --version</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>--sock &lt;path&gt;</code></td><td>Admin socket of <code>tierd</code>; default <code>/run/tierd/tierd.sock</code>.</td></tr>
+      <tr><td><code>--db &lt;path&gt;</code></td><td>Messenger database.</td></tr>
+      <tr><td><code>--as &lt;user-id&gt;</code></td><td>Hosted user identity to chat as.</td></tr>
+      <tr><td><code>--version</code></td><td>Print the version.</td></tr>
+    </tbody>
+  </table>
+</section>

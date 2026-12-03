@@ -1,0 +1,203 @@
+---
+layout: docs.njk
+title: "Installation - Tier Docs"
+description: "Install, update, and remove Tier on Ubuntu, or build it from source."
+currentPage: "docs"
+docSlug: "installation"
+pageH1: "Installation"
+---
+
+<p>
+  Tier ships as a single <code>.deb</code> package named <code>tierd</code>. It contains
+  <code>tierd</code>, <code>tierctl</code>, <code>tier-messenger</code>, and
+  <code>tier-agent</code>, the systemd units, and the default configuration. The binaries
+  link their transport and crypto libraries statically; the only shared dependency is glibc.
+  There are two package sources: the official GitHub releases, and the Geek Foundation PPA.
+</p>
+
+<section>
+  <h2>Requirements</h2>
+  <ul>
+    <li>Ubuntu 22.04 or 24.04 (the package floor is <code>libc6 &gt;= 2.34</code>). The PPA supports 24.04 only.</li>
+    <li><code>amd64</code>, the architecture current releases ship.</li>
+    <li><code>curl</code> and <code>sudo</code>.</li>
+    <li>IPv4 reachability to GitHub, or a proxy (see <a href="#ipv6-only-networks">IPv6-only networks</a>).</li>
+  </ul>
+</section>
+
+<section id="github-releases">
+  <h2>Install from GitHub releases</h2>
+  <p>
+    The install script downloads the release <code>.deb</code> from
+    <a href="https://github.com/tier-org/tier-core/releases" target="_blank" rel="noopener noreferrer">tier-core releases</a>,
+    installs it with <code>apt</code> so dependencies resolve, and copies the chosen
+    config preset to <code>/etc/tier/tierd.toml</code> on first install only. It never
+    overwrites an existing config. Re-running is safe: an already-installed version is skipped.
+  </p>
+
+  <p>Client node (default):</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash</code></pre>
+
+  <p>Validator node:</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --preset=validator</code></pre>
+
+  <p>Exact version (the default is the latest release):</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --version=v0.7.2</code></pre>
+
+  <p>
+    After installation the service is enabled for boot but not started, so you can review
+    the config first:
+  </p>
+  <pre><code>sudoedit /etc/tier/tierd.toml
+sudo systemctl start tierd</code></pre>
+  <p>
+    On first start the node creates its Ed25519 identity under <code>/var/lib/tier</code> and
+    joins through the seeds compiled into the binary; no seed argument is required. See
+    <a href="/{{ lang }}/docs/first-run">First run</a> for the next steps.
+  </p>
+
+  <h3>Manual install</h3>
+  <p>
+    Download <code>tierd_&lt;version&gt;_amd64.deb</code> from the
+    <a href="https://github.com/tier-org/tier-core/releases/latest" target="_blank" rel="noopener noreferrer">latest release</a>, then:
+  </p>
+  <pre><code>sudo apt install ./tierd_X.Y.Z_amd64.deb
+sudo cp /usr/share/doc/tierd/tierd.client.toml /etc/tier/tierd.toml   # or tierd.validator.toml
+sudoedit /etc/tier/tierd.toml
+sudo systemctl start tierd</code></pre>
+  <p>Use <code>apt install ./file.deb</code>, not <code>dpkg -i</code>, so dependencies are pulled in.</p>
+</section>
+
+<section id="updating">
+  <h2>Updating</h2>
+  <p>
+    The update script installs the latest release only if it is newer than the installed
+    one. <code>/etc/tier/tierd.toml</code> is a dpkg conffile and is preserved. The package
+    does not restart <code>tierd</code> on upgrade, so the script restarts it itself, but only
+    if it was already running: a deliberately stopped node stays stopped.
+  </p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/update.sh | sudo bash</code></pre>
+
+  <h3>Manual update</h3>
+  <pre><code>sudo apt install ./tierd_X.Y.Z_amd64.deb
+sudo systemctl restart tierd</code></pre>
+  <p>
+    The explicit restart is required: the package's <code>postinst</code> enables but does not
+    restart the service, so a running node keeps the old binary until it is restarted.
+  </p>
+</section>
+
+<section id="ppa">
+  <h2>Geek Foundation PPA</h2>
+  <p>
+    An alternative package source for Ubuntu 24.04 (noble), maintained by
+    <a href="https://github.com/GeekFoundation/tier-ppa" target="_blank" rel="noopener noreferrer">Geek Foundation</a>
+    as the <a href="https://launchpad.net/~geekfoundation/+archive/ubuntu/tier" target="_blank" rel="noopener noreferrer">ppa:geekfoundation/tier</a>
+    Launchpad archive. It is not part of the tier-core release process: PPA packages may lag
+    behind the GitHub releases.
+  </p>
+  <p>
+    The install script adds the PPA, installs <code>tierd</code>, and copies a config preset to
+    <code>/etc/tier/tierd.toml</code>. It is idempotent: re-running skips completed steps and
+    never overwrites an existing config.
+  </p>
+
+  <p>Client node:</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash</code></pre>
+
+  <p>Client node with automatic updates:</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash -s -- --unattended-upgrade</code></pre>
+
+  <p>Validator node:</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash -s -- --preset=validator</code></pre>
+
+  <p>Validator node with automatic updates:</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash -s -- --preset=validator --unattended-upgrade</code></pre>
+
+  <p>Review <code>/etc/tier/tierd.toml</code> if needed, then start the daemon:</p>
+  <pre><code>sudo systemctl start tierd</code></pre>
+
+  <h3>Automatic updates</h3>
+  <p>
+    With <code>--unattended-upgrade</code>, Ubuntu's <code>unattended-upgrades</code> checks for
+    new versions once a day and upgrades automatically. A running node restarts on the new
+    binary; a stopped node stays stopped. To disable automatic updates only:
+  </p>
+  <pre><code>sudo rm -f /etc/apt/apt.conf.d/51geekfoundation-tier</code></pre>
+</section>
+
+<section id="ipv6-only-networks">
+  <h2>IPv6-only networks</h2>
+  <p>
+    GitHub serves its API and release assets over IPv4 only: <code>api.github.com</code>,
+    <code>github.com</code>, and the asset hosts have no AAAA record. On a pure IPv6 network the
+    install and update scripts cannot reach the <code>.deb</code> directly. Route them through a
+    dual-stack proxy:
+  </p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh \
+  | sudo bash -s -- --proxy=http://PROXY_HOST:3128</code></pre>
+  <p>
+    <code>--proxy</code> accepts <code>http://</code>, <code>https://</code>, and
+    <code>socks5h://</code>; use <code>socks5h</code> so the proxy also resolves DNS.
+    <code>update.sh</code> takes the same flag. A CONNECT or SOCKS proxy tunnels TLS to GitHub
+    unchanged, so it never sees the plaintext; it only needs to be reachable over IPv6 and able
+    to egress over IPv4.
+  </p>
+  <p>
+    curl also honours <code>https_proxy</code> and <code>ALL_PROXY</code>, but
+    <code>curl | sudo bash</code> drops the environment: pass <code>--proxy</code> or run with
+    <code>sudo -E</code>. The script itself comes from <code>raw.githubusercontent.com</code>,
+    which has IPv6, so only the in-script GitHub calls need the proxy.
+  </p>
+  <p>
+    Avoid reverse-proxy mirrors that re-terminate TLS and re-serve the <code>.deb</code>. Release
+    assets are not separately signed, so TLS to GitHub is the only integrity guarantee, and a
+    terminating mirror replaces it with trust in the mirror.
+  </p>
+</section>
+
+<section id="build-from-source">
+  <h2>Build from source</h2>
+  <p>
+    Requires a C++20 compiler, CMake 3.25 or newer, Ninja, Git, Perl, and the repository
+    submodules. On Debian or Ubuntu:
+  </p>
+  <pre><code>sudo apt-get install build-essential cmake git ninja-build perl
+git clone --recurse-submodules https://github.com/tier-org/tier-core.git
+cd tier-core</code></pre>
+
+  <p>Release build, with the same flags the published packages use:</p>
+  <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTIER_SANITIZE=OFF
+cmake --build build -j</code></pre>
+
+  <p>
+    The default configuration is a Debug build with AddressSanitizer and
+    UndefinedBehaviorSanitizer enabled and warnings treated as errors, intended for development:
+  </p>
+  <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build -j
+ctest --test-dir build --output-on-failure</code></pre>
+
+  <p>
+    A build needs Git metadata with a reachable <code>vX.Y.Z</code> tag to derive its version.
+    Without it, pass the version explicitly with <code>-DTIER_VERSION_OVERRIDE=X.Y.Z</code>.
+    Binaries are written under <code>build/apps/</code>; this includes <code>tier-vanity</code>,
+    which the package does not ship.
+  </p>
+</section>
+
+<section id="uninstall">
+  <h2>Uninstall</h2>
+  <p>Remove the package and keep <code>/etc/tier</code>:</p>
+  <pre><code>sudo apt remove tierd</code></pre>
+  <p>Remove the package and all configuration:</p>
+  <pre><code>sudo apt purge tierd
+sudo rm -rf /etc/tier</code></pre>
+  <p>If you installed from the PPA, also remove the repository:</p>
+  <pre><code>sudo add-apt-repository --remove ppa:geekfoundation/tier</code></pre>
+  <p>
+    Neither command removes state: the node identity under <code>/var/lib/tier</code> and the
+    agent data under <code>/var/lib/tier-agent</code> stay on disk. See
+    <a href="/{{ lang }}/docs/identity">Identity model</a> before you delete or move them.
+  </p>
+</section>

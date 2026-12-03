@@ -1,0 +1,107 @@
+---
+layout: docs.njk
+title: "Philosophy - Tier Docs"
+description: "Why Tier exists: a digital courier without a global ledger, decentralized services as network roles, and privacy controlled by the user."
+currentPage: "docs"
+docSlug: "philosophy"
+pageH1: "Philosophy"
+---
+
+<p>
+  Tier is a digital courier. Its basic job is to deliver your message to its recipient
+  reliably. On the way, the courier can stop somewhere and do something for you, using other
+  participants' resources and paying for them from your budget.
+</p>
+<p>
+  Four ideas follow from this.
+</p>
+
+<section id="traceless">
+  <h2>1. Traceless: no one has to store everything</h2>
+  <p>
+    Decentralized networks are usually associated with blockchains. We think this association is
+    wrong by nature: a blockchain is the least efficient way to store information. Everyone stores
+    everything, although nobody needs everything to confirm that a message or a transfer is
+    authentic. That authenticity usually matters only to the sender, the recipient, and a few
+    observers.
+  </p>
+  <p>
+    As a result, validators and miners that must keep the whole chain grow without bound and spend
+    their disks on data that nobody needs in 99% of cases. Cryptographic security is not tied to
+    storage in any way.
+  </p>
+  <p>
+    Tier sends messages and payments without forcing the whole network to keep them. This is the
+    first idea of the network: use without leaving traces, including <strong>traceless
+    payments</strong>. Participants who want their data kept can take part in the network's economy
+    and delegate storage to keepers, the participants who choose to provide it.
+  </p>
+</section>
+
+<section id="services">
+  <h2>2. Decentralized services, not just decentralized storage</h2>
+  <p>
+    In most networks the meaning of decentralization is distorted: only storage is decentralized,
+    while the main services stay in the hands of specific people and companies. We do not trust a
+    transfer on a blockchain; we trust the number a blockchain explorer shows us, and the explorer
+    is a centralized service that copies data from one database to another and adds indexes.
+  </p>
+  <p>
+    The second idea of Tier is built-in network roles that do not stop at storage
+    (<code>keeper</code>) but go further, to roles such as <code>transmitter</code> and
+    <code>validator</code> (see <a href="/{{ lang }}/docs/network#roles">Roles</a>). The network is
+    meant to provide as many of the roles the market needs as possible, with an economy in which a
+    participant who takes a role becomes a full partner and is paid for the resources provided.
+    Projects launched on Tier get fault-tolerant infrastructure from the capacity of those
+    participants.
+  </p>
+  <p>
+    Decentralized computing has been proposed many times. Tier aims to deliver it, on CPU, GPU, and
+    NPU, together with decentralized data transfer for services such as VPN and peer-to-peer calls.
+  </p>
+</section>
+
+<section id="privacy">
+  <h2>3. Privacy that you control</h2>
+  <p>
+    The meaning of anonymity is distorted too. Tag a wallet once, and everyone knows you and all
+    your transfers, thanks to public explorers.
+  </p>
+  <p>
+    Tier applies zero-knowledge proofs to both recipients and amounts, so a payment is visible only
+    to those you choose to tell about it. You, and only you, decide what to show and to whom. Every
+    transfer goes to a new address: nobody except you and your counterparties knows whom you paid or
+    who paid you, and how much. See <a href="/{{ lang }}/docs/zk-payments">Zero-knowledge payments</a>.
+  </p>
+</section>
+
+<section id="storage">
+  <h2>4. Storage is the application's choice</h2>
+  <p>
+    Tier has no blockchain by default. Technically, Tier places no restrictions on how your
+    application stores information: you decide what to store and how. Tier's job is to deliver it
+    reliably.
+  </p>
+  <p>
+    For products that need a blockchain, such as a DEX, and for any decentralized application that
+    must reliably append data block by block, we plan two things:
+  </p>
+  <ul>
+    <li>a general-purpose blockchain with smart contracts and decentralized computing;</li>
+    <li>an SDK for building your own blockchain systems, with your own nodes and your own consensus.</li>
+  </ul>
+  <p>
+    Both run on top of the network as applications. The base network itself stays without a global
+    ledger.
+  </p>
+</section>
+
+<section id="status">
+  <h2>Where this stands</h2>
+  <p>
+    The ideas above describe where the network is going. Today it delivers end-to-end encrypted
+    messages and telemetry between nodes (see <a href="/{{ lang }}/docs#status">What works today</a>).
+    Payments, paid roles, keepers, computing, the blockchain, and the SDK are not implemented yet; the payment design is
+    described in <a href="/{{ lang }}/docs/zk-payments">Zero-knowledge payments</a>.
+  </p>
+</section>

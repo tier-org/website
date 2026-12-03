@@ -1,0 +1,115 @@
+---
+layout: docs.njk
+title: "Administration - Tier Docs"
+description: "Operate a Tier node: systemd service, sandboxing, admin socket, tierctl, hosted users, and backups."
+currentPage: "docs"
+docSlug: "administration"
+pageH1: "Administration"
+---
+
+<section id="service">
+  <h2>Service</h2>
+  <p>
+    The package installs <code>tierd.service</code>. A first install enables it for boot without
+    starting it; upgrades keep your enable/disable choice and do not restart a running node.
+  </p>
+  <pre><code>sudo systemctl start tierd
+sudo systemctl stop tierd
+sudo systemctl restart tierd
+systemctl status tierd
+journalctl -u tierd -f</code></pre>
+  <p>
+    The unit restarts the daemon on failure after 2 seconds. Arguments come from
+    <code>TIER_ARGS</code> in <code>/etc/tier/tierd.env</code>; see
+    <a href="/{{ lang }}/docs/configuration#daemon-arguments">Daemon arguments</a>.
+  </p>
+</section>
+
+<section id="sandbox">
+  <h2>Sandbox</h2>
+  <p>The packaged unit runs <code>tierd</code> without root and with a restricted view of the system:</p>
+  <ul>
+    <li><code>DynamicUser=yes</code>: a transient service account allocated by systemd.</li>
+    <li>Persistent state in <code>/var/lib/tier</code>, mode <code>0700</code>. With a dynamic user, systemd keeps it at <code>/var/lib/private/tier</code> and links it as <code>/var/lib/tier</code>.</li>
+    <li>Runtime directory <code>/run/tierd</code>, mode <code>0750</code>, for the admin socket.</li>
+    <li>No capabilities, <code>NoNewPrivileges</code>, read-only system (<code>ProtectSystem=strict</code>), no access to home directories, private <code>/tmp</code> and devices.</li>
+    <li>Protected kernel tunables, modules, logs, control groups, clock, and hostname.</li>
+    <li>Only <code>AF_INET</code>, <code>AF_INET6</code>, and <code>AF_UNIX</code> sockets; no new namespaces, no SUID/SGID, no writable-executable memory, native system calls only, filtered to <code>@system-service</code> without <code>@privileged</code> and <code>@resources</code>.</li>
+  </ul>
+</section>
+
+<section id="admin-socket">
+  <h2>Admin socket</h2>
+  <p>
+    The daemon exposes a local Unix socket, <code>/run/tierd/tierd.sock</code>, with mode
+    <code>0660</code>, owned by the service's dynamic account. <code>tierctl</code>,
+    <code>tier-messenger</code>, and <code>tier-agent</code> use it, so on a packaged install
+    they run as root.
+  </p>
+  <p>
+    Override the path with <code>--sock &lt;path&gt;</code> (<code>tierctl</code>,
+    <code>tier-messenger</code>), <code>TIER_ADMIN_SOCK</code> (<code>tierctl</code>), or
+    <code>admin_socket</code> in the <code>tier-agent</code> config.
+  </p>
+</section>
+
+<section id="tierctl">
+  <h2>tierctl</h2>
+  <table>
+    <thead>
+      <tr><th>Command</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tierctl id</code></td><td>Print this node's peer ID (64 hex).</td></tr>
+      <tr><td><code>tierctl peers</code></td><td>Counts from the node's local membership view and the list of infrastructure peers. Client-only peers are counted but not listed. This is the default command.</td></tr>
+      <tr><td><code>tierctl user add [seed]</code></td><td>Host a new user identity, or import one from a 64-hex Ed25519 seed. Prints the user ID.</td></tr>
+      <tr><td><code>tierctl user ls</code></td><td>List the user IDs hosted on this node.</td></tr>
+      <tr><td><code>tierctl user rm &lt;user-id&gt;</code></td><td>Stop hosting a user identity.</td></tr>
+      <tr><td><code>tierctl send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>Send an encrypted node-to-node message to a device.</td></tr>
+      <tr><td><code>tierctl send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>Send from a local user to a user; fans out to the recipient's online devices.</td></tr>
+      <tr><td><code>tierctl stream &lt;user-id&gt;</code></td><td>Subscribe as a local user and print its message and receipt stream.</td></tr>
+      <tr><td><code>tierctl status &lt;user-id&gt;</code></td><td>Print a user's online status: <code>online</code>, <code>offline</code>, or <code>unknown</code>.</td></tr>
+      <tr><td><code>tierctl inbox</code></td><td>Print and drain received node messages.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Peer and user IDs are 64 hexadecimal characters. <code>suite</code> is <code>classical</code>,
+    <code>hybrid</code>, or <code>pq</code>, default <code>hybrid</code> (see
+    <a href="/{{ lang }}/docs/encryption#suites">Encryption</a>).
+  </p>
+</section>
+
+<section id="hosted-users">
+  <h2>Hosted users</h2>
+  <p>
+    A node can host several user identities. Each one is stored as
+    <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code> (the 32-byte Ed25519 seed, mode
+    <code>0600</code>) and reloaded on restart. They are managed only with <code>tierctl</code>
+    or created by applications, never through configuration. While a user has a live subscriber,
+    the node keeps it enrolled in the user directory; see
+    <a href="/{{ lang }}/docs/identity#users">Identity model</a>.
+  </p>
+</section>
+
+<section id="backups">
+  <h2>Backups</h2>
+  <p>
+    The node seed and the user seeds are the identities. Anyone with a copy can act as that node
+    or user; losing them loses the identity. Back them up with access controls appropriate for
+    secret keys:
+  </p>
+  <pre><code>sudo tar -C /var/lib/tier -czf tier-identity.tar.gz node_key users</code></pre>
+  <p>
+    <code>tierd</code> refuses to start if <code>node_key</code> is present but unreadable, the
+    wrong size, or corrupt: it never silently replaces an existing identity. A new key is generated
+    only when the file is absent.
+  </p>
+</section>
+
+<section id="updates">
+  <h2>Updates</h2>
+  <p>
+    See <a href="/{{ lang }}/docs/installation#updating">Updating</a> for GitHub releases and
+    <a href="/{{ lang }}/docs/installation#ppa">Geek Foundation PPA</a> for unattended upgrades.
+  </p>
+</section>

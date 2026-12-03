@@ -1,0 +1,112 @@
+---
+layout: docs.njk
+title: "Agent adapters - Tier Docs"
+description: "Extension points of tier-agent: source commands and compiled-in collector sinks."
+currentPage: "docs"
+docSlug: "agent-adapters"
+pageH1: "Agent adapters"
+---
+
+<p>
+  This page describes the extension points for telemetry sources and collector destinations. It is
+  for contributors changing the Tier source tree. Adapters are not dynamically loaded plugins: a
+  collector sink must be compiled into <code>tier-agent</code>, and a separately built adapter cannot
+  be installed and enabled at runtime.
+</p>
+
+<section id="status">
+  <h2>Current status</h2>
+  <ul>
+    <li>The agent can run a periodic source command.</li>
+    <li>The collector registers only the built-in local file store as a sink. There are no built-in Prometheus, InfluxDB, or OTLP sinks yet.</li>
+    <li>The query socket and the web dashboard read from the local store; a new sink does not automatically become visible through them.</li>
+    <li><code>persistence = "keeper"</code> is accepted by the config parser but ignored; it does not enable a Keeper backend.</li>
+  </ul>
+</section>
+
+<section id="source">
+  <h2>Telemetry source</h2>
+  <p>
+    To collect data from another local program, set the agent's <code>exec</code>. The command runs
+    periodically and its standard output is parsed as one sample per line (see
+    <a href="/{{ lang }}/docs/agent#samples">Samples</a>). Keys and values are strings. The packaged
+    <code>host-metrics.sh</code> is a working example. This is a command-line integration, not a
+    storage adapter, and delivery stays online-only.
+  </p>
+</section>
+
+<section id="sink">
+  <h2>Collector sink</h2>
+  <p>
+    Implement a C++ class deriving from <code>tier::agent::Sink</code> in
+    <code>apps/agent/src/sink.hpp</code>. The collector calls <code>write(sender_hex, envelope)</code>
+    for each accepted telemetry envelope, after message-type filtering, the <code>accept_from</code>
+    check, duplicate filtering, and envelope decoding.
+  </p>
+  <ul>
+    <li><code>sender_hex</code> is the authenticated sender's Tier user ID in hexadecimal.</li>
+    <li><code>Envelope</code> holds a sender sequence number, a capture timestamp, and samples. Each sample has a kind (<code>gauge</code> or <code>event</code>), a key, and an opaque string value.</li>
+    <li>Gauges are the latest value per sender and key; events are append-only history. An adapter must document how it maps these semantics to its backend.</li>
+  </ul>
+  <pre><code>#include &lt;string&gt;
+
+#include "sink.hpp"
+
+namespace tier::agent {
+
+class ExampleSink final : public Sink {
+ public:
+  void write(const std::string&amp; sender_hex,
+             const Envelope&amp; envelope) override;
+  void flush() override;
+};
+
+}  // namespace tier::agent</code></pre>
+
+  <h3>Contract</h3>
+  <ul>
+    <li><code>write()</code> runs synchronously on the collector's receive loop. Do not block on network I/O there: use a bounded, drop-oldest queue and a worker for remote backends.</li>
+    <li><code>write()</code> has no error return. Make drops and backend failures observable.</li>
+    <li><code>flush()</code> is called during collector shutdown. Workers must stop cleanly, and shutdown flushing should have a bounded wait.</li>
+    <li>Delivery is not exactly-once: agents do not spool while offline, and the duplicate filter is bounded in-memory state. Do not promise durable retries or exactly-once delivery unless the adapter implements and tests them.</li>
+    <li>Treat keys and values as input data, not backend syntax: escape or encode them for the target protocol, and do not assume gauge values are numeric.</li>
+  </ul>
+</section>
+
+<section id="add">
+  <h2>Add a sink to Tier</h2>
+  <ol>
+    <li>Add the implementation under <code>apps/agent/src/</code> and its source file to <code>apps/agent/CMakeLists.txt</code>.</li>
+    <li>If operators configure it, add typed fields to <code>Config</code>, parse and validate them in <code>config.cpp</code>, update <code>apps/agent/integrations/collector.toml</code> and <code>apps/agent/tier-agent.example.toml</code>, and add parser tests. Do not commit credentials; document a safe way to provide secrets.</li>
+    <li>Construct the sink in <code>run_collector()</code> in <code>apps/agent/src/main.cpp</code> and add it to the <code>sinks</code> collection next to the local store. It must stay alive until all calls to <code>write()</code> and <code>flush()</code> have completed.</li>
+    <li>Add focused tests: sample-to-backend mapping, queue bounds and drops, shutdown flushing, configuration validation, and backend failures. Prefer a local mock endpoint to a live service.</li>
+    <li>Build <code>tier-agent</code>, run the relevant CTest tests, and document setup, configuration, limitations, and verification.</li>
+  </ol>
+  <pre><code>std::vector&lt;tier::agent::Sink*&gt; sinks{&amp;store};
+sinks.push_back(&amp;remote_sink);</code></pre>
+  <p><code>remote_sink</code> must be constructed in the same scope as <code>store</code> and live for the whole collector loop.</p>
+</section>
+
+<section id="build">
+  <h2>Build and test</h2>
+  <pre><code>git submodule update --init --recursive
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --target tier-agent test_agent_core -j2
+ctest --test-dir build --output-on-failure</code></pre>
+  <p>Add adapter tests to <code>tests/</code> and register them in <code>tests/CMakeLists.txt</code>. Use a mock backend so tests need no external services or credentials.</p>
+</section>
+
+<section id="ideas">
+  <h2>Contribution ideas</h2>
+  <p>Possible independent contributions, not commitments or supported features:</p>
+  <ul>
+    <li>Prometheus remote-write sink</li>
+    <li>OTLP metrics sink</li>
+    <li>InfluxDB line-protocol sink</li>
+    <li>More source-command examples for common host metrics</li>
+  </ul>
+  <p>
+    Before implementing a remote sink, describe its mapping for gauges and events, configuration and
+    secret handling, retry and drop behavior, and how operators can verify delivery.
+  </p>
+</section>

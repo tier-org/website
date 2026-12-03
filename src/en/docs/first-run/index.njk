@@ -1,0 +1,94 @@
+---
+layout: docs.njk
+title: "First run - Tier Docs"
+description: "Start a Tier node, check that it joined the network, and send a first message."
+currentPage: "docs"
+docSlug: "first-run"
+pageH1: "First run"
+---
+
+<p>
+  This page assumes the package is installed (see <a href="/{{ lang }}/docs/installation">Installation</a>).
+  After installation <code>tierd</code> is enabled for boot but not running.
+</p>
+
+<section>
+  <h2>1. Review the configuration</h2>
+  <p>
+    The active configuration is <code>/etc/tier/tierd.toml</code>. The default is the
+    <code>client</code> preset on <code>mainnet</code>: an edge node that dials out, works
+    behind NAT, and needs no open inbound port. For an ordinary node there is nothing to change.
+  </p>
+  <pre><code>sudoedit /etc/tier/tierd.toml</code></pre>
+  <p>
+    To run reachable infrastructure or join a private network, see
+    <a href="/{{ lang }}/docs/network">Network and roles</a> and
+    <a href="/{{ lang }}/docs/configuration">Configuration</a> first.
+  </p>
+</section>
+
+<section>
+  <h2>2. Start the node</h2>
+  <pre><code>sudo systemctl start tierd
+systemctl status tierd</code></pre>
+  <p>
+    On first start <code>tierd</code> generates its Ed25519 identity and stores the 32-byte seed
+    in <code>/var/lib/tier/node_key</code>. This seed is the node's permanent network name;
+    back it up (see <a href="/{{ lang }}/docs/identity#backups">Identity model</a>). The node
+    joins through the mainnet seeds compiled into the binary and learns the rest of the
+    membership by gossip.
+  </p>
+  <p>Follow the log:</p>
+  <pre><code>journalctl -u tierd -f</code></pre>
+</section>
+
+<section>
+  <h2>3. Check the node</h2>
+  <p>
+    <code>tierctl</code> talks to the daemon over its local admin socket,
+    <code>/run/tierd/tierd.sock</code>. On a packaged install the socket has mode
+    <code>0660</code> and belongs to the service's dynamic account, so run <code>tierctl</code>
+    and <code>tier-messenger</code> as root.
+  </p>
+  <pre><code>sudo tierctl id
+sudo tierctl peers</code></pre>
+  <p>
+    <code>tierctl id</code> prints the node's peer ID: 64 hexadecimal characters, the SHA-256 hash
+    of its Ed25519 public key. <code>tierctl peers</code> reports counts from this node's local
+    membership view and lists infrastructure peers. Peers whose only role is
+    <code>client</code> are summarized and not listed; their counts are local, not a
+    network-wide census.
+  </p>
+</section>
+
+<section>
+  <h2>4. Send a message</h2>
+  <p>Start the messenger:</p>
+  <pre><code>sudo tier-messenger</code></pre>
+  <p>
+    If the node hosts no user identity yet, the messenger creates one. A user identity is
+    separate from the node identity: it is the identity people talk to, and the node only hosts
+    it (see <a href="/{{ lang }}/docs/identity">Identity model</a>).
+  </p>
+  <ol>
+    <li>Type <code>:profile</code> to see your user ID and its address form. Give either one to the person you want to reach.</li>
+    <li>Type <code>:contacts/add</code> and enter their 64-hex user ID or Tier address, then an optional name.</li>
+    <li>Verify the full ID with that person over a separate trusted channel. The in-app verified marker is a reminder, not an identity check.</li>
+    <li>Select the contact, press <code>i</code> or <code>Enter</code> to compose, and <code>Enter</code> to send. <code>Esc</code> returns to normal mode, <code>:q</code> quits.</li>
+  </ol>
+  <p>
+    Both sides must be online at the same time: the network does not store messages for offline
+    recipients. A check mark means the recipient's node delivered the message to a live
+    subscriber; it is not a read receipt. See <a href="/{{ lang }}/docs/messenger">Messenger</a>
+    for the full interface.
+  </p>
+</section>
+
+<section>
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="/{{ lang }}/docs/agent">Agent</a>: collect host telemetry from other nodes.</li>
+    <li><a href="/{{ lang }}/docs/administration">Administration</a>: service, admin socket, hosted users, backups.</li>
+    <li><a href="/{{ lang }}/docs/installation#updating">Updating</a>: keep the node current.</li>
+  </ul>
+</section>

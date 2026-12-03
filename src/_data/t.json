@@ -1,0 +1,50 @@
+{
+  "en": {
+    "nav": {
+      "network": "Network",
+      "agent": "Agent",
+      "messenger": "Messenger",
+      "docs": "Docs",
+      "github": "View on GitHub"
+    },
+    "footer": {
+      "home": "Home",
+      "contact": "Contact",
+      "pgp": "PGP",
+      "license": "Licensed under"
+    },
+    "langLabel": "EN"
+  },
+  "ru": {
+    "nav": {
+      "network": "Сеть",
+      "agent": "Агент",
+      "messenger": "Мессенджер",
+      "docs": "Документация",
+      "github": "GitHub"
+    },
+    "footer": {
+      "home": "Главная",
+      "contact": "Контакт",
+      "pgp": "PGP",
+      "license": "Лицензия"
+    },
+    "langLabel": "RU"
+  },
+  "cn": {
+    "nav": {
+      "network": "网络",
+      "agent": "代理",
+      "messenger": "消息",
+      "docs": "文档",
+      "github": "GitHub"
+    },
+    "footer": {
+      "home": "主页",
+      "contact": "联系",
+      "pgp": "PGP",
+      "license": "许可证"
+    },
+    "langLabel": "CN"
+  }
+}

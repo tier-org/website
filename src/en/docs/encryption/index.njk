@@ -1,0 +1,109 @@
+---
+layout: docs.njk
+title: "Encryption - Tier Docs"
+description: "How Tier protects traffic: QUIC/TLS 1.3 between nodes and end-to-end sealed messages with classical, hybrid, and post-quantum suites."
+currentPage: "docs"
+docSlug: "encryption"
+pageH1: "Encryption"
+---
+
+<p>
+  Tier encrypts at two independent layers. The <strong>transport</strong> protects each
+  node-to-node connection. <strong>Sealed messages</strong> protect application data end to end,
+  so a communicator that relays a message forwards only ciphertext.
+</p>
+
+<section id="transport">
+  <h2>Transport</h2>
+  <ul>
+    <li>QUIC over UDP (ngtcp2) with TLS 1.3 only (OpenSSL 3.5). Older TLS versions are not offered.</li>
+    <li>Key exchange groups, in order of preference: <code>X25519MLKEM768</code> (hybrid post-quantum), then <code>X25519</code> as a compatibility fallback.</li>
+    <li>Each node presents a self-signed Ed25519 certificate carrying its identity key. The peer's ID is the SHA-256 of the key it presents; there is no external PKI (see <a href="/{{ lang }}/docs/identity#nodes">Node identity</a>).</li>
+    <li>The ALPN token is <code>tier/0/&lt;network&gt;</code>. A node accepts a connection only if the peer offers its exact protocol and network token, so nodes of different networks or protocol versions do not connect.</li>
+  </ul>
+</section>
+
+<section id="sealed-messages">
+  <h2>Sealed messages</h2>
+  <p>
+    An application message is sealed by the sending node to the recipient node's long-term
+    encryption keys (derived from its seed, see
+    <a href="/{{ lang }}/docs/identity#seed">Seed and derived keys</a>) and signed with the sender's
+    Ed25519 identity key. The recipient gets confidentiality (only it can decrypt) and sender
+    authenticity (it knows who sent the message and that nothing was changed). Messages between
+    users add a user envelope inside the sealed plaintext (see
+    <a href="/{{ lang }}/docs/identity#user-messages">User messages</a>).
+  </p>
+  <p>
+    The recipient's encryption keys come from its signed <code>enc_keys</code> announcement on a
+    direct connection, or from its signed presence record when resolved through a communicator.
+  </p>
+
+  <h3 id="suites">Suites</h3>
+  <p>The sender chooses a suite per message and tags it in the envelope:</p>
+  <table>
+    <thead>
+      <tr><th>Suite</th><th>Shared secret</th><th>Then</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>classical</code></td><td>X25519: a fresh ephemeral key per message, agreed with the recipient's X25519 key.</td><td rowspan="3">HKDF-SHA256, then ChaCha20-Poly1305</td></tr>
+      <tr><td><code>hybrid</code> (default)</td><td>Both: the X25519 secret followed by the ML-KEM-768 secret.</td></tr>
+      <tr><td><code>pq</code></td><td>ML-KEM-768: encapsulation to the recipient's ML-KEM key, a 1088-byte ciphertext.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <code>hybrid</code> stays confidential if either X25519 or ML-KEM is later broken.
+    <code>classical</code> interoperates with peers without post-quantum support; <code>pq</code> is
+    for a fully post-quantum posture. In the messenger the default can be set globally and per
+    contact; <code>tierctl send</code> and <code>send-user</code> take it as an argument.
+  </p>
+
+  <h3 id="construction">Construction</h3>
+  <ol>
+    <li>Build the key material <code>ikm</code> from the suite's shared secret or secrets.</li>
+    <li>Derive a 12-byte nonce: <code>HKDF-SHA256(ikm, salt = empty, info = "nonce")</code>.</li>
+    <li>Build the header: <code>"tier-msg-hdr-v1"</code>, the network name, the suite, the sender ID, the recipient ID, the ephemeral X25519 public key (if any), the ML-KEM ciphertext (if any), and the nonce.</li>
+    <li>Derive the 32-byte key: <code>HKDF-SHA256(ikm, salt = empty, info = header)</code>. The key is therefore bound to every header field.</li>
+    <li>Encrypt with ChaCha20-Poly1305, using the header as associated data.</li>
+    <li>Sign <code>"tier-msg-sig-v1" || header || ciphertext length || ciphertext</code> with the sender's Ed25519 identity key.</li>
+  </ol>
+  <p>
+    Each message gets a fresh ephemeral X25519 key or ML-KEM encapsulation, so its key is unique and
+    the nonce cannot repeat under the same key. A sealed message carries at most 60000 bytes of
+    plaintext, so the whole envelope fits one transport frame for every suite.
+  </p>
+
+  <h3 id="opening">Opening</h3>
+  <p>The recipient accepts a message only if all of these hold:</p>
+  <ul>
+    <li>the claimed sender ID is the SHA-256 of the identity key that the connection authenticated;</li>
+    <li>the signature verifies under that key;</li>
+    <li>the message is addressed to this node and to this network;</li>
+    <li>decryption succeeds.</li>
+  </ul>
+  <p>Malformed or unauthenticated input is dropped.</p>
+</section>
+
+<section id="metadata">
+  <h2>What others can see</h2>
+  <ul>
+    <li><strong>On the wire:</strong> QUIC/TLS traffic between nodes: addresses, ports, timing, and sizes.</li>
+    <li><strong>A relaying communicator:</strong> the sender and recipient IDs from the sealed header, the suite, sizes, and timing; never the plaintext. Communicators also see presence and enrollment metadata: which IDs are online and from which addresses.</li>
+    <li><strong>The recipient:</strong> the plaintext and the authenticated sender.</li>
+  </ul>
+  <p>
+    Sealed messages are encrypted to the recipient's long-term keys, without a ratchet. Each hop is
+    protected by TLS 1.3 with ephemeral key exchange, but whoever stores sealed ciphertext, for
+    example a relaying communicator, could decrypt it if the recipient's seed is later compromised.
+    Protect seeds accordingly.
+  </p>
+</section>
+
+<section id="local-data">
+  <h2>Local data</h2>
+  <p>
+    Encryption covers data in transit. Data at rest is not encrypted by Tier: identity seeds are
+    files with mode <code>0600</code>, the messenger history is an unencrypted SQLite database, and the
+    collector store is plain files. Use operating-system account security or disk encryption.
+  </p>
+</section>

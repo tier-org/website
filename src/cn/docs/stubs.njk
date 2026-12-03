@@ -1,0 +1,20 @@
+---js
+{
+  layout: "docs.njk",
+  currentPage: "docs",
+  pagination: {
+    data: "docs_nav.cn",
+    size: 1,
+    alias: "item",
+    before: (sections) => sections.flatMap((section) => section.items),
+  },
+  permalink: "/cn/docs/{% if item.slug %}{{ item.slug }}/{% endif %}",
+  eleventyComputed: {
+    title: (data) => `${data.item.title} - Tier 文档`,
+    description: (data) => data.item.title,
+    pageH1: (data) => data.item.title,
+    docSlug: (data) => data.item.slug,
+  },
+}
+---
+<p class="project-description">翻译进行中。 <a href="/en/docs{% if item.slug %}/{{ item.slug }}{% endif %}">English version</a></p>

@@ -1,0 +1,93 @@
+---
+layout: base.njk
+title: "Tier - Open peer-to-peer network"
+description: "An open-source peer-to-peer network for end-to-end encrypted messaging, zero-knowledge payments, telemetry, and data transfer."
+---
+
+<p class="project-description">
+  An open-source peer-to-peer network for end-to-end encrypted messaging,
+  zero-knowledge payments, telemetry, and data transfer.
+</p>
+
+<section>
+  <h2>Philosophy</h2>
+  <p>
+    Tier is a digital courier. It delivers your message to its recipient reliably and
+    privately, and on the way it can do work for you on other participants' resources,
+    paid from your budget.
+  </p>
+  <ul class="spaced">
+    <li>
+      <strong>Traceless by default.</strong> A blockchain makes everyone store everything,
+      although a message or a payment matters only to its sender, its recipient, and a few
+      observers. Cryptographic security does not depend on storage. Tier delivers messages and
+      payments without making the network keep them. Whoever wants a record can pay keepers to
+      store it.
+    </li>
+    <li>
+      <strong>Decentralized services, not just storage.</strong> In most networks only storage
+      is decentralized, and people still trust a centrally run explorer to show what happened.
+      In Tier the services themselves are network roles: relaying, storage, validation, and
+      later computing on CPU, GPU, and NPU, and streams such as VPN and calls. Participants are
+      paid for the resources they provide; projects get fault-tolerant infrastructure.
+    </li>
+    <li>
+      <strong>Privacy you control.</strong> On a public chain, one tagged wallet exposes its
+      whole history. Tier payments hide amounts and recipients with zero-knowledge proofs, and
+      every transfer goes to a new address. Only you and your counterparties know who paid whom
+      and how much. You decide what to show, and to whom.
+    </li>
+    <li>
+      <strong>Storage is the application's choice.</strong> Tier has no blockchain by default.
+      Tier's job is to deliver the data; how to store it is up to the application. For
+      applications that need an ordered log, such as a DEX, we plan a general-purpose blockchain
+      with smart contracts and decentralized computing, and an SDK for building your own
+      blockchain systems with your own nodes and your own consensus.
+    </li>
+  </ul>
+  <p>
+    Today the network delivers encrypted messages and telemetry. Zero-knowledge payments, paid
+    roles, and computing are in design: see <a href="/en/docs/philosophy">Philosophy</a> and
+    <a href="/en/docs/zk-payments">Zero-knowledge payments</a>.
+  </p>
+</section>
+
+<section>
+  <h2>Network</h2>
+  <p>
+    Tier connects independently operated nodes. Client nodes connect to
+    reachable communicator nodes for peer discovery, then attempt direct
+    connections. If a direct route is unavailable, communicators can
+    forward end-to-end encrypted traffic.
+  </p>
+  <p><a href="/en/network">Network architecture, protocols, security, and roles</a></p>
+</section>
+
+<section>
+  <h2>Software</h2>
+  <ul>
+    <li><a href="/en/agent">Tier Agent</a> collects host telemetry and sends it to a collector on the network.</li>
+    <li><a href="/en/messenger">Tier Messenger</a> provides end-to-end encrypted messaging between Tier users.</li>
+    <li><a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">Tier Core</a> contains the node, CLI, protocols, and shared libraries.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Project</h2>
+  <ul>
+    <li><a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">Source code</a></li>
+    <li><a href="/en/docs">Documentation</a></li>
+    <li><a href="https://github.com/tier-org" target="_blank" rel="noopener noreferrer">GitHub organization</a></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Contact</h2>
+  <p><a href="mailto:hello@tier.org">hello@tier.org</a></p>
+  <p class="key-info">
+    OpenPGP key:
+    <a href="https://keys.openpgp.org/vks/v1/by-fingerprint/414C0B337A6333D407E0135C018EC13A48E1685C" target="_blank" rel="noopener noreferrer">
+      <code>414C 0B33 7A63 33D4 07E0 135C 018E C13A 48E1 685C</code>
+    </a>
+  </p>
+</section>

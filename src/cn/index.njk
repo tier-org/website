@@ -1,0 +1,81 @@
+---
+layout: base.njk
+title: "Tier — 开放式点对点网络"
+description: "用于端对端加密消息、零知识支付、遥测和数据传输的开源点对点网络。"
+---
+
+<p class="project-description">
+  用于端对端加密消息、零知识支付、遥测和数据传输的开源点对点网络。
+</p>
+
+<section>
+  <h2>理念</h2>
+  <p>
+    Tier 是一名数字信使。它把您的消息可靠、私密地送达收件人；途中还可以利用其他参与者的资源为您办事，
+    费用从您的预算中支付。
+  </p>
+  <ul class="spaced">
+    <li>
+      <strong>默认不留痕迹。</strong>区块链让所有人保存所有数据，而一条消息或一笔转账通常只与发送方、
+      接收方和少数观察者有关。密码学安全性与存储无关。Tier 传递消息和支付，而不要求网络保存它们。
+      需要留存记录的人可以付费让存储者（keeper）保存。
+    </li>
+    <li>
+      <strong>去中心化的是服务，而不仅是存储。</strong>在大多数网络中，只有存储是去中心化的，人们仍然相信
+      中心化区块浏览器显示的数字。在 Tier 中，服务本身就是网络角色：转发、存储、验证，以及后续的
+      CPU、GPU、NPU 计算和 VPN、通话等数据流。参与者为提供的资源获得报酬，项目获得容错的基础设施。
+    </li>
+    <li>
+      <strong>隐私由您掌控。</strong>在公有链上，一个钱包一旦被标记，其全部历史都会暴露。Tier 支付用零知识证明
+      隐藏金额和收款人，每笔转账都发往新地址。谁向谁付了多少钱，只有您和您的交易对手知道。展示什么、
+      向谁展示，由您决定。
+    </li>
+    <li>
+      <strong>如何存储由应用决定。</strong>Tier 默认没有区块链。Tier 的任务是送达数据，如何存储由应用决定。
+      对于需要有序日志的应用（例如 DEX），我们计划提供支持智能合约和去中心化计算的通用区块链，
+      以及用于构建自有区块链系统（自有节点、自有共识）的 SDK。
+    </li>
+  </ul>
+  <p>
+    目前网络传递加密消息和遥测数据。零知识支付、付费角色和计算仍在设计中：参见
+    <a href="/cn/docs/philosophy">理念</a>和<a href="/cn/docs/zk-payments">零知识支付</a>。
+  </p>
+</section>
+
+<section>
+  <h2>网络</h2>
+  <p>
+    Tier 连接独立运营的节点。客户端节点连接到可访问的通信节点以发现对等体，
+    然后尝试直接连接。如果直接路由不可用，通信节点可以转发端对端加密流量。
+  </p>
+  <p><a href="/cn/network">网络架构、协议、安全性和角色</a></p>
+</section>
+
+<section>
+  <h2>软件</h2>
+  <ul>
+    <li><a href="/cn/agent">Tier Agent</a> 收集主机遥测数据并将其发送到网络上的收集器。</li>
+    <li><a href="/cn/messenger">Tier Messenger</a> 为 Tier 用户提供端对端加密消息。</li>
+    <li><a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">Tier Core</a> 包含节点、CLI、协议和共享库。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>项目</h2>
+  <ul>
+    <li><a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">源代码</a></li>
+    <li><a href="/cn/docs">文档</a></li>
+    <li><a href="https://github.com/tier-org" target="_blank" rel="noopener noreferrer">GitHub 组织</a></li>
+  </ul>
+</section>
+
+<section>
+  <h2>联系</h2>
+  <p><a href="mailto:hello@tier.org">hello@tier.org</a></p>
+  <p class="key-info">
+    OpenPGP 密钥：
+    <a href="https://keys.openpgp.org/vks/v1/by-fingerprint/414C0B337A6333D407E0135C018EC13A48E1685C" target="_blank" rel="noopener noreferrer">
+      <code>414C 0B33 7A63 33D4 07E0 135C 018E C13A 48E1 685C</code>
+    </a>
+  </p>
+</section>

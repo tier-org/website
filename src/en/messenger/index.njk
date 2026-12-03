@@ -1,0 +1,105 @@
+---
+layout: base.njk
+title: "Messenger - Tier"
+description: "Tier Messenger is a terminal application for end-to-end encrypted messages over Tier."
+currentPage: "messenger"
+---
+
+<h1>Messenger</h1>
+<p class="project-description">
+  Tier Messenger is a keyboard-driven terminal application for
+  end-to-end encrypted messages between Tier users.
+</p>
+
+<section>
+  <h2>Connection and identity</h2>
+  <p>
+    Messenger connects to a local <code>tierd</code> process through
+    its Unix admin socket. The daemon must be running and connected to
+    the same Tier network as the other participants.
+  </p>
+  <p>
+    A user identity is hosted on a node and identified by a 64-digit
+    hexadecimal ID. If the node has no identity, Messenger can create
+    one. To add a contact, enter their full ID and verify it with them
+    over a separate trusted channel. A local "verified" marker is a
+    reminder; it does not independently verify identity.
+  </p>
+</section>
+
+<section>
+  <h2>Encryption and authentication</h2>
+  <p>
+    Before sending, Messenger seals a message to the recipient's
+    published encryption keys and signs the envelope with the sender's
+    Ed25519 identity key. The signature authenticates the sender and
+    protects the envelope from modification. Communicators that relay
+    a message forward ciphertext, not plaintext.
+  </p>
+  <p>
+    The sender chooses an encryption suite per message. The default is
+    <code>hybrid</code>.
+  </p>
+  <ul>
+    <li>
+      <strong>Classical:</strong> X25519 key agreement, HKDF-SHA256
+      key derivation, and ChaCha20-Poly1305 authenticated encryption.
+    </li>
+    <li>
+      <strong>Hybrid (default):</strong> combines X25519 and ML-KEM-768
+      shared secrets before deriving the ChaCha20-Poly1305 key.
+    </li>
+    <li>
+      <strong>Post-quantum:</strong> uses ML-KEM-768 for key
+      encapsulation, followed by HKDF-SHA256 and ChaCha20-Poly1305.
+    </li>
+  </ul>
+  <p>
+    The hybrid suite is designed to remain confidential if either
+    X25519 or ML-KEM is later broken. The available suite can be set
+    globally or for an individual contact.
+  </p>
+</section>
+
+<section>
+  <h2>Delivery</h2>
+  <p>
+    Clients use communicator-assisted presence lookup to discover a
+    recipient. Messenger tries direct delivery first; if that fails,
+    a communicator can relay the sealed message. Delivery is
+    best-effort and online-only. The recipient Messenger, or another
+    live subscriber for that user, must be connected to receive it.
+  </p>
+  <p>
+    A delivery check mark means that a live subscriber received the
+    message; it is not a read receipt. The network does not queue
+    messages for offline users.
+  </p>
+</section>
+
+<section>
+  <h2>Local data and use</h2>
+  <p>
+    Contacts, display names, settings, and conversation history are
+    stored in a local SQLite database. The database is not encrypted
+    by Messenger; use operating-system account security or disk
+    encryption to protect local history. By default the database is
+    stored at <code>~/.local/share/tier-messenger/store.db</code>.
+  </p>
+  <p>
+    The interface uses keyboard navigation. Press <code>?</code> for
+    in-app help; <code>:</code> opens the command prompt, and
+    <code>:q</code> quits. Use <code>:contacts/add</code> to add a
+    contact and <code>:profile</code> to show your user ID.
+  </p>
+  <p>
+    Start the client with <code>sudo tier-messenger</code>. To select an
+    identity explicitly, use
+    <code>sudo tier-messenger --as &lt;64-hex-user-id&gt;</code>.
+  </p>
+  <p>
+    Full documentation: <a href="/en/docs/messenger">Messenger</a>,
+    <a href="/en/docs/identity">Identity model</a>,
+    <a href="/en/docs/encryption">Encryption</a>.
+  </p>
+</section>

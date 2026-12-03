@@ -1,0 +1,234 @@
+---
+layout: docs.njk
+title: "Addresses - Tier Docs"
+description: "The Tier address format: bech32m encoding of 32-byte IDs, both printed forms, validation rules, a test vector, and a reference implementation."
+currentPage: "docs"
+docSlug: "addresses"
+pageH1: "Addresses"
+---
+
+<p>
+  A Tier address is the text form of a 32-byte ID (see <a href="/{{ lang }}/docs/identity#ids">IDs</a>),
+  encoded with bech32m (<a href="https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki" target="_blank" rel="noopener noreferrer">BIP 350</a>)
+  under the human-readable prefix <code>tier</code>. It carries exactly the same bytes as the
+  64-character hexadecimal ID, adds a checksum that catches typos, and avoids characters that are
+  easy to confuse.
+</p>
+
+<section id="forms">
+  <h2>Two printed forms</h2>
+  <table>
+    <thead>
+      <tr><th>Form</th><th>Length</th><th>Example</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Elided (primary)</td><td>58</td><td><code>qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38snd9pcx</code></td></tr>
+      <tr><td>Prefixed</td><td>63</td><td><code>tier1qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38snd9pcx</code></td></tr>
+      <tr><td>Hex ID (for comparison)</td><td>64</td><td><code>05ca62c8eff20c96a64b37062000806ffa8cd06b185798db92b35fdff45d944f</code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    The prefix <code>tier</code> is always folded into the checksum. In the elided form it is not
+    printed, so the address looks like a random bech32 string. The prefixed form adds the visible
+    <code>tier</code> and the bech32 separator <code>1</code>. Both forms decode to the same ID and
+    are accepted everywhere an address is accepted.
+  </p>
+  <p>
+    The elided form can never be mistaken for the prefixed one: its alphabet excludes
+    <code>i</code> and <code>1</code>, so it cannot begin with <code>tier1</code>.
+  </p>
+</section>
+
+<section id="structure">
+  <h2>Structure</h2>
+  <table>
+    <thead>
+      <tr><th>Part</th><th>Symbols</th><th>Content</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Prefix</td><td>0 or 5</td><td><code>tier1</code> in the prefixed form only.</td></tr>
+      <tr><td>Data</td><td>52</td><td>The 256-bit ID regrouped into 5-bit symbols: 51 full symbols and 1 symbol carrying the last bit followed by 4 zero padding bits.</td></tr>
+      <tr><td>Checksum</td><td>6</td><td>bech32m checksum over the expanded prefix <code>tier</code> and the 52 data symbols.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Unlike Bitcoin segwit addresses there is no witness-version symbol: the data part is the ID and
+    nothing else.
+  </p>
+</section>
+
+<section id="alphabet">
+  <h2>Alphabet</h2>
+  <p>Each symbol is a 5-bit value written with the bech32 character set, indexed 0 to 31:</p>
+  <pre><code>qpzry9x8gf2tvdw0s3jn54khce6mua7l</code></pre>
+  <p>
+    The set is lowercase letters and digits without <code>1</code>, <code>b</code>,
+    <code>i</code>, and <code>o</code>. Addresses are printed in lowercase. An all-uppercase address
+    is accepted; a mixed-case one is rejected, as in BIP 173.
+  </p>
+</section>
+
+<section id="encoding">
+  <h2>Encoding</h2>
+  <ol>
+    <li><strong>Regroup bits.</strong> Read the 32 ID bytes as a big-endian bit stream and cut it into 5-bit groups, padding the last group with zero bits. This gives 52 values.</li>
+    <li><strong>Expand the prefix.</strong> For each character <code>c</code> of <code>tier</code>, take <code>ord(c) &gt;&gt; 5</code>; then a single <code>0</code>; then <code>ord(c) &amp; 31</code> for each character. For <code>tier</code> this is <code>[3, 3, 3, 3, 0, 20, 9, 5, 18]</code>.</li>
+    <li><strong>Compute the checksum.</strong> Run the bech32 polynomial <code>polymod</code> over <code>expanded prefix || data || [0, 0, 0, 0, 0, 0]</code> and XOR the result with the bech32m constant <code>0x2bc830a3</code>. The six checksum symbols are bits 25–29, 20–24, 15–19, 10–14, 5–9, and 0–4 of that value.</li>
+    <li><strong>Map to characters.</strong> Write the 52 data symbols and the 6 checksum symbols with the alphabet. That is the elided form; prepend <code>tier1</code> for the prefixed form.</li>
+  </ol>
+  <p>
+    <code>polymod</code> is the BCH code from BIP 173. It starts from <code>1</code> and, for each
+    5-bit value, shifts in the value and conditionally XORs the generators
+    <code>0x3b6a57b2</code>, <code>0x26508e6d</code>, <code>0x1ea119fa</code>,
+    <code>0x3d4233dd</code>, <code>0x2a1462b3</code>. Only the final constant differs from bech32
+    (<code>1</code>); bech32m fixes bech32's weakness to inserted or deleted <code>q</code>
+    characters before a final <code>p</code>.
+  </p>
+</section>
+
+<section id="decoding">
+  <h2>Decoding and validation</h2>
+  <p>A string is a valid address only if all of these hold:</p>
+  <ol>
+    <li>It is not mixed-case. It is then lowercased.</li>
+    <li>A leading <code>tier1</code>, if present, is removed.</li>
+    <li>Exactly 58 characters remain, all from the alphabet.</li>
+    <li><code>polymod(expanded prefix || 58 values)</code> equals <code>0x2bc830a3</code>.</li>
+    <li>Regrouping the 52 data symbols back to bytes leaves no extra full group, the 4 padding bits are zero, and the result is exactly 32 bytes.</li>
+  </ol>
+  <p>
+    Anything else is rejected: a typo, a wrong length, an out-of-alphabet character, non-zero
+    padding, mixed case, or an address checksummed under another prefix.
+  </p>
+</section>
+
+<section id="guarantees">
+  <h2>What the checksum guarantees</h2>
+  <ul>
+    <li><strong>Error detection.</strong> bech32m detects any error affecting up to 4 characters. A random corruption passes with probability about 2<sup>-30</sup>.</li>
+    <li><strong>Prefix binding.</strong> A string checksummed under a different implicit prefix fails verification, even if its data part is identical.</li>
+    <li><strong>Not authentication.</strong> A valid address only means "a well-formed Tier ID". It does not mean the identity exists, is online, or belongs to a particular person.</li>
+    <li><strong>Network-agnostic.</strong> The same ID has the same address on every Tier network. Network separation is enforced by the handshake and by signatures, not by the address.</li>
+  </ul>
+</section>
+
+<section id="where">
+  <h2>Where addresses appear</h2>
+  <table>
+    <thead>
+      <tr><th>Program</th><th>Shows</th><th>Accepts</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tier-messenger</code></td><td>Hex ID and elided address in <code>:profile</code>.</td><td><code>:contacts/add</code> takes a 64-hex ID or either address form and stores the hex ID.</td></tr>
+      <tr><td><code>tier-agent</code></td><td>Hex ID and elided address in its log on start; prefixed address in the <code>bootstrap collector</code> output.</td><td><code>collector</code> and <code>accept_from</code> in the config, <code>--collector=</code> in bootstrap: address in either form.</td></tr>
+      <tr><td><code>tier-vanity</code></td><td>Seed, hex ID, elided and prefixed address of each match.</td><td><code>--prefix</code> and <code>--suffix</code> in the bech32 alphabet.</td></tr>
+      <tr><td><code>tierctl</code></td><td>Hex IDs only.</td><td>Hex IDs only.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="vanity">
+  <h2>Vanity addresses</h2>
+  <p>
+    <code>tier-vanity</code> searches for an identity whose address starts and/or ends with chosen
+    characters. Every attempt is a fresh, full-entropy key pair from the system CSPRNG, so a found
+    identity is as strong as any other; the only cost is the discarded key pairs. Expected work is
+    about 32<sup>n</sup> attempts for <code>n</code> chosen characters: 3 to 6 are practical, 7 or
+    more needs real hardware. A suffix falls on the checksum, which is just as random as the data.
+  </p>
+  <pre><code>tier-vanity ace
+tier-vanity --prefix ace --suffix xy --count 3 --threads 8</code></pre>
+  <p>
+    A vanity address controls only the characters that were searched for. Never verify an identity
+    by a shared prefix or suffix; compare the full ID.
+  </p>
+</section>
+
+<section id="test-vector">
+  <h2>Test vector</h2>
+  <p>From the tier-core test suite:</p>
+  <table>
+    <tbody>
+      <tr><th>ID (hex)</th><td><code>05ca62c8eff20c96a64b37062000806ffa8cd06b185798db92b35fdff45d944f</code></td></tr>
+      <tr><th>Elided</th><td><code>qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38snd9pcx</code></td></tr>
+      <tr><th>Prefixed</th><td><code>tier1qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38snd9pcx</code></td></tr>
+      <tr><th>Must fail</th><td><code>qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38sqk7gas</code>: same data, checksummed under the prefix <code>tiert</code>.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="reference">
+  <h2>Reference implementation</h2>
+  <p>
+    A self-contained Python version of the algorithm, checked against the test vector above. The
+    canonical implementation is
+    <a href="https://github.com/tier-org/tier-core/blob/main/libs/core/src/address.cpp" target="_blank" rel="noopener noreferrer"><code>libs/core/src/address.cpp</code></a>.
+  </p>
+  <pre><code>CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+BECH32M_CONST = 0x2BC830A3
+HRP = "tier"
+
+
+def polymod(values):
+    gen = [0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3]
+    chk = 1
+    for v in values:
+        top = chk &gt;&gt; 25
+        chk = ((chk &amp; 0x1FFFFFF) &lt;&lt; 5) ^ v
+        for i in range(5):
+            if (top &gt;&gt; i) &amp; 1:
+                chk ^= gen[i]
+    return chk
+
+
+def hrp_expand(hrp):
+    return [ord(c) &gt;&gt; 5 for c in hrp] + [0] + [ord(c) &amp; 31 for c in hrp]
+
+
+def convertbits(data, frombits, tobits, pad):
+    acc, bits, out = 0, 0, []
+    maxv = (1 &lt;&lt; tobits) - 1
+    for value in data:
+        acc = (acc &lt;&lt; frombits) | value
+        bits += frombits
+        while bits &gt;= tobits:
+            bits -= tobits
+            out.append((acc &gt;&gt; bits) &amp; maxv)
+    if pad:
+        if bits:
+            out.append((acc &lt;&lt; (tobits - bits)) &amp; maxv)
+    elif bits &gt;= frombits or ((acc &lt;&lt; (tobits - bits)) &amp; maxv):
+        return None
+    return out
+
+
+def encode(id_bytes, prefixed=False):
+    assert len(id_bytes) == 32
+    data = convertbits(id_bytes, 8, 5, True)
+    pm = polymod(hrp_expand(HRP) + data + [0] * 6) ^ BECH32M_CONST
+    checksum = [(pm &gt;&gt; 5 * (5 - i)) &amp; 31 for i in range(6)]
+    body = "".join(CHARSET[d] for d in data + checksum)
+    return HRP + "1" + body if prefixed else body
+
+
+def decode(address):
+    if address.lower() != address and address.upper() != address:
+        return None
+    s = address.lower()
+    if s.startswith(HRP + "1"):
+        s = s[len(HRP) + 1:]
+    if len(s) != 58 or any(c not in CHARSET for c in s):
+        return None
+    values = [CHARSET.index(c) for c in s]
+    if polymod(hrp_expand(HRP) + values) != BECH32M_CONST:
+        return None
+    data = convertbits(values[:-6], 5, 8, False)
+    if data is None or len(data) != 32:
+        return None
+    return bytes(data)
+
+
+vid = bytes.fromhex("05ca62c8eff20c96a64b37062000806ffa8cd06b185798db92b35fdff45d944f")
+assert encode(vid) == "qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38snd9pcx"
+assert decode("tier1" + encode(vid)) == vid</code></pre>
+</section>

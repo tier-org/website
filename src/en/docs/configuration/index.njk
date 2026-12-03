@@ -1,0 +1,147 @@
+---
+layout: docs.njk
+title: "Configuration - Tier Docs"
+description: "tierd configuration: tierd.toml keys, environment overrides, daemon arguments, and presets."
+currentPage: "docs"
+docSlug: "configuration"
+pageH1: "Configuration"
+---
+
+<p>
+  The node reads one configuration file, <code>/etc/tier/tierd.toml</code>. Every key is
+  optional; leave the file as shipped for a default production client node.
+</p>
+
+<section id="precedence">
+  <h2>Precedence</h2>
+  <p>Each setting can come from four places. The first one present wins:</p>
+  <ol>
+    <li>a command-line argument;</li>
+    <li>an environment variable, normally set in <code>/etc/tier/tierd.env</code>;</li>
+    <li><code>/etc/tier/tierd.toml</code>;</li>
+    <li>the built-in default.</li>
+  </ol>
+  <p>
+    Edit the TOML file for normal configuration. Use the environment only for ad-hoc or
+    orchestration overrides. Restart the service to apply changes:
+  </p>
+  <pre><code>sudo systemctl restart tierd</code></pre>
+</section>
+
+<section id="format">
+  <h2>File format</h2>
+  <p>
+    A small TOML subset is supported: <code>#</code> comments (also after a value),
+    <code>key = "value"</code> scalars, and inline string arrays <code>["a", "b"]</code>.
+  </p>
+</section>
+
+<section id="keys">
+  <h2>Keys</h2>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Environment</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>preset</code></td>
+        <td><code>TIER_PRESET</code></td>
+        <td>Named role set: <code>client</code> (default), <code>validator</code>, or the experimental <code>ganesha</code>. Recommended way to set roles. See <a href="/{{ lang }}/docs/network#presets">Presets</a>.</td>
+      </tr>
+      <tr>
+        <td><code>roles</code></td>
+        <td><code>TIER_ROLES</code></td>
+        <td>Explicit role list from <code>client</code>, <code>validator</code>, <code>keeper</code>, <code>transmitter</code>, <code>communicator</code>. Unset means a plain client. If both <code>preset</code> and <code>roles</code> are set, the preset wins and <code>roles</code> is ignored with a logged warning.</td>
+      </tr>
+      <tr>
+        <td><code>network</code></td>
+        <td><code>TIER_NETWORK</code></td>
+        <td>Network to join. Unset means <code>mainnet</code>. Lowercase letters, digits, and hyphens, 1 to 32 characters. Leave unset in production.</td>
+      </tr>
+      <tr>
+        <td><code>seeds</code></td>
+        <td><code>TIER_SEEDS</code></td>
+        <td>Seeds to join through, as <code>"ip:port"</code> with IPv6 in brackets. Fully replaces the seeds compiled into the binary. An empty list <code>[]</code> means an isolated node, never a fallback to the compiled seeds. Leave unset in production.</td>
+      </tr>
+      <tr>
+        <td><code>version_range</code></td>
+        <td><code>TIER_VERSION_RANGE</code></td>
+        <td>Software-version window <code>"min,max"</code>, min inclusive, max exclusive, either side may be empty. Unset uses the compiled per-network default. See <a href="/{{ lang }}/docs/network#version-policy">Version policy</a>.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <code>TIER_CONFIG</code> sets the path of the configuration file itself (default
+    <code>/etc/tier/tierd.toml</code>). In the environment file, <code>TIER_SEEDS</code> takes a
+    space-separated list, for example <code>TIER_SEEDS=[fd00::2]:7777 10.0.0.2:7777</code>.
+  </p>
+</section>
+
+<section id="examples">
+  <h2>Examples</h2>
+  <p>Default client on mainnet (the shipped file):</p>
+  <pre><code>preset = "client"</code></pre>
+
+  <p>Validator, a reachable backbone node that also serves client messaging:</p>
+  <pre><code>preset = "validator"</code></pre>
+
+  <p>Communicator only, with explicit roles:</p>
+  <pre><code>roles = ["communicator"]</code></pre>
+
+  <p>Private network. Use the same name and reachable seed addresses on every node, and give the seeds a non-client role:</p>
+  <pre><code>network = "lab"
+seeds = ["10.0.0.10:7777", "10.0.0.11:7777"]</code></pre>
+</section>
+
+<section id="daemon-arguments">
+  <h2>Daemon arguments</h2>
+  <p>
+    The systemd unit starts <code>/usr/bin/tierd $TIER_ARGS</code>, with <code>TIER_ARGS</code>
+    taken from <code>/etc/tier/tierd.env</code>. The default listens on UDP port 7777 and joins
+    through the compiled seeds:
+  </p>
+  <pre><code>TIER_ARGS=run 7777</code></pre>
+  <p>
+    The daemon binds the IPv6 wildcard in dual-stack mode, so it listens on both IPv6 and IPv4 at
+    that port. An explicit seed can be added; it is dialed in addition to the configured seeds.
+    The seed port is a separate token:
+  </p>
+  <pre><code>TIER_ARGS=run 7777 203.0.113.10 7777
+TIER_ARGS=run 7777 2001:db8::10 7777</code></pre>
+  <p>
+    A client needs no open inbound port. Infrastructure roles (validator, communicator) must be
+    reachable on this UDP port.
+  </p>
+</section>
+
+<section id="presets-files">
+  <h2>Preset files and upgrades</h2>
+  <p>
+    <code>/etc/tier/tierd.toml</code> and <code>/etc/tier/tierd.env</code> are dpkg conffiles:
+    upgrades never overwrite your edits. Reference copies ship in
+    <code>/usr/share/doc/tierd/</code>:
+  </p>
+  <ul>
+    <li><code>tierd.client.toml</code>: edge node, dial-out only (the default).</li>
+    <li><code>tierd.validator.toml</code>: validator preset.</li>
+  </ul>
+  <p>
+    They are overwritten on every upgrade and never read by the daemon. Copy the one you need into
+    place, or edit the active config directly:
+  </p>
+  <pre><code>sudo cp /usr/share/doc/tierd/tierd.validator.toml /etc/tier/tierd.toml
+sudo systemctl restart tierd</code></pre>
+</section>
+
+<section id="other-environment">
+  <h2>Other environment variables</h2>
+  <table>
+    <thead>
+      <tr><th>Variable</th><th>Used by</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>TIER_ID_FILE</code></td><td><code>tierd</code></td><td>Path of the node's identity seed. The packaged unit sets it to <code>/var/lib/tier/node_key</code>. Without it, <code>$XDG_STATE_HOME/tier/node_key</code> or <code>~/.local/state/tier/node_key</code> is used.</td></tr>
+      <tr><td><code>TIER_ADMIN_SOCK</code></td><td><code>tierctl</code></td><td>Admin socket path; default <code>/run/tierd/tierd.sock</code>.</td></tr>
+    </tbody>
+  </table>
+</section>

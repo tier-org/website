@@ -1,0 +1,94 @@
+---
+layout: docs.njk
+title: "Files and paths - Tier Docs"
+description: "Every file, directory, and socket used by a packaged Tier installation."
+currentPage: "docs"
+docSlug: "files"
+pageH1: "Files and paths"
+---
+
+<section id="binaries">
+  <h2>Programs</h2>
+  <table>
+    <thead>
+      <tr><th>Path</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/usr/bin/tierd</code></td><td>Node daemon</td></tr>
+      <tr><td><code>/usr/bin/tierctl</code></td><td>Node administration</td></tr>
+      <tr><td><code>/usr/bin/tier-messenger</code></td><td>Terminal messenger</td></tr>
+      <tr><td><code>/usr/bin/tier-agent</code></td><td>Telemetry agent and collector</td></tr>
+      <tr><td><code>/usr/libexec/tier/host-metrics.sh</code></td><td>Packaged host-metrics source for <code>tier-agent</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="configuration">
+  <h2>Configuration</h2>
+  <table>
+    <thead>
+      <tr><th>Path</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/etc/tier/tierd.toml</code></td><td>Node configuration. Conffile: kept on upgrade.</td></tr>
+      <tr><td><code>/etc/tier/tierd.env</code></td><td><code>TIER_ARGS</code> and environment overrides. Conffile.</td></tr>
+      <tr><td><code>/etc/tier/agent.toml</code></td><td>Agent configuration, written by <code>tier-agent bootstrap client</code>.</td></tr>
+      <tr><td><code>/etc/tier/collector.toml</code></td><td>Collector configuration, written by <code>tier-agent bootstrap collector</code>.</td></tr>
+      <tr><td><code>/usr/share/doc/tierd/tierd.client.toml</code></td><td>Client preset reference copy. Overwritten on upgrade, not read.</td></tr>
+      <tr><td><code>/usr/share/doc/tierd/tierd.validator.toml</code></td><td>Validator preset reference copy. Overwritten on upgrade, not read.</td></tr>
+      <tr><td><code>/usr/share/tier/agent/</code></td><td>Agent and collector config templates used by bootstrap.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="state">
+  <h2>State and identities</h2>
+  <table>
+    <thead>
+      <tr><th>Path</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/var/lib/tier/</code></td><td>Node state, mode <code>0700</code>. Physically <code>/var/lib/private/tier</code> because of <code>DynamicUser</code>.</td></tr>
+      <tr><td><code>/var/lib/tier/node_key</code></td><td>Node identity: raw 32-byte Ed25519 seed, mode <code>0600</code>. Secret.</td></tr>
+      <tr><td><code>/var/lib/tier/users/&lt;user-id&gt;.seed</code></td><td>Hosted user identities, mode <code>0600</code>. Secret.</td></tr>
+      <tr><td><code>/var/lib/tier-agent/agent-agent.seed</code></td><td>Agent identity seed. Secret.</td></tr>
+      <tr><td><code>/var/lib/tier-agent/agent-collector.seed</code></td><td>Collector identity seed. Secret.</td></tr>
+      <tr><td><code>/var/lib/tier-agent/data/</code></td><td>Collector store: gauge snapshot and event segments.</td></tr>
+      <tr><td><code>$XDG_DATA_HOME/tier-messenger/store.db</code></td><td>Messenger database; falls back to <code>$HOME/.local/share/tier-messenger/store.db</code>. Unencrypted.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Removing or purging the package leaves <code>/var/lib/tier</code> and <code>/var/lib/tier-agent</code>
+    in place.
+  </p>
+</section>
+
+<section id="runtime">
+  <h2>Sockets and ports</h2>
+  <table>
+    <thead>
+      <tr><th>Path</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/run/tierd/tierd.sock</code></td><td><code>tierd</code> admin socket, mode <code>0660</code>, in a <code>0750</code> runtime directory.</td></tr>
+      <tr><td><code>/run/tier-agent/agent-query.sock</code></td><td>Collector query socket.</td></tr>
+      <tr><td>UDP <code>7777</code></td><td>Default node port, IPv4 and IPv6. Must be reachable for infrastructure roles only.</td></tr>
+      <tr><td>TCP <code>127.0.0.1:8080</code></td><td>Collector web dashboard, when enabled.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="units">
+  <h2>systemd units</h2>
+  <table>
+    <thead>
+      <tr><th>Unit</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tierd.service</code></td><td>Node daemon. Enabled on first install, not started.</td></tr>
+      <tr><td><code>tier-agent@agent.service</code></td><td>Agent instance, reads <code>/etc/tier/agent.toml</code>.</td></tr>
+      <tr><td><code>tier-agent@collector.service</code></td><td>Collector instance, reads <code>/etc/tier/collector.toml</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>Unit files are installed in <code>/usr/lib/systemd/system/</code>.</p>
+</section>

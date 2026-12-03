@@ -1,0 +1,106 @@
+---
+layout: docs.njk
+title: "Commands - Tier Docs"
+description: "Command-line reference for tierd, tierctl, tier-messenger, tier-agent, and tier-vanity."
+currentPage: "docs"
+docSlug: "commands"
+pageH1: "Commands"
+---
+
+<p>
+  Every program prints its version with <code>--version</code>. On a packaged install, programs that
+  use the <code>tierd</code> admin socket run as root (see
+  <a href="/{{ lang }}/docs/administration#admin-socket">Admin socket</a>).
+</p>
+
+<section id="tierd">
+  <h2>tierd</h2>
+  <pre><code>tierd run &lt;port&gt; [&lt;seed_ip&gt; &lt;seed_port&gt;]
+tierd listen &lt;port&gt;
+tierd connect &lt;ip&gt; &lt;port&gt;
+tierd networks</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>run</code></td><td>Run the node on a UDP port, optionally dialing one extra seed. The packaged unit uses <code>run 7777</code>.</td></tr>
+      <tr><td><code>listen</code>, <code>connect</code></td><td>Low-level listen and dial modes.</td></tr>
+      <tr><td><code>networks</code></td><td>List the compiled per-network version policy.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Configuration comes from <code>/etc/tier/tierd.toml</code> and <code>TIER_*</code> environment
+    variables; see <a href="/{{ lang }}/docs/configuration">Configuration</a>.
+  </p>
+</section>
+
+<section id="tierctl">
+  <h2>tierctl</h2>
+  <pre><code>tierctl [--sock &lt;path&gt;] &lt;command&gt;</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>id</code></td><td>Print this node's peer ID (64 hex).</td></tr>
+      <tr><td><code>peers</code></td><td>The node's local view of the mesh. Default command.</td></tr>
+      <tr><td><code>send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>Send an encrypted node message to a device.</td></tr>
+      <tr><td><code>user add [seed]</code></td><td>Host a new user identity, optionally importing a 64-hex Ed25519 seed. Prints the user ID.</td></tr>
+      <tr><td><code>user ls</code></td><td>List hosted user IDs.</td></tr>
+      <tr><td><code>user rm &lt;user-id&gt;</code></td><td>Stop hosting a user identity.</td></tr>
+      <tr><td><code>send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>Send from a local user to a user; fans out to its online devices.</td></tr>
+      <tr><td><code>stream &lt;user-id&gt;</code></td><td>Subscribe as a local user and print its message and receipt stream.</td></tr>
+      <tr><td><code>status &lt;user-id&gt;</code></td><td>Print a user's online status: <code>online</code>, <code>offline</code>, <code>unknown</code>.</td></tr>
+      <tr><td><code>inbox</code></td><td>Print and drain received node messages.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    IDs are 64 hexadecimal characters. <code>suite</code> is <code>classical</code>,
+    <code>hybrid</code>, or <code>pq</code>; default <code>hybrid</code>. The socket defaults to
+    <code>/run/tierd/tierd.sock</code>, or <code>$TIER_ADMIN_SOCK</code>.
+  </p>
+</section>
+
+<section id="tier-messenger">
+  <h2>tier-messenger</h2>
+  <pre><code>tier-messenger [--sock &lt;path&gt;] [--db &lt;path&gt;] [--as &lt;user-id&gt;]</code></pre>
+  <p>
+    Connects to the local admin socket and opens the interactive messenger. <code>--as</code> selects
+    the hosted user identity; without it the only identity is used, or one is created if none exist.
+    The interface is modal: <code>?</code> for help, <code>:q</code> to quit. See
+    <a href="/{{ lang }}/docs/messenger">Messenger</a>.
+  </p>
+</section>
+
+<section id="tier-agent">
+  <h2>tier-agent</h2>
+  <pre><code>tier-agent --config &lt;file.toml&gt;
+tier-agent id [--config &lt;file.toml&gt;]
+tier-agent query &lt;socket&gt; [needle]
+tier-agent bootstrap collector [--enable-web-server]
+tier-agent bootstrap client --collector=&lt;address&gt;</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>--config</code></td><td>Run the daemon with this config.</td></tr>
+      <tr><td><code>id</code></td><td>Print this instance's Tier user ID; reads <code>/etc/tier/agent.toml</code> by default.</td></tr>
+      <tr><td><code>query</code></td><td>Read a collector store through its query socket, optionally filtered by a substring of <code>sender/key</code>.</td></tr>
+      <tr><td><code>bootstrap collector</code></td><td>Create the collector config and identity, enable and start <code>tier-agent@collector</code>; <code>--enable-web-server</code> adds the dashboard.</td></tr>
+      <tr><td><code>bootstrap client</code></td><td>Create the agent config pointing at a collector address, enable and start <code>tier-agent@agent</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>See <a href="/{{ lang }}/docs/agent">Agent</a>.</p>
+</section>
+
+<section id="tier-vanity">
+  <h2>tier-vanity</h2>
+  <pre><code>tier-vanity [&lt;prefix&gt;] [--prefix S] [--suffix S] [--count N] [--threads N] [--max N]</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>&lt;prefix&gt;</code>, <code>--prefix S</code></td><td>Match addresses that start with <code>S</code>.</td></tr>
+      <tr><td><code>--suffix S</code></td><td>Match addresses that end with <code>S</code>.</td></tr>
+      <tr><td><code>--count N</code></td><td>Stop after <code>N</code> matches; default 1.</td></tr>
+      <tr><td><code>--threads N</code></td><td>Worker threads; default all cores.</td></tr>
+      <tr><td><code>--max N</code></td><td>Give up after <code>N</code> attempts; default unlimited.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Patterns use the bech32 alphabet, which excludes <code>1</code>, <code>b</code>, <code>i</code>,
+    and <code>o</code>. Each match prints the seed, the hex ID, and both address forms. Runs offline;
+    built from source only. See <a href="/{{ lang }}/docs/addresses#vanity">Vanity addresses</a>.
+  </p>
+</section>

@@ -1,0 +1,72 @@
+---
+layout: docs.njk
+title: "Documentation - Tier"
+description: "Tier documentation: installation, node operation, identity, encryption, and applications."
+currentPage: "docs"
+docSlug: ""
+pageH1: "Overview"
+---
+
+<p>
+  Tier is an early-stage peer-to-peer network for encrypted applications.
+  The <a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">tier-core</a>
+  repository contains the node daemon, command-line tools, and the
+  <code>tier-messenger</code> and <code>tier-agent</code> applications.
+</p>
+
+<section id="status">
+  <h2>What works today</h2>
+  <ul>
+    <li><code>tierd</code> joins a Tier network and maintains peer discovery over QUIC.</li>
+    <li>User messages are end-to-end encrypted. Communicators help clients discover one another and relay sealed messages when a direct connection is unavailable.</li>
+    <li><code>tier-messenger</code> provides an interactive terminal client.</li>
+    <li><code>tier-agent</code> sends and collects best-effort host telemetry.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>What is not implemented</h2>
+  <ul>
+    <li>Messaging and telemetry are online-only: the network does not store messages for offline recipients.</li>
+    <li>Payment, validator, keeper, and block-relay services are not implemented. Role names in configuration do not imply that those services are available.</li>
+  </ul>
+  <p>
+    Why the network is built this way and where it is going: <a href="/{{ lang }}/docs/philosophy">Philosophy</a>.
+    The planned payment design: <a href="/{{ lang }}/docs/zk-payments">Zero-knowledge payments</a>.
+  </p>
+</section>
+
+<section>
+  <h2>Components</h2>
+  <table>
+    <thead>
+      <tr><th>Program</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tierd</code></td><td>Node daemon. Joins one network, maintains membership, discovery, and encrypted delivery.</td></tr>
+      <tr><td><code>tierctl</code></td><td>Administration tool for the local node, over its Unix admin socket.</td></tr>
+      <tr><td><code>tier-messenger</code></td><td>Interactive terminal messenger.</td></tr>
+      <tr><td><code>tier-agent</code></td><td>Telemetry agent and collector, with an optional web dashboard.</td></tr>
+      <tr><td><code>tier-vanity</code></td><td>Offline generator for identities whose address starts or ends with chosen characters. Built from source only; not included in the package.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Where to start</h2>
+  <ol>
+    <li><a href="/{{ lang }}/docs/installation">Install</a> the package on Ubuntu 22.04 or 24.04.</li>
+    <li>Follow <a href="/{{ lang }}/docs/first-run">First run</a> to start a node and send a first message.</li>
+    <li>Read <a href="/{{ lang }}/docs/network">Network and roles</a> to understand what a node does and what it does not.</li>
+    <li>Read <a href="/{{ lang }}/docs/identity">Identity model</a> before you back up, move, or share identities.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>License</h2>
+  <p>
+    Apache License 2.0. Vendored dependencies retain their own licenses; see
+    <a href="https://github.com/tier-org/tier-core/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a> and
+    <a href="https://github.com/tier-org/tier-core/blob/main/NOTICE" target="_blank" rel="noopener noreferrer">NOTICE</a>.
+  </p>
+</section>

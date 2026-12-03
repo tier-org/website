@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="{{ lang }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{ description }}">
+    <title>{{ title }}</title>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tier">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="https://tier.org{{ page.url }}">
+    <meta property="og:image" content="https://tier.org/assets/tier-logo.png">
+    <meta property="og:image:alt" content="Tier logo">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" href="/assets/tier-logo.png">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="page">
+      {% include "header.njk" %}
+    </div>
+
+    <div class="docs-outer">
+      <aside class="docs-sidebar">
+        {% for section in docs_nav[lang] %}
+          <div class="docs-sidebar-section">
+            <h3>{{ section.section }}</h3>
+            <ul>
+              {% for item in section.items %}
+                <li>
+                  <a href="/{{ lang }}/docs{% if item.slug %}/{{ item.slug }}{% endif %}"
+                     {% if docSlug == item.slug %}aria-current="page"{% endif %}>
+                    {{ item.title }}
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endfor %}
+      </aside>
+
+      <article class="docs-content">
+        <div class="docs-content-title">
+          <h1>{{ pageH1 }}</h1>
+          <div class="docs-nav-mobile">
+            <select onchange="window.location=this.value" aria-label="Navigation">
+              {% for section in docs_nav[lang] %}
+                <optgroup label="{{ section.section }}">
+                  {% for item in section.items %}
+                    <option value="/{{ lang }}/docs{% if item.slug %}/{{ item.slug }}{% endif %}"
+                      {% if docSlug == item.slug %}selected{% endif %}>
+                      {{ item.title }}
+                    </option>
+                  {% endfor %}
+                </optgroup>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        {{ content | safe }}
+      </article>
+    </div>
+
+    <div class="page">
+      {% include "footer.njk" %}
+    </div>
+  </body>
+</html>

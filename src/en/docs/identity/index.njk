@@ -1,0 +1,204 @@
+---
+layout: docs.njk
+title: "Identity model - Tier Docs"
+description: "How Tier identities work: Ed25519 keys, node and user identities, device credentials, the user directory, and the algorithms involved."
+currentPage: "docs"
+docSlug: "identity"
+pageH1: "Identity model"
+---
+
+<p>
+  In Tier an identity is a key pair, nothing more. There are no accounts, no registration, and
+  no certificate authority. Whoever holds the secret seed is the identity; everyone else knows it
+  by an ID derived from its public key.
+</p>
+
+<section id="principles">
+  <h2>Principles</h2>
+  <ul>
+    <li><strong>Self-certifying IDs.</strong> An ID is the SHA-256 hash of an Ed25519 public key. Anyone can check that a key belongs to an ID by hashing it; no third party vouches for the binding.</li>
+    <li><strong>One seed per identity.</strong> A single 32-byte secret seed reproduces the whole identity: the signing key and both long-term encryption keys.</li>
+    <li><strong>Two layers.</strong> <em>Node</em> identities belong to devices and do transport and encryption. <em>User</em> identities are what people address; a node hosts them and proves, with a signed credential, that it may act for them.</li>
+    <li><strong>Network binding.</strong> Every signed statement includes the network name, so it cannot be replayed into another network.</li>
+    <li><strong>Verify out of band.</strong> Nothing in the network says that an ID belongs to a particular person. Compare full IDs over a separate trusted channel.</li>
+  </ul>
+</section>
+
+<section id="seed">
+  <h2>Seed and derived keys</h2>
+  <p>
+    An identity starts as a 32-byte seed from the system CSPRNG. Everything else is derived from
+    it deterministically, so the seed is the only secret that has to be stored:
+  </p>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Derivation</th><th>Used for</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Ed25519 key pair</td><td>The seed is the Ed25519 private key seed.</td><td>Signatures. The 32-byte public key is the identity material.</td></tr>
+      <tr><td>X25519 key pair</td><td>HKDF-SHA256, input = seed, empty salt, info <code>"tier identity x25519 v1"</code>, 32 bytes.</td><td>Classical and hybrid message encryption to a node.</td></tr>
+      <tr><td>ML-KEM-768 key pair</td><td>HKDF-SHA256, input = seed, empty salt, info <code>"tier identity ml-kem-768 v1"</code>, 64 bytes as the ML-KEM key-generation seed.</td><td>Post-quantum and hybrid message encryption to a node.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Distinct HKDF context strings keep the derived keys independent of each other. The
+    <code>v1</code> suffix versions the derivation.
+  </p>
+</section>
+
+<section id="ids">
+  <h2>IDs</h2>
+  <p>
+    An ID is 32 bytes: <code>SHA-256(Ed25519 public key)</code>. The same rule applies to node
+    (peer) IDs and user IDs. It is written as 64 lowercase hexadecimal characters, or as a Tier
+    address, a checksummed bech32m form of the same 32 bytes (see
+    <a href="/{{ lang }}/docs/addresses">Addresses</a>).
+  </p>
+  <p>
+    An ID is public and safe to share. It reveals nothing about the seed, and it is the same on
+    every Tier network.
+  </p>
+</section>
+
+<section id="nodes">
+  <h2>Node identity</h2>
+  <p>
+    Each <code>tierd</code> has one node identity: the node's permanent network name.
+  </p>
+  <ul>
+    <li>
+      <strong>Storage.</strong> On first start the node generates a seed and stores the raw 32
+      bytes in <code>/var/lib/tier/node_key</code> (mode <code>0600</code>, directory
+      <code>0700</code>). The file is written atomically: a private temp file is created with mode
+      <code>0600</code> before any secret byte is written, flushed, and installed with
+      <code>link()</code>, which fails rather than overwrite a key that appeared in the meantime.
+    </li>
+    <li>
+      <strong>Fail closed.</strong> If the file exists but is unreadable, the wrong size, or corrupt,
+      <code>tierd</code> refuses to start and leaves it untouched. A new identity is generated only
+      when the file is confirmed absent.
+    </li>
+    <li>
+      <strong>Transport.</strong> The node presents a self-signed X.509 v3 certificate that carries
+      its Ed25519 public key (subject <code>CN=tierd</code>, signed by the same key, valid for 10
+      years). It is the QUIC/TLS leaf certificate, so a peer's identity is exactly the key it presents
+      in the handshake, with no external PKI.
+    </li>
+    <li>
+      <strong>Signed statements.</strong> The node key signs its membership records, its
+      encryption-key announcement, its presence records, and every sealed message it sends.
+    </li>
+  </ul>
+  <p>
+    Encryption public keys are not gossiped: the ML-KEM-768 public key alone is 1184 bytes. A node
+    sends a signed <code>enc_keys</code> announcement when a connection opens, bound to the network
+    name and verified against the key the peer authenticated with in the handshake. Presence records
+    published to communicators carry the same keys for clients that are not directly connected.
+  </p>
+</section>
+
+<section id="users">
+  <h2>User identity</h2>
+  <p>
+    A user identity is an Ed25519 key pair independent of any device. It is what the messenger shows
+    as "your id", what a contact stores, and what a <code>tier-agent</code> collector address points
+    to. Its ID is computed the same way: <code>SHA-256(user public key)</code>.
+  </p>
+  <p>
+    A node hosts user identities as seed files in <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code>
+    (mode <code>0600</code>). <code>tier-messenger</code> creates one if the node has none;
+    <code>tierctl user add [seed]</code> creates or imports one; <code>tierctl user rm</code> stops
+    hosting it. A node can host many users, and the same user can be hosted on several nodes by
+    importing the same seed.
+  </p>
+
+  <h3 id="credentials">Device credentials</h3>
+  <p>
+    The user key does not encrypt anything. It authorizes devices. The user key signs a
+    <em>device credential</em> that allows one node, identified by its peer ID, to act for the user on
+    one network until an expiry time:
+  </p>
+  <pre><code>signed input = "tier-user-cred-v1" || network || user public key || device peer ID || expiry
+credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signature</code></pre>
+  <p>
+    A hosting node issues its own credentials, valid for 365 days, and issues them again when it
+    restarts. A verifier accepts a credential only if the signature verifies under the user key, the
+    device ID matches the authenticated connection, the network matches, and the expiry has not
+    passed.
+  </p>
+
+  <h3 id="user-messages">User messages</h3>
+  <p>
+    Messages between users travel as ordinary sealed messages between devices (see
+    <a href="/{{ lang }}/docs/encryption#sealed-messages">Encryption</a>). Inside the sealed plaintext
+    is a <em>user envelope</em>: the sender's user public key, its device credential, the recipient
+    user ID, and the payload. The receiving node already knows which device sent the message, because
+    the transport authenticated it. It accepts the envelope only if the credential proves that this
+    device is authorized by the enclosed user key, for this network, and unexpired. The result is an
+    authenticated sender user ID. The recipient user ID selects which local user gets the message,
+    since one node can host several.
+  </p>
+
+  <h3 id="directory">User directory</h3>
+  <p>
+    To be reachable as a user, a node enrolls each hosted user that has a live subscriber (for
+    example, an open messenger) with the communicators responsible for that user ID. The same
+    rendezvous hashing and two-replica placement as presence records apply (see
+    <a href="/{{ lang }}/docs/network#discovery">Discovery</a>).
+  </p>
+  <ul>
+    <li>An enrollment carries the user public key and the device credential. The device ID is not a field: the communicator takes it from the authenticated connection and verifies the credential against it, so a node cannot enroll a device it does not control.</li>
+    <li>An enrollment is a short lease: 20 seconds, refreshed every 7 seconds while the user has a live subscriber. A clean shutdown sends an explicit de-enrollment. If the node dies, the user drops offline within at most 20 seconds.</li>
+    <li>A lookup returns the user's enrolled device IDs, up to 64. A message to a user fans out to all of its online devices.</li>
+    <li>This is how <code>tierctl status</code> and the messenger decide whether a user is <code>online</code>, <code>offline</code>, or <code>unknown</code>.</li>
+  </ul>
+</section>
+
+<section id="applications">
+  <h2>Identities in applications</h2>
+  <table>
+    <thead>
+      <tr><th>Where</th><th>Identity</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tierd</code></td><td>Node identity, <code>/var/lib/tier/node_key</code>.</td></tr>
+      <tr><td><code>tier-messenger</code></td><td>A user hosted on the node, in <code>/var/lib/tier/users/</code>. Select one with <code>--as &lt;user-id&gt;</code>.</td></tr>
+      <tr><td><code>tier-agent</code></td><td>Its own user identity, from <code>seed_file</code> in its config (<code>/var/lib/tier-agent/agent-agent.seed</code> or <code>agent-collector.seed</code>). <code>tier-agent id</code> prints it.</td></tr>
+      <tr><td><code>tier-vanity</code></td><td>Generates new seeds offline; import one with <code>tierctl user add &lt;seed&gt;</code>.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="backups">
+  <h2>Backups and moving identities</h2>
+  <ul>
+    <li>The seed is the identity. A copy acts as the identity; a lost seed cannot be recovered.</li>
+    <li>Back up <code>/var/lib/tier/node_key</code>, <code>/var/lib/tier/users/</code>, and for agents <code>/var/lib/tier-agent/*.seed</code>. Store backups as secrets.</li>
+    <li>To move a user to another node, import its seed there with <code>tierctl user add &lt;seed&gt;</code>. To move a node, restore <code>node_key</code> before the first start; otherwise a new identity is created.</li>
+    <li>There is no revocation mechanism in the identity layer. If a seed leaks, stop using that identity and tell your contacts the new ID over a trusted channel.</li>
+  </ul>
+</section>
+
+<section id="algorithms">
+  <h2>Algorithms</h2>
+  <table>
+    <thead>
+      <tr><th>Purpose</th><th>Algorithm</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Signatures</td><td>Ed25519</td></tr>
+      <tr><td>Identifiers</td><td>SHA-256 of the Ed25519 public key</td></tr>
+      <tr><td>Key derivation</td><td>HKDF-SHA256</td></tr>
+      <tr><td>Key agreement</td><td>X25519</td></tr>
+      <tr><td>Key encapsulation</td><td>ML-KEM-768</td></tr>
+      <tr><td>Authenticated encryption</td><td>ChaCha20-Poly1305</td></tr>
+      <tr><td>Transport</td><td>QUIC with TLS 1.3, key exchange <code>X25519MLKEM768</code> with <code>X25519</code> fallback</td></tr>
+      <tr><td>Transport certificates</td><td>Self-signed X.509 v3 with Ed25519</td></tr>
+      <tr><td>Address encoding</td><td>bech32m (BIP 350), implicit prefix <code>tier</code></td></tr>
+      <tr><td>Randomness</td><td>System CSPRNG</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The implementation uses OpenSSL 3.5 and ngtcp2, both vendored and linked statically.
+  </p>
+</section>

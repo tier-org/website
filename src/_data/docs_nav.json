@@ -1,0 +1,290 @@
+{
+  "en": [
+    {
+      "section": "Getting Started",
+      "items": [
+        {
+          "title": "Overview",
+          "slug": ""
+        },
+        {
+          "title": "Philosophy",
+          "slug": "philosophy"
+        },
+        {
+          "title": "Installation",
+          "slug": "installation"
+        },
+        {
+          "title": "First run",
+          "slug": "first-run"
+        }
+      ]
+    },
+    {
+      "section": "Node",
+      "items": [
+        {
+          "title": "Network and roles",
+          "slug": "network"
+        },
+        {
+          "title": "Configuration",
+          "slug": "configuration"
+        },
+        {
+          "title": "Administration",
+          "slug": "administration"
+        }
+      ]
+    },
+    {
+      "section": "Identity",
+      "items": [
+        {
+          "title": "Identity model",
+          "slug": "identity"
+        },
+        {
+          "title": "Addresses",
+          "slug": "addresses"
+        },
+        {
+          "title": "Encryption",
+          "slug": "encryption"
+        }
+      ]
+    },
+    {
+      "section": "Applications",
+      "items": [
+        {
+          "title": "Messenger",
+          "slug": "messenger"
+        },
+        {
+          "title": "Agent",
+          "slug": "agent"
+        },
+        {
+          "title": "Agent adapters",
+          "slug": "agent-adapters"
+        }
+      ]
+    },
+    {
+      "section": "Planned",
+      "items": [
+        {
+          "title": "Zero-knowledge payments",
+          "slug": "zk-payments"
+        }
+      ]
+    },
+    {
+      "section": "Reference",
+      "items": [
+        {
+          "title": "Commands",
+          "slug": "commands"
+        },
+        {
+          "title": "Files and paths",
+          "slug": "files"
+        }
+      ]
+    }
+  ],
+  "ru": [
+    {
+      "section": "Начало работы",
+      "items": [
+        {
+          "title": "Обзор",
+          "slug": ""
+        },
+        {
+          "title": "Философия",
+          "slug": "philosophy"
+        },
+        {
+          "title": "Установка",
+          "slug": "installation"
+        },
+        {
+          "title": "Первый запуск",
+          "slug": "first-run"
+        }
+      ]
+    },
+    {
+      "section": "Узел",
+      "items": [
+        {
+          "title": "Сеть и роли",
+          "slug": "network"
+        },
+        {
+          "title": "Конфигурация",
+          "slug": "configuration"
+        },
+        {
+          "title": "Администрирование",
+          "slug": "administration"
+        }
+      ]
+    },
+    {
+      "section": "Идентичность",
+      "items": [
+        {
+          "title": "Модель идентичности",
+          "slug": "identity"
+        },
+        {
+          "title": "Адреса",
+          "slug": "addresses"
+        },
+        {
+          "title": "Шифрование",
+          "slug": "encryption"
+        }
+      ]
+    },
+    {
+      "section": "Приложения",
+      "items": [
+        {
+          "title": "Мессенджер",
+          "slug": "messenger"
+        },
+        {
+          "title": "Агент",
+          "slug": "agent"
+        },
+        {
+          "title": "Адаптеры агента",
+          "slug": "agent-adapters"
+        }
+      ]
+    },
+    {
+      "section": "В разработке",
+      "items": [
+        {
+          "title": "Платежи с нулевым разглашением",
+          "slug": "zk-payments"
+        }
+      ]
+    },
+    {
+      "section": "Справочник",
+      "items": [
+        {
+          "title": "Команды",
+          "slug": "commands"
+        },
+        {
+          "title": "Файлы и пути",
+          "slug": "files"
+        }
+      ]
+    }
+  ],
+  "cn": [
+    {
+      "section": "入门",
+      "items": [
+        {
+          "title": "概述",
+          "slug": ""
+        },
+        {
+          "title": "理念",
+          "slug": "philosophy"
+        },
+        {
+          "title": "安装",
+          "slug": "installation"
+        },
+        {
+          "title": "首次运行",
+          "slug": "first-run"
+        }
+      ]
+    },
+    {
+      "section": "节点",
+      "items": [
+        {
+          "title": "网络与角色",
+          "slug": "network"
+        },
+        {
+          "title": "配置",
+          "slug": "configuration"
+        },
+        {
+          "title": "管理",
+          "slug": "administration"
+        }
+      ]
+    },
+    {
+      "section": "身份",
+      "items": [
+        {
+          "title": "身份模型",
+          "slug": "identity"
+        },
+        {
+          "title": "地址",
+          "slug": "addresses"
+        },
+        {
+          "title": "加密",
+          "slug": "encryption"
+        }
+      ]
+    },
+    {
+      "section": "应用",
+      "items": [
+        {
+          "title": "消息",
+          "slug": "messenger"
+        },
+        {
+          "title": "代理",
+          "slug": "agent"
+        },
+        {
+          "title": "代理适配器",
+          "slug": "agent-adapters"
+        }
+      ]
+    },
+    {
+      "section": "规划中",
+      "items": [
+        {
+          "title": "零知识支付",
+          "slug": "zk-payments"
+        }
+      ]
+    },
+    {
+      "section": "参考",
+      "items": [
+        {
+          "title": "命令",
+          "slug": "commands"
+        },
+        {
+          "title": "文件与路径",
+          "slug": "files"
+        }
+      ]
+    }
+  ]
+}

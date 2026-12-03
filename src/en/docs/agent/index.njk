@@ -1,0 +1,219 @@
+---
+layout: docs.njk
+title: "Agent - Tier Docs"
+description: "tier-agent: send host telemetry over Tier to a collector, the web dashboard, sample format, querying data, and configuration."
+currentPage: "docs"
+docSlug: "agent"
+pageH1: "Agent"
+---
+
+<p>
+  <code>tier-agent</code> sends host telemetry over Tier. It is an optional application in the Tier
+  package; installing the package does not enable it. Each monitored host and the collector must run
+  <code>tierd</code> and join the same network.
+</p>
+<ul>
+  <li>An <strong>agent</strong> emits samples.</li>
+  <li>A <strong>collector</strong> receives and stores them, exposes a local query socket, and can serve a web dashboard.</li>
+  <li>A manually configured instance can use <code>role = "both"</code> to run an agent and a collector on the same host.</li>
+</ul>
+<p>
+  Each agent and collector has its own Tier user identity (see
+  <a href="/{{ lang }}/docs/identity#applications">Identities in applications</a>). Samples travel as
+  end-to-end sealed messages: communicators can relay them but cannot read them.
+</p>
+
+<section id="quick-start">
+  <h2>Quick start</h2>
+  <p>On the collector, bootstrap the service:</p>
+  <pre><code>sudo tier-agent bootstrap collector --enable-web-server</code></pre>
+  <p>
+    It prints the command to run on each monitored host, with the collector's Tier address filled in:
+  </p>
+  <pre><code>sudo tier-agent bootstrap client --collector=&lt;COLLECTOR-ADDRESS&gt;</code></pre>
+  <p>
+    Bootstrap writes the config and the identity seed under <code>/etc/tier</code> and
+    <code>/var/lib/tier-agent</code>, then enables and starts the matching systemd unit. The packaged
+    host-metrics source reports load, memory, disk, uptime, and systemd unit state every 15 seconds.
+  </p>
+  <pre><code>systemctl status tier-agent@collector.service
+systemctl status tier-agent@agent.service</code></pre>
+</section>
+
+<section id="id">
+  <h2>Agent Tier ID</h2>
+  <p>Print the agent's 64-character hexadecimal user ID, the sender ID shown by the collector dashboard:</p>
+  <pre><code>sudo tier-agent id</code></pre>
+  <p>
+    By default this reads <code>/etc/tier/agent.toml</code>. For the collector identity or another
+    config, pass it explicitly:
+  </p>
+  <pre><code>sudo tier-agent id --config /etc/tier/collector.toml</code></pre>
+</section>
+
+<section id="dashboard">
+  <h2>Web dashboard</h2>
+  <p>
+    The dashboard is disabled by default. <code>--enable-web-server</code> adds a <code>[web]</code>
+    section to <code>/etc/tier/collector.toml</code> and starts the dashboard on
+    <code>127.0.0.1:8080</code>. Reach it from another machine through SSH:
+  </p>
+  <pre><code>ssh -N -L 8080:127.0.0.1:8080 operator@collector</code></pre>
+  <p>Then open <code>http://127.0.0.1:8080/</code>.</p>
+  <p>
+    The collector owns the web listener: a <code>[web]</code> section turns it on, removing the section
+    turns it off, and a restart applies the change. To enable it on an existing collector:
+  </p>
+  <pre><code>[web]
+bind_address = "127.0.0.1"
+port = 8080
+
+[collector]
+query_socket = "/run/tier-agent/agent-query.sock"</code></pre>
+  <pre><code>sudo systemctl restart tier-agent@collector.service</code></pre>
+
+  <h3>Address and port</h3>
+  <p>
+    <code>bind_address</code> and <code>port</code> default to <code>127.0.0.1</code> and
+    <code>8080</code>. <code>0.0.0.0</code> listens on all IPv4 interfaces, <code>::</code> on all IPv4
+    and IPv6 interfaces; a single IPv4 or IPv6 address also works. The setting takes an IP address, not
+    an interface name or a scoped link-local address. From another host, open
+    <code>http://&lt;collector-ip&gt;:&lt;port&gt;/</code>, with IPv6 in brackets, for example
+    <code>http://[2001:db8::10]:8080/</code>.
+  </p>
+  <p>
+    <strong>The web server has no authentication and no TLS.</strong> Binding to <code>0.0.0.0</code>
+    or <code>::</code> exposes telemetry to any host that can reach the port. Restrict access with a
+    firewall, or put it behind a trusted reverse proxy that provides TLS and authentication.
+  </p>
+
+  <h3>Fleet labels</h3>
+  <p>
+    An optional JSON file labels expected senders and sets freshness and refresh intervals. Nodes are
+    keyed by their 64-hex Tier ID, as printed by <code>tier-agent id</code>:
+  </p>
+  <pre><code>{
+  "stale_after_seconds": 60,
+  "refresh_seconds": 10,
+  "nodes": {
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+      "name": "edge-01",
+      "tags": ["edge", "production"]
+    }
+  }
+}</code></pre>
+  <pre><code>[web]
+dashboard_config = "/etc/tier/fleet.json"</code></pre>
+</section>
+
+<section id="samples">
+  <h2>Samples</h2>
+  <p>
+    A source writes one sample per line, to standard input or as the agent's periodic
+    <code>exec</code> command:
+  </p>
+  <pre><code>gauge cpu.load 0.42
+gauge host.mem_used_pct 51.7
+event deploy.release v1.2.3 started</code></pre>
+  <ul>
+    <li><code>gauge</code> (or <code>g</code>) is a replaceable value: the newest value per sender and key is kept.</li>
+    <li><code>event</code> (or <code>e</code>) is append-only history.</li>
+    <li>The value is the rest of the line and may be arbitrary text. Blank lines and lines starting with <code>#</code> are ignored.</li>
+  </ul>
+  <p>
+    A systemd service has no standard input, so an agent run by its unit must set <code>exec</code>.
+    The packaged source is <code>/usr/libexec/tier/host-metrics.sh</code>.
+  </p>
+  <p>
+    Delivery is best-effort and online-only. Samples sent while the collector is unavailable are not
+    spooled for later replay.
+  </p>
+</section>
+
+<section id="reading">
+  <h2>Reading collected data</h2>
+  <p>
+    The collector stores data under <code>/var/lib/tier-agent/data</code>. Gauges are kept as a
+    snapshot; events are stored in segments and retained for seven days by default. Read a snapshot
+    on the collector host, optionally filtered by a substring of the <code>sender/key</code> label:
+  </p>
+  <pre><code>sudo tier-agent query /run/tier-agent/agent-query.sock
+sudo tier-agent query /run/tier-agent/agent-query.sock cpu</code></pre>
+  <p>
+    The dashboard shows current gauges and recent events. It is a local overview, not a time-series
+    database: there is no gauge history, alerting, or offline replay.
+  </p>
+</section>
+
+<section id="extending">
+  <h2>Extending telemetry</h2>
+  <p>
+    Use <code>exec</code> to collect samples from any local command. Sending data to another backend
+    needs a collector sink compiled into <code>tier-agent</code>; there are no built-in Prometheus,
+    InfluxDB, or OTLP sinks, and runtime-loadable plugins are not supported. See
+    <a href="/{{ lang }}/docs/agent-adapters">Agent adapters</a>.
+  </p>
+</section>
+
+<section id="configuration">
+  <h2>Configuration</h2>
+  <p>
+    Bootstrap writes <code>/etc/tier/agent.toml</code> or <code>/etc/tier/collector.toml</code>. The
+    packaged templates are in <code>/usr/share/tier/agent/</code>. Edit the active config and restart
+    the matching unit to apply changes. The systemd template <code>tier-agent@.service</code> runs
+    <code>tier-agent --config /etc/tier/&lt;instance&gt;.toml</code>; the package does not start any
+    instance by itself.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>role</code></td><td><code>agent</code>, <code>collector</code>, or <code>both</code>.</td></tr>
+      <tr><td><code>admin_socket</code></td><td>Admin socket of the local <code>tierd</code>; <code>/run/tierd/tierd.sock</code>.</td></tr>
+      <tr><td><code>seed_file</code></td><td>This instance's identity seed, for example <code>/var/lib/tier-agent/agent-agent.seed</code>.</td></tr>
+      <tr><th colspan="2"><code>[agent]</code></th></tr>
+      <tr><td><code>collector</code></td><td>The collector's Tier address, elided or <code>tier1…</code>.</td></tr>
+      <tr><td><code>interval</code></td><td>Seconds between batched flushes. The packaged config uses 15.</td></tr>
+      <tr><td><code>max_batch</code></td><td>Flush early once this many samples are buffered.</td></tr>
+      <tr><td><code>exec</code></td><td>Command run every interval; its output is parsed as samples. Without it the source is standard input.</td></tr>
+      <tr><th colspan="2"><code>[collector]</code></th></tr>
+      <tr><td><code>store</code></td><td>Directory for the gauge snapshot and event segments.</td></tr>
+      <tr><td><code>retention</code></td><td>Drop events older than this, with unit <code>s</code>, <code>m</code>, <code>h</code>, or <code>d</code>; <code>0</code> keeps everything. Packaged: <code>7d</code>.</td></tr>
+      <tr><td><code>max_bytes</code></td><td>Optional cap on the event log, for example <code>"2GB"</code>; the oldest events are dropped first.</td></tr>
+      <tr><td><code>snapshot_interval</code></td><td>Cadence of the gauge snapshot and retention sweep, for example <code>"60s"</code>.</td></tr>
+      <tr><td><code>persistence</code></td><td><code>local</code>, the only implemented backend. <code>keeper</code> is accepted but ignored.</td></tr>
+      <tr><td><code>query_socket</code></td><td>Local read socket, <code>/run/tier-agent/agent-query.sock</code>.</td></tr>
+      <tr><td><code>query_socket_group</code></td><td>Group granted access to the query socket.</td></tr>
+      <tr><td><code>accept_from</code></td><td>Allowlist of agent addresses. Omitted: accept any sender.</td></tr>
+      <tr><th colspan="2"><code>[web]</code></th></tr>
+      <tr><td><code>bind_address</code></td><td>IP address to listen on; default <code>127.0.0.1</code>.</td></tr>
+      <tr><td><code>port</code></td><td>Port; default <code>8080</code>.</td></tr>
+      <tr><td><code>dashboard_config</code></td><td>Optional fleet labels file.</td></tr>
+    </tbody>
+  </table>
+  <p>Typical files:</p>
+  <pre><code># /etc/tier/agent.toml
+role = "agent"
+admin_socket = "/run/tierd/tierd.sock"
+seed_file = "/var/lib/tier-agent/agent-agent.seed"
+
+[agent]
+collector = "tier1..."
+interval = 15
+exec = "/usr/libexec/tier/host-metrics.sh"</code></pre>
+  <pre><code># /etc/tier/collector.toml
+role = "collector"
+admin_socket = "/run/tierd/tierd.sock"
+seed_file = "/var/lib/tier-agent/agent-collector.seed"
+
+[collector]
+store = "/var/lib/tier-agent/data"
+retention = "7d"
+query_socket = "/run/tier-agent/agent-query.sock"
+persistence = "local"</code></pre>
+  <p>
+    The units run as root, because the <code>tierd</code> admin socket is accessible to root only. A
+    hardened variant with a dedicated unprivileged account is planned but not shipped.
+  </p>
+</section>
