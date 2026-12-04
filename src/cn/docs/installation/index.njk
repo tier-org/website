@@ -1,0 +1,182 @@
+---
+layout: docs.njk
+title: "安装 - Tier 文档"
+description: "在 Ubuntu 上安装、更新和卸载 Tier，或从源码构建。"
+currentPage: "docs"
+docSlug: "installation"
+pageH1: "安装"
+---
+
+<p>
+  Tier 以名为 <code>tierd</code> 的单个 <code>.deb</code> 软件包发布。其中包含 <code>tierd</code>、
+  <code>tierctl</code>、<code>tier-messenger</code> 和 <code>tier-agent</code>、systemd 单元以及默认配置。
+  二进制文件静态链接其传输和加密库；唯一的共享依赖是 glibc。软件包有两个来源：官方 GitHub 发布版和
+  Geek Foundation PPA。
+</p>
+
+<section>
+  <h2>系统要求</h2>
+  <ul>
+    <li>Ubuntu 22.04 或 24.04（软件包最低要求 <code>libc6 &gt;= 2.34</code>）。PPA 仅支持 24.04。</li>
+    <li><code>amd64</code>，当前发布版提供的架构。</li>
+    <li><code>curl</code> 和 <code>sudo</code>。</li>
+    <li>可通过 IPv4 访问 GitHub，或使用代理（参见<a href="#ipv6-only-networks">纯 IPv6 网络</a>）。</li>
+  </ul>
+</section>
+
+<section id="github-releases">
+  <h2>从 GitHub 发布版安装</h2>
+  <p>
+    安装脚本从 <a href="https://github.com/tier-org/tier-core/releases" target="_blank" rel="noopener noreferrer">tier-core 发布页</a>
+    下载发布版 <code>.deb</code>，用 <code>apt</code> 安装以解析依赖，并且仅在首次安装时把所选配置预设复制到
+    <code>/etc/tier/tierd.toml</code>。它从不覆盖已有配置。重复运行是安全的：已安装的版本会被跳过。
+  </p>
+
+  <p>客户端节点（默认）：</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash</code></pre>
+
+  <p>验证者节点：</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --preset=validator</code></pre>
+
+  <p>指定版本（默认为最新发布版）：</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --version=v0.7.2</code></pre>
+
+  <p>安装后，服务已设置为开机启动但尚未启动，以便您先检查配置：</p>
+  <pre><code>sudoedit /etc/tier/tierd.toml
+sudo systemctl start tierd</code></pre>
+  <p>
+    首次启动时，节点在 <code>/var/lib/tier</code> 下创建其 Ed25519 身份，并通过编译在二进制文件中的种子加入网络；
+    无需指定种子参数。后续步骤参见<a href="/{{ lang }}/docs/first-run">首次运行</a>。
+  </p>
+
+  <h3>手动安装</h3>
+  <p>
+    从<a href="https://github.com/tier-org/tier-core/releases/latest" target="_blank" rel="noopener noreferrer">最新发布版</a>
+    下载 <code>tierd_&lt;version&gt;_amd64.deb</code>，然后执行：
+  </p>
+  <pre><code>sudo apt install ./tierd_X.Y.Z_amd64.deb
+sudo cp /usr/share/doc/tierd/tierd.client.toml /etc/tier/tierd.toml   # 或 tierd.validator.toml
+sudoedit /etc/tier/tierd.toml
+sudo systemctl start tierd</code></pre>
+  <p>请使用 <code>apt install ./file.deb</code> 而不是 <code>dpkg -i</code>，以便自动安装依赖。</p>
+</section>
+
+<section id="updating">
+  <h2>更新</h2>
+  <p>
+    更新脚本仅在最新发布版比已安装版本更新时才安装。<code>/etc/tier/tierd.toml</code> 是 dpkg conffile，会被保留。
+    软件包升级时不会重启 <code>tierd</code>，因此脚本会自行重启它，但仅限于它原本就在运行的情况：被有意停止的节点
+    会保持停止状态。
+  </p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/update.sh | sudo bash</code></pre>
+
+  <h3>手动更新</h3>
+  <pre><code>sudo apt install ./tierd_X.Y.Z_amd64.deb
+sudo systemctl restart tierd</code></pre>
+  <p>
+    必须显式重启：软件包的 <code>postinst</code> 会启用服务但不会重启它，因此运行中的节点在重启前会继续使用旧的
+    二进制文件。
+  </p>
+</section>
+
+<section id="ppa">
+  <h2>Geek Foundation PPA</h2>
+  <p>
+    适用于 Ubuntu 24.04（noble）的另一个软件包来源，由
+    <a href="https://github.com/GeekFoundation/tier-ppa" target="_blank" rel="noopener noreferrer">Geek Foundation</a>
+    以 Launchpad 归档 <a href="https://launchpad.net/~geekfoundation/+archive/ubuntu/tier" target="_blank" rel="noopener noreferrer">ppa:geekfoundation/tier</a>
+    的形式维护。它不属于 tier-core 的发布流程：PPA 中的软件包可能落后于 GitHub 发布版。
+  </p>
+  <p>
+    安装脚本会添加 PPA、安装 <code>tierd</code>，并把配置预设复制到 <code>/etc/tier/tierd.toml</code>。它是幂等的：
+    重复运行会跳过已完成的步骤，且从不覆盖已有配置。
+  </p>
+
+  <p>客户端节点：</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash</code></pre>
+
+  <p>启用自动更新的客户端节点：</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash -s -- --unattended-upgrade</code></pre>
+
+  <p>验证者节点：</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash -s -- --preset=validator</code></pre>
+
+  <p>启用自动更新的验证者节点：</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash -s -- --preset=validator --unattended-upgrade</code></pre>
+
+  <p>如有需要，检查 <code>/etc/tier/tierd.toml</code>，然后启动守护进程：</p>
+  <pre><code>sudo systemctl start tierd</code></pre>
+
+  <h3>自动更新</h3>
+  <p>
+    使用 <code>--unattended-upgrade</code> 时，Ubuntu 的 <code>unattended-upgrades</code> 每天检查一次新版本并自动升级。
+    运行中的节点会以新的二进制文件重启；已停止的节点保持停止。仅关闭自动更新：
+  </p>
+  <pre><code>sudo rm -f /etc/apt/apt.conf.d/51geekfoundation-tier</code></pre>
+</section>
+
+<section id="ipv6-only-networks">
+  <h2>纯 IPv6 网络</h2>
+  <p>
+    GitHub 仅通过 IPv4 提供其 API 和发布文件：<code>api.github.com</code>、<code>github.com</code> 以及文件主机都没有
+    AAAA 记录。在纯 IPv6 网络中，安装和更新脚本无法直接获取 <code>.deb</code>。请通过双栈代理访问：
+  </p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh \
+  | sudo bash -s -- --proxy=http://PROXY_HOST:3128</code></pre>
+  <p>
+    <code>--proxy</code> 接受 <code>http://</code>、<code>https://</code> 和 <code>socks5h://</code>；使用
+    <code>socks5h</code> 可让代理同时解析 DNS。<code>update.sh</code> 接受同样的参数。CONNECT 或 SOCKS 代理原样隧道
+    传输到 GitHub 的 TLS，永远看不到明文；它只需能通过 IPv6 访问，并能通过 IPv4 出站。
+  </p>
+  <p>
+    curl 也支持 <code>https_proxy</code> 和 <code>ALL_PROXY</code>，但 <code>curl | sudo bash</code> 会丢弃环境变量：
+    请传递 <code>--proxy</code> 或使用 <code>sudo -E</code> 运行。脚本本身来自支持 IPv6 的
+    <code>raw.githubusercontent.com</code>，因此只有脚本内部对 GitHub 的调用需要代理。
+  </p>
+  <p>
+    避免使用会重新终止 TLS 并自行提供 <code>.deb</code> 的反向代理镜像。发布文件没有单独签名，因此到 GitHub 的 TLS
+    是唯一的完整性保证，而终止 TLS 的镜像会把它替换为对镜像的信任。
+  </p>
+</section>
+
+<section id="build-from-source">
+  <h2>从源码构建</h2>
+  <p>
+    需要 C++20 编译器、CMake 3.25 或更高版本、Ninja、Git、Perl 以及仓库的子模块。在 Debian 或 Ubuntu 上：
+  </p>
+  <pre><code>sudo apt-get install build-essential cmake git ninja-build perl
+git clone --recurse-submodules https://github.com/tier-org/tier-core.git
+cd tier-core</code></pre>
+
+  <p>Release 构建，使用与已发布软件包相同的参数：</p>
+  <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTIER_SANITIZE=OFF
+cmake --build build -j</code></pre>
+
+  <p>
+    默认配置是启用 AddressSanitizer 和 UndefinedBehaviorSanitizer、并把警告视为错误的 Debug 构建，用于开发：
+  </p>
+  <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build -j
+ctest --test-dir build --output-on-failure</code></pre>
+
+  <p>
+    构建需要带有可达 <code>vX.Y.Z</code> 标签的 Git 元数据来确定版本号。没有时，请用
+    <code>-DTIER_VERSION_OVERRIDE=X.Y.Z</code> 显式传入版本。二进制文件输出到 <code>build/apps/</code>，其中包括软件包
+    不提供的 <code>tier-vanity</code>。
+  </p>
+</section>
+
+<section id="uninstall">
+  <h2>卸载</h2>
+  <p>删除软件包并保留 <code>/etc/tier</code>：</p>
+  <pre><code>sudo apt remove tierd</code></pre>
+  <p>删除软件包及全部配置：</p>
+  <pre><code>sudo apt purge tierd
+sudo rm -rf /etc/tier</code></pre>
+  <p>如果从 PPA 安装，还需移除该软件源：</p>
+  <pre><code>sudo add-apt-repository --remove ppa:geekfoundation/tier</code></pre>
+  <p>
+    这些命令都不会删除状态数据：<code>/var/lib/tier</code> 下的节点身份和 <code>/var/lib/tier-agent</code> 下的代理数据
+    会保留在磁盘上。删除或迁移它们之前，请阅读<a href="/{{ lang }}/docs/identity">身份模型</a>。
+  </p>
+</section>

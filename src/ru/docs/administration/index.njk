@@ -1,0 +1,113 @@
+---
+layout: docs.njk
+title: "Администрирование - Документация Tier"
+description: "Эксплуатация узла Tier: сервис systemd, песочница, сокет администрирования, tierctl, хостинг пользователей и резервные копии."
+currentPage: "docs"
+docSlug: "administration"
+pageH1: "Администрирование"
+---
+
+<section id="service">
+  <h2>Сервис</h2>
+  <p>
+    Пакет устанавливает <code>tierd.service</code>. Первая установка включает его в автозагрузку, но не
+    запускает; обновления сохраняют ваш выбор enable/disable и не перезапускают работающий узел.
+  </p>
+  <pre><code>sudo systemctl start tierd
+sudo systemctl stop tierd
+sudo systemctl restart tierd
+systemctl status tierd
+journalctl -u tierd -f</code></pre>
+  <p>
+    При сбое юнит перезапускает демон через 2 секунды. Аргументы берутся из <code>TIER_ARGS</code> в
+    <code>/etc/tier/tierd.env</code>; см. <a href="/{{ lang }}/docs/configuration#daemon-arguments">Аргументы демона</a>.
+  </p>
+</section>
+
+<section id="sandbox">
+  <h2>Песочница</h2>
+  <p>Юнит из пакета запускает <code>tierd</code> без root и с ограниченным доступом к системе:</p>
+  <ul>
+    <li><code>DynamicUser=yes</code>: временная служебная учётная запись, которую выделяет systemd.</li>
+    <li>Постоянное состояние в <code>/var/lib/tier</code>, права <code>0700</code>. С динамическим пользователем systemd хранит его в <code>/var/lib/private/tier</code> и делает ссылку <code>/var/lib/tier</code>.</li>
+    <li>Каталог времени выполнения <code>/run/tierd</code>, права <code>0750</code>, для сокета администрирования.</li>
+    <li>Никаких capabilities, <code>NoNewPrivileges</code>, система только для чтения (<code>ProtectSystem=strict</code>), нет доступа к домашним каталогам, приватные <code>/tmp</code> и устройства.</li>
+    <li>Защищены параметры ядра, модули, логи, control groups, часы и имя хоста.</li>
+    <li>Только сокеты <code>AF_INET</code>, <code>AF_INET6</code> и <code>AF_UNIX</code>; нельзя создавать namespaces, нет SUID/SGID, нет памяти с правами на запись и исполнение одновременно, только нативные системные вызовы, отфильтрованные до <code>@system-service</code> без <code>@privileged</code> и <code>@resources</code>.</li>
+  </ul>
+</section>
+
+<section id="admin-socket">
+  <h2>Сокет администрирования</h2>
+  <p>
+    Демон открывает локальный Unix-сокет <code>/run/tierd/tierd.sock</code> с правами <code>0660</code>,
+    принадлежащий динамической учётной записи сервиса. Его используют <code>tierctl</code>,
+    <code>tier-messenger</code> и <code>tier-agent</code>, поэтому при установке из пакета они работают от root.
+  </p>
+  <p>
+    Путь переопределяется через <code>--sock &lt;path&gt;</code> (<code>tierctl</code>,
+    <code>tier-messenger</code>), <code>TIER_ADMIN_SOCK</code> (<code>tierctl</code>) или
+    <code>admin_socket</code> в конфиге <code>tier-agent</code>.
+  </p>
+</section>
+
+<section id="tierctl">
+  <h2>tierctl</h2>
+  <table>
+    <thead>
+      <tr><th>Команда</th><th>Действие</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tierctl id</code></td><td>Печатает peer ID этого узла (64 hex).</td></tr>
+      <tr><td><code>tierctl peers</code></td><td>Счётчики из локального представления узла о членстве и список инфраструктурных пиров. Пиры только с ролью client подсчитываются, но не перечисляются. Это команда по умолчанию.</td></tr>
+      <tr><td><code>tierctl user add [seed]</code></td><td>Захостить новую пользовательскую идентичность или импортировать её из 64-символьного hex seed Ed25519. Печатает user ID.</td></tr>
+      <tr><td><code>tierctl user ls</code></td><td>Список user ID, которые хостит этот узел.</td></tr>
+      <tr><td><code>tierctl user rm &lt;user-id&gt;</code></td><td>Перестать хостить пользовательскую идентичность.</td></tr>
+      <tr><td><code>tierctl send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>Отправить устройству зашифрованное сообщение «узел - узел».</td></tr>
+      <tr><td><code>tierctl send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>Отправить сообщение от локального пользователя пользователю; рассылается на все онлайн-устройства получателя.</td></tr>
+      <tr><td><code>tierctl stream &lt;user-id&gt;</code></td><td>Подписаться от имени локального пользователя и печатать поток его сообщений и квитанций.</td></tr>
+      <tr><td><code>tierctl status &lt;user-id&gt;</code></td><td>Печатает онлайн-статус пользователя: <code>online</code>, <code>offline</code> или <code>unknown</code>.</td></tr>
+      <tr><td><code>tierctl inbox</code></td><td>Печатает и очищает полученные сообщения узла.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Peer ID и user ID - 64 шестнадцатеричных символа. <code>suite</code> - <code>classical</code>,
+    <code>hybrid</code> или <code>pq</code>, по умолчанию <code>hybrid</code> (см.
+    <a href="/{{ lang }}/docs/encryption#suites">Шифрование</a>).
+  </p>
+</section>
+
+<section id="hosted-users">
+  <h2>Хостинг пользователей</h2>
+  <p>
+    Узел может хостить несколько пользовательских идентичностей. Каждая хранится в
+    <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code> (32-байтный seed Ed25519, права
+    <code>0600</code>) и загружается заново при перезапуске. Управляются они только через <code>tierctl</code>
+    или создаются приложениями, но никогда через конфигурацию. Пока у пользователя есть живой подписчик,
+    узел держит его зарегистрированным в каталоге пользователей; см.
+    <a href="/{{ lang }}/docs/identity#users">Модель идентичности</a>.
+  </p>
+</section>
+
+<section id="backups">
+  <h2>Резервные копии</h2>
+  <p>
+    Seed узла и seed пользователей - это и есть идентичности. Любой, у кого есть копия, может действовать от
+    имени этого узла или пользователя; потеря означает потерю идентичности. Делайте резервные копии с
+    контролем доступа, подходящим для секретных ключей:
+  </p>
+  <pre><code>sudo tar -C /var/lib/tier -czf tier-identity.tar.gz node_key users</code></pre>
+  <p>
+    <code>tierd</code> отказывается запускаться, если <code>node_key</code> есть, но не читается, имеет
+    неправильный размер или повреждён: он никогда молча не заменяет существующую идентичность. Новый ключ
+    генерируется, только когда файла нет.
+  </p>
+</section>
+
+<section id="updates">
+  <h2>Обновления</h2>
+  <p>
+    См. <a href="/{{ lang }}/docs/installation#updating">Обновление</a> для релизов GitHub и
+    <a href="/{{ lang }}/docs/installation#ppa">PPA Geek Foundation</a> для автоматических обновлений.
+  </p>
+</section>

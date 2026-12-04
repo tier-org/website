@@ -1,0 +1,106 @@
+---
+layout: docs.njk
+title: "代理适配器 - Tier 文档"
+description: "tier-agent 的扩展点：数据源命令和编译进程序的收集器 sink。"
+currentPage: "docs"
+docSlug: "agent-adapters"
+pageH1: "代理适配器"
+---
+
+<p>
+  本页描述遥测数据源和收集器目标的扩展点，面向修改 Tier 源码的贡献者。适配器不是动态加载的插件：收集器 sink 必须
+  编译进 <code>tier-agent</code>，单独构建的适配器无法在运行时安装和启用。
+</p>
+
+<section id="status">
+  <h2>当前状态</h2>
+  <ul>
+    <li>代理可以运行周期性的数据源命令。</li>
+    <li>收集器只注册内置的本地文件存储作为 sink。目前还没有内置的 Prometheus、InfluxDB 或 OTLP sink。</li>
+    <li>查询套接字和网页仪表盘从本地存储读取；新的 sink 不会自动通过它们可见。</li>
+    <li>配置解析器接受 <code>persistence = "keeper"</code> 但会忽略它；它不会启用 Keeper 后端。</li>
+  </ul>
+</section>
+
+<section id="source">
+  <h2>遥测数据源</h2>
+  <p>
+    要从另一个本地程序收集数据，请设置代理的 <code>exec</code>。该命令周期性运行，其标准输出按每行一个样本解析（参见
+    <a href="/{{ lang }}/docs/agent#samples">样本</a>）。键和值都是字符串。随包提供的 <code>host-metrics.sh</code> 是一个
+    可用示例。这是命令行集成，而不是存储适配器，传递仍然仅在线。
+  </p>
+</section>
+
+<section id="sink">
+  <h2>收集器 sink</h2>
+  <p>
+    实现一个派生自 <code>apps/agent/src/sink.hpp</code> 中 <code>tier::agent::Sink</code> 的 C++ 类。在完成消息类型过滤、
+    <code>accept_from</code> 检查、去重和信封解码之后，收集器会为每个被接受的遥测信封调用
+    <code>write(sender_hex, envelope)</code>。
+  </p>
+  <ul>
+    <li><code>sender_hex</code> 是经过认证的发送方 Tier 用户 ID 的十六进制形式。</li>
+    <li><code>Envelope</code> 包含发送方序列号、采集时间戳和样本。每个样本有类型（<code>gauge</code> 或 <code>event</code>）、键和不透明的字符串值。</li>
+    <li>gauge 是每个发送方和键的最新值；event 是只追加的历史。适配器必须说明它如何把这些语义映射到其后端。</li>
+  </ul>
+  <pre><code>#include &lt;string&gt;
+
+#include "sink.hpp"
+
+namespace tier::agent {
+
+class ExampleSink final : public Sink {
+ public:
+  void write(const std::string&amp; sender_hex,
+             const Envelope&amp; envelope) override;
+  void flush() override;
+};
+
+}  // namespace tier::agent</code></pre>
+
+  <h3>约定</h3>
+  <ul>
+    <li><code>write()</code> 在收集器的接收循环中同步运行。不要在其中阻塞于网络 I/O：对于远程后端，请使用有界的、丢弃最旧项的队列和工作线程。</li>
+    <li><code>write()</code> 没有错误返回值。请让丢弃和后端故障可被观测。</li>
+    <li><code>flush()</code> 在收集器关闭时调用。工作线程必须干净地停止，关闭时的刷新等待应有上限。</li>
+    <li>传递不是恰好一次：代理离线时不会缓存数据，去重过滤器是有界的内存状态。除非适配器实现并测试了持久重试或恰好一次传递，否则不要承诺这些。</li>
+    <li>把键和值当作输入数据而非后端语法：针对目标协议进行转义或编码，不要假定 gauge 的值是数字。</li>
+  </ul>
+</section>
+
+<section id="add">
+  <h2>向 Tier 添加 sink</h2>
+  <ol>
+    <li>在 <code>apps/agent/src/</code> 下添加实现，并把其源文件加入 <code>apps/agent/CMakeLists.txt</code>。</li>
+    <li>如果需要由运营者配置，请在 <code>Config</code> 中添加类型化字段，在 <code>config.cpp</code> 中解析和校验，更新 <code>apps/agent/integrations/collector.toml</code> 和 <code>apps/agent/tier-agent.example.toml</code>，并添加解析器测试。不要提交凭据；请说明提供密钥的安全方式。</li>
+    <li>在 <code>apps/agent/src/main.cpp</code> 的 <code>run_collector()</code> 中构造 sink，并把它加入本地存储旁边的 <code>sinks</code> 集合。它必须存活到所有 <code>write()</code> 和 <code>flush()</code> 调用都完成。</li>
+    <li>添加针对性测试：样本到后端的映射、队列上限与丢弃、关闭时刷新、配置校验以及后端故障。优先使用本地模拟端点而不是真实服务。</li>
+    <li>构建 <code>tier-agent</code>，运行相关的 CTest 测试，并编写设置、配置、限制和验证方法的文档。</li>
+  </ol>
+  <pre><code>std::vector&lt;tier::agent::Sink*&gt; sinks{&amp;store};
+sinks.push_back(&amp;remote_sink);</code></pre>
+  <p><code>remote_sink</code> 必须与 <code>store</code> 在同一作用域中构造，并在整个收集器循环期间存活。</p>
+</section>
+
+<section id="build">
+  <h2>构建与测试</h2>
+  <pre><code>git submodule update --init --recursive
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --target tier-agent test_agent_core -j2
+ctest --test-dir build --output-on-failure</code></pre>
+  <p>把适配器测试添加到 <code>tests/</code>，并在 <code>tests/CMakeLists.txt</code> 中注册。使用模拟后端，使测试不需要外部服务或凭据。</p>
+</section>
+
+<section id="ideas">
+  <h2>贡献思路</h2>
+  <p>可能的独立贡献，并非承诺或已支持的功能：</p>
+  <ul>
+    <li>Prometheus remote-write sink</li>
+    <li>OTLP 指标 sink</li>
+    <li>InfluxDB line protocol sink</li>
+    <li>更多常见主机指标的数据源命令示例</li>
+  </ul>
+  <p>
+    在实现远程 sink 之前，请说明其对 gauge 和 event 的映射、配置与密钥处理、重试与丢弃行为，以及运营者如何验证传递。
+  </p>
+</section>

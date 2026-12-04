@@ -1,8 +1,102 @@
 ---
 layout: base.njk
 title: "网络 - Tier"
-description: "Tier 节点如何连接、识别对等体、发现用户并保护消息。"
+description: "Tier 节点如何连接、识别对等体、发现用户并保护应用消息。"
 currentPage: "network"
 ---
+
 <h1>网络</h1>
-<p class="project-description">翻译进行中。 <a href="/en/network">English version</a></p>
+<p class="project-description">
+  Tier 是由独立运营的节点组成的网络。应用利用它进行对等体发现和加密传递；网络本身并不是中心化的消息存储。
+</p>
+
+<section id="node-identity-and-transport">
+  <h2>节点身份与传输</h2>
+  <p>
+    每个节点运行 <code>tierd</code>，拥有持久的 Ed25519 身份。其 32 字节对等体 ID 是公钥的 SHA-256 哈希。
+    节点在传输握手时出示自签名的 Ed25519 证书；已签名的成员记录把身份与其公布的地址、角色、软件版本和存活状态绑定在一起。
+  </p>
+  <p>
+    节点之间的连接使用基于 UDP 的 QUIC 和 TLS 1.3。TLS 实现提供 X25519 与 ML-KEM-768 的混合密钥交换，并以 X25519
+    作为兼容回退。握手还携带协议和网络标识（<code>tier/0/&lt;network&gt;</code>）；配置为不同网络或协议版本的节点不会互连。
+  </p>
+  <p>
+    传输加密保护每条节点到节点的连接。应用消息另有一层端对端加密，因此中继消息的通信节点看不到其明文。
+  </p>
+</section>
+
+<section>
+  <h2>成员关系与发现</h2>
+  <p>
+    节点从配置的引导种子了解对等体，并交换已签名的成员更新。每个节点维护自己有限的网络视图；这不是包含所有客户端的
+    全局完整列表。成员记录包含对等体 ID、公钥、网络地址、角色、版本和存活信息。
+  </p>
+  <p>
+    客户端用户通过通信节点发布短期在线状态。基于 rendezvous hashing 的确定性选择为每个用户分配最多两个负责的通信节点。
+    查询其他用户时，响应会提供尝试直接连接所需的信息。
+  </p>
+  <p>
+    客户端首先尝试直接的 QUIC 连接。通信节点可以协调 NAT 打洞；如果没有直接路由成功，通信节点可以中继密封的应用消息。
+    用户停止刷新后，在线状态会过期。消息仅在线传递：通信节点不会为离线接收方排队保存消息。
+  </p>
+</section>
+
+<section>
+  <h2>节点角色</h2>
+  <ul>
+    <li>
+      <strong>Client</strong> 是默认的边缘角色。客户端主动连接基础设施，可以在 NAT 后运行，无需开放入站服务端口。
+    </li>
+    <li>
+      <strong>Communicator</strong> 是可访问的基础设施。它维护临时在线记录，协助对等体发现和 NAT 穿透，并可中继密封消息。
+      它能看到连接和在线元数据，但看不到所中继消息的明文。
+    </li>
+    <li>
+      <strong>Validator</strong> 是为支付共识定义的角色位。当前网络软件尚未实现支付验证。
+    </li>
+    <li>
+      <strong>Keeper</strong> 是为持久存储服务定义的角色位。存储者服务目前尚未接入。
+    </li>
+    <li>
+      <strong>Transmitter</strong> 是为区块中继定义的角色位。区块中继服务尚未实现。
+    </li>
+  </ul>
+  <p>
+    角色是标志位，可以在一个节点上组合。任何非客户端角色都会使节点成为可接受入站连接的基础设施。仅有角色名称并不会启用
+    尚未实现的服务。
+  </p>
+</section>
+
+<section id="network-config">
+  <h2>网络与运维</h2>
+  <p>
+    节点加入一个命名网络，例如 <code>mainnet</code>。私有或测试网络使用自己的网络名称和种子地址；不同网络的节点无法完成
+    传输握手。主网种子包含在发布版二进制文件中。
+  </p>
+  <p>
+    私有网络必须在所有节点上配置相同的名称和可访问的种子地址。例如，<code>/etc/tier/tierd.toml</code> 可以包含：
+  </p>
+  <pre><code>network = "lab"
+seeds = ["10.0.0.10:7777", "10.0.0.11:7777"]</code></pre>
+  <p>
+    <code>seeds</code> 会替换编译内置的主网种子列表；提供空列表会使节点保持孤立。网络和种子设置也可以通过
+    <code>TIER_NETWORK</code> 和 <code>TIER_SEEDS</code> 提供。
+  </p>
+  <p>
+    守护进程提供本地 Unix 管理套接字，通常为 <code>/run/tierd/tierd.sock</code>。使用 <code>tierctl</code> 查看本地节点：
+  </p>
+  <pre><code>sudo tierctl id
+sudo tierctl peers
+sudo tierctl user ls</code></pre>
+  <p>
+    <code>tierctl peers</code> 报告的是本节点本地成员视图中的计数，而不是全网统计。节点和托管用户的身份保存在本地；
+    请保护并备份它们的种子文件。
+  </p>
+</section>
+
+<p>
+  完整文档：<a href="/cn/docs/network">网络与角色</a>、
+  <a href="/cn/docs/configuration">配置</a>、
+  <a href="/cn/docs/identity">身份模型</a>、
+  <a href="/cn/docs/encryption">加密</a>。
+</p>

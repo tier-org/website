@@ -242,7 +242,7 @@ pre code {
   cursor: pointer;
 }
 
-/* Docs layout — sidebar lives outside .page, to its left */
+/* Docs layout - sidebar lives outside .page, to its left */
 .docs-outer {
   display: grid;
   grid-template-columns: 1fr min(90%, 980px) 1fr;
@@ -349,6 +349,22 @@ pre code {
 .docs-content th {
   background: #f6f8fa;
   font-weight: 600;
+}
+
+.docs-content td,
+.docs-content th {
+  hyphens: auto;
+}
+
+@media (max-width: 480px) {
+  .docs-content table {
+    font-size: 14px;
+  }
+
+  .docs-content th,
+  .docs-content td {
+    padding: 5px 6px;
+  }
 }
 
 .docs-content :not(pre) > code {

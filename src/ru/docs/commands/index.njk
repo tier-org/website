@@ -1,0 +1,106 @@
+---
+layout: docs.njk
+title: "Команды - Документация Tier"
+description: "Справочник командной строки для tierd, tierctl, tier-messenger, tier-agent и tier-vanity."
+currentPage: "docs"
+docSlug: "commands"
+pageH1: "Команды"
+---
+
+<p>
+  Каждая программа печатает свою версию по <code>--version</code>. При установке из пакета программы,
+  которые используют сокет администрирования <code>tierd</code>, работают от root (см.
+  <a href="/{{ lang }}/docs/administration#admin-socket">Сокет администрирования</a>).
+</p>
+
+<section id="tierd">
+  <h2>tierd</h2>
+  <pre><code>tierd run &lt;port&gt; [&lt;seed_ip&gt; &lt;seed_port&gt;]
+tierd listen &lt;port&gt;
+tierd connect &lt;ip&gt; &lt;port&gt;
+tierd networks</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>run</code></td><td>Запустить узел на UDP-порту, при необходимости подключившись к одному дополнительному сиду. Юнит из пакета использует <code>run 7777</code>.</td></tr>
+      <tr><td><code>listen</code>, <code>connect</code></td><td>Низкоуровневые режимы прослушивания и подключения.</td></tr>
+      <tr><td><code>networks</code></td><td>Показать вкомпилированную политику версий для каждой сети.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Конфигурация берётся из <code>/etc/tier/tierd.toml</code> и переменных окружения <code>TIER_*</code>;
+    см. <a href="/{{ lang }}/docs/configuration">Конфигурация</a>.
+  </p>
+</section>
+
+<section id="tierctl">
+  <h2>tierctl</h2>
+  <pre><code>tierctl [--sock &lt;path&gt;] &lt;command&gt;</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>id</code></td><td>Напечатать peer ID этого узла (64 hex).</td></tr>
+      <tr><td><code>peers</code></td><td>Локальное представление узла о mesh. Команда по умолчанию.</td></tr>
+      <tr><td><code>send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>Отправить устройству зашифрованное сообщение узла.</td></tr>
+      <tr><td><code>user add [seed]</code></td><td>Захостить новую пользовательскую идентичность, при необходимости импортировав 64-символьный hex seed Ed25519. Печатает user ID.</td></tr>
+      <tr><td><code>user ls</code></td><td>Список захощенных user ID.</td></tr>
+      <tr><td><code>user rm &lt;user-id&gt;</code></td><td>Перестать хостить пользовательскую идентичность.</td></tr>
+      <tr><td><code>send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>Отправить от локального пользователя пользователю; рассылается на его онлайн-устройства.</td></tr>
+      <tr><td><code>stream &lt;user-id&gt;</code></td><td>Подписаться от имени локального пользователя и печатать поток его сообщений и квитанций.</td></tr>
+      <tr><td><code>status &lt;user-id&gt;</code></td><td>Напечатать онлайн-статус пользователя: <code>online</code>, <code>offline</code>, <code>unknown</code>.</td></tr>
+      <tr><td><code>inbox</code></td><td>Напечатать и очистить полученные сообщения узла.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    ID - 64 шестнадцатеричных символа. <code>suite</code> - <code>classical</code>, <code>hybrid</code> или
+    <code>pq</code>; по умолчанию <code>hybrid</code>. Сокет по умолчанию - <code>/run/tierd/tierd.sock</code>
+    или <code>$TIER_ADMIN_SOCK</code>.
+  </p>
+</section>
+
+<section id="tier-messenger">
+  <h2>tier-messenger</h2>
+  <pre><code>tier-messenger [--sock &lt;path&gt;] [--db &lt;path&gt;] [--as &lt;user-id&gt;]</code></pre>
+  <p>
+    Подключается к локальному сокету администрирования и открывает интерактивный мессенджер.
+    <code>--as</code> выбирает захощенную пользовательскую идентичность; без него используется единственная
+    идентичность или создаётся новая, если их нет. Интерфейс модальный: <code>?</code> - справка,
+    <code>:q</code> - выход. См. <a href="/{{ lang }}/docs/messenger">Мессенджер</a>.
+  </p>
+</section>
+
+<section id="tier-agent">
+  <h2>tier-agent</h2>
+  <pre><code>tier-agent --config &lt;file.toml&gt;
+tier-agent id [--config &lt;file.toml&gt;]
+tier-agent query &lt;socket&gt; [needle]
+tier-agent bootstrap collector [--enable-web-server]
+tier-agent bootstrap client --collector=&lt;address&gt;</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>--config</code></td><td>Запустить демон с этим конфигом.</td></tr>
+      <tr><td><code>id</code></td><td>Напечатать Tier user ID этого экземпляра; по умолчанию читает <code>/etc/tier/agent.toml</code>.</td></tr>
+      <tr><td><code>query</code></td><td>Прочитать хранилище коллектора через его сокет запросов, при необходимости с фильтром по подстроке <code>sender/key</code>.</td></tr>
+      <tr><td><code>bootstrap collector</code></td><td>Создать конфиг и идентичность коллектора, включить и запустить <code>tier-agent@collector</code>; <code>--enable-web-server</code> добавляет панель.</td></tr>
+      <tr><td><code>bootstrap client</code></td><td>Создать конфиг агента с адресом коллектора, включить и запустить <code>tier-agent@agent</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>См. <a href="/{{ lang }}/docs/agent">Агент</a>.</p>
+</section>
+
+<section id="tier-vanity">
+  <h2>tier-vanity</h2>
+  <pre><code>tier-vanity [&lt;prefix&gt;] [--prefix S] [--suffix S] [--count N] [--threads N] [--max N]</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>&lt;prefix&gt;</code>, <code>--prefix S</code></td><td>Искать адреса, начинающиеся с <code>S</code>.</td></tr>
+      <tr><td><code>--suffix S</code></td><td>Искать адреса, заканчивающиеся на <code>S</code>.</td></tr>
+      <tr><td><code>--count N</code></td><td>Остановиться после <code>N</code> совпадений; по умолчанию 1.</td></tr>
+      <tr><td><code>--threads N</code></td><td>Рабочие потоки; по умолчанию все ядра.</td></tr>
+      <tr><td><code>--max N</code></td><td>Сдаться после <code>N</code> попыток; по умолчанию без ограничения.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Шаблоны используют алфавит bech32, в котором нет <code>1</code>, <code>b</code>, <code>i</code> и
+    <code>o</code>. Для каждого совпадения печатаются seed, hex ID и обе формы адреса. Работает офлайн;
+    собирается только из исходников. См. <a href="/{{ lang }}/docs/addresses#vanity">Красивые адреса</a>.
+  </p>
+</section>

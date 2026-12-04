@@ -1,0 +1,146 @@
+---
+layout: docs.njk
+title: "Конфигурация - Документация Tier"
+description: "Конфигурация tierd: ключи tierd.toml, переопределение через окружение, аргументы демона и пресеты."
+currentPage: "docs"
+docSlug: "configuration"
+pageH1: "Конфигурация"
+---
+
+<p>
+  Узел читает один конфигурационный файл - <code>/etc/tier/tierd.toml</code>. Все ключи необязательны;
+  для клиентского узла по умолчанию оставьте файл как есть.
+</p>
+
+<section id="precedence">
+  <h2>Приоритет</h2>
+  <p>Каждая настройка может прийти из четырёх мест. Побеждает первое найденное:</p>
+  <ol>
+    <li>аргумент командной строки;</li>
+    <li>переменная окружения, обычно заданная в <code>/etc/tier/tierd.env</code>;</li>
+    <li><code>/etc/tier/tierd.toml</code>;</li>
+    <li>встроенное значение по умолчанию.</li>
+  </ol>
+  <p>
+    Для обычной настройки правьте TOML-файл. Окружение используйте только для разовых переопределений
+    или оркестрации. Чтобы применить изменения, перезапустите сервис:
+  </p>
+  <pre><code>sudo systemctl restart tierd</code></pre>
+</section>
+
+<section id="format">
+  <h2>Формат файла</h2>
+  <p>
+    Поддерживается небольшое подмножество TOML: комментарии <code>#</code> (в том числе после значения),
+    скаляры <code>key = "value"</code> и строчные массивы строк <code>["a", "b"]</code>.
+  </p>
+</section>
+
+<section id="keys">
+  <h2>Ключи</h2>
+  <table>
+    <thead>
+      <tr><th>Ключ</th><th>Окружение</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>preset</code></td>
+        <td><code>TIER_PRESET</code></td>
+        <td>Именованный набор ролей: <code>client</code> (по умолчанию), <code>validator</code> или экспериментальный <code>ganesha</code>. Рекомендуемый способ задать роли. См. <a href="/{{ lang }}/docs/network#presets">Пресеты</a>.</td>
+      </tr>
+      <tr>
+        <td><code>roles</code></td>
+        <td><code>TIER_ROLES</code></td>
+        <td>Явный список ролей из <code>client</code>, <code>validator</code>, <code>keeper</code>, <code>transmitter</code>, <code>communicator</code>. Если не задан - обычный клиент. Если заданы и <code>preset</code>, и <code>roles</code>, побеждает пресет, а <code>roles</code> игнорируется с предупреждением в логе.</td>
+      </tr>
+      <tr>
+        <td><code>network</code></td>
+        <td><code>TIER_NETWORK</code></td>
+        <td>Сеть, к которой подключаться. Если не задано - <code>mainnet</code>. Строчные латинские буквы, цифры и дефисы, от 1 до 32 символов. В продакшене не задавайте.</td>
+      </tr>
+      <tr>
+        <td><code>seeds</code></td>
+        <td><code>TIER_SEEDS</code></td>
+        <td>Сиды для входа в сеть в виде <code>"ip:port"</code>, IPv6 в квадратных скобках. Полностью заменяет вкомпилированные в бинарник сиды. Пустой список <code>[]</code> означает изолированный узел, без отката на вкомпилированные сиды. В продакшене не задавайте.</td>
+      </tr>
+      <tr>
+        <td><code>version_range</code></td>
+        <td><code>TIER_VERSION_RANGE</code></td>
+        <td>Окно версий ПО <code>"min,max"</code>: min включительно, max исключительно, любая сторона может быть пустой. Если не задано, используется вкомпилированное значение для сети. См. <a href="/{{ lang }}/docs/network#version-policy">Политика версий</a>.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <code>TIER_CONFIG</code> задаёт путь к самому конфигурационному файлу (по умолчанию
+    <code>/etc/tier/tierd.toml</code>). В файле окружения <code>TIER_SEEDS</code> принимает список через
+    пробел, например <code>TIER_SEEDS=[fd00::2]:7777 10.0.0.2:7777</code>.
+  </p>
+</section>
+
+<section id="examples">
+  <h2>Примеры</h2>
+  <p>Клиент по умолчанию в mainnet (поставляемый файл):</p>
+  <pre><code>preset = "client"</code></pre>
+
+  <p>Валидатор - достижимый узел костяка сети, который также обслуживает сообщения клиентов:</p>
+  <pre><code>preset = "validator"</code></pre>
+
+  <p>Только коммуникатор, с явными ролями:</p>
+  <pre><code>roles = ["communicator"]</code></pre>
+
+  <p>Частная сеть. Используйте одно и то же имя и достижимые адреса сидов на каждом узле и дайте сидам неклиентскую роль:</p>
+  <pre><code>network = "lab"
+seeds = ["10.0.0.10:7777", "10.0.0.11:7777"]</code></pre>
+</section>
+
+<section id="daemon-arguments">
+  <h2>Аргументы демона</h2>
+  <p>
+    Юнит systemd запускает <code>/usr/bin/tierd $TIER_ARGS</code>, где <code>TIER_ARGS</code> берётся из
+    <code>/etc/tier/tierd.env</code>. По умолчанию демон слушает UDP-порт 7777 и входит в сеть через
+    вкомпилированные сиды:
+  </p>
+  <pre><code>TIER_ARGS=run 7777</code></pre>
+  <p>
+    Демон привязывается к IPv6-wildcard в режиме dual-stack, поэтому слушает на этом порту и IPv6, и IPv4.
+    Можно добавить явный сид; к нему подключаются в дополнение к настроенным сидам. Порт сида указывается
+    отдельным токеном:
+  </p>
+  <pre><code>TIER_ARGS=run 7777 203.0.113.10 7777
+TIER_ARGS=run 7777 2001:db8::10 7777</code></pre>
+  <p>
+    Клиенту открытый входящий порт не нужен. Инфраструктурные роли (validator, communicator) должны быть
+    достижимы на этом UDP-порту.
+  </p>
+</section>
+
+<section id="presets-files">
+  <h2>Файлы пресетов и обновления</h2>
+  <p>
+    <code>/etc/tier/tierd.toml</code> и <code>/etc/tier/tierd.env</code> - conffiles dpkg: обновления
+    никогда не перезаписывают ваши правки. Эталонные копии поставляются в <code>/usr/share/doc/tierd/</code>:
+  </p>
+  <ul>
+    <li><code>tierd.client.toml</code>: краевой узел, только исходящие подключения (по умолчанию).</li>
+    <li><code>tierd.validator.toml</code>: пресет валидатора.</li>
+  </ul>
+  <p>
+    Они перезаписываются при каждом обновлении, и демон их никогда не читает. Скопируйте нужный на место
+    или правьте активный конфиг напрямую:
+  </p>
+  <pre><code>sudo cp /usr/share/doc/tierd/tierd.validator.toml /etc/tier/tierd.toml
+sudo systemctl restart tierd</code></pre>
+</section>
+
+<section id="other-environment">
+  <h2>Другие переменные окружения</h2>
+  <table>
+    <thead>
+      <tr><th>Переменная</th><th>Кто использует</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>TIER_ID_FILE</code></td><td><code>tierd</code></td><td>Путь к seed идентичности узла. Юнит из пакета задаёт <code>/var/lib/tier/node_key</code>. Без неё используется <code>$XDG_STATE_HOME/tier/node_key</code> или <code>~/.local/state/tier/node_key</code>.</td></tr>
+      <tr><td><code>TIER_ADMIN_SOCK</code></td><td><code>tierctl</code></td><td>Путь к сокету администрирования; по умолчанию <code>/run/tierd/tierd.sock</code>.</td></tr>
+    </tbody>
+  </table>
+</section>

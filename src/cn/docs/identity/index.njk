@@ -1,0 +1,184 @@
+---
+layout: docs.njk
+title: "身份模型 - Tier 文档"
+description: "Tier 身份如何运作：Ed25519 密钥、节点与用户身份、设备凭证、用户目录以及所用算法。"
+currentPage: "docs"
+docSlug: "identity"
+pageH1: "身份模型"
+---
+
+<p>
+  在 Tier 中，身份就是一对密钥，仅此而已。没有账户，没有注册，也没有证书颁发机构。持有秘密种子的人就是该身份；
+  其他人通过由公钥派生的 ID 认识它。
+</p>
+
+<section id="principles">
+  <h2>原则</h2>
+  <ul>
+    <li><strong>自证明 ID。</strong>ID 是 Ed25519 公钥的 SHA-256 哈希。任何人都可以通过哈希来检查某个密钥是否属于某个 ID；无需第三方为这种绑定担保。</li>
+    <li><strong>每个身份一个种子。</strong>一个 32 字节的秘密种子即可重建整个身份：签名密钥和两个长期加密密钥。</li>
+    <li><strong>两层结构。</strong><em>节点</em>身份属于设备，负责传输和加密。<em>用户</em>身份是人们通信的对象；节点托管用户身份，并用已签名的凭证证明自己可以代表其行事。</li>
+    <li><strong>网络绑定。</strong>每条已签名的声明都包含网络名称，因此无法在另一个网络中重放。</li>
+    <li><strong>带外核验。</strong>网络中没有任何东西表明某个 ID 属于某个特定的人。请通过另一个可信渠道比对完整 ID。</li>
+  </ul>
+</section>
+
+<section id="seed">
+  <h2>种子与派生密钥</h2>
+  <p>
+    身份始于系统 CSPRNG 生成的 32 字节种子。其他一切都由它确定性地派生，因此种子是唯一需要保存的秘密：
+  </p>
+  <table>
+    <thead>
+      <tr><th>密钥</th><th>派生方式</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Ed25519 密钥对</td><td>种子即 Ed25519 私钥种子。</td><td>签名。32 字节公钥是身份材料。</td></tr>
+      <tr><td>X25519 密钥对</td><td>HKDF-SHA256，输入 = 种子，空盐，info <code>"tier identity x25519 v1"</code>，32 字节。</td><td>发往节点的经典和混合消息加密。</td></tr>
+      <tr><td>ML-KEM-768 密钥对</td><td>HKDF-SHA256，输入 = 种子，空盐，info <code>"tier identity ml-kem-768 v1"</code>，64 字节作为 ML-KEM 密钥生成种子。</td><td>发往节点的后量子和混合消息加密。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    不同的 HKDF 上下文字符串使派生密钥彼此独立。<code>v1</code> 后缀为派生方案标注版本。
+  </p>
+</section>
+
+<section id="ids">
+  <h2>ID</h2>
+  <p>
+    ID 为 32 字节：<code>SHA-256(Ed25519 公钥)</code>。同一规则适用于节点（对等体）ID 和用户 ID。它写作 64 个小写
+    十六进制字符，或写作 Tier 地址，即同样 32 字节的带校验和 bech32m 形式（参见
+    <a href="/{{ lang }}/docs/addresses">地址</a>）。
+  </p>
+  <p>
+    ID 是公开的，可以放心分享。它不会泄露关于种子的任何信息，并且在所有 Tier 网络中都相同。
+  </p>
+</section>
+
+<section id="nodes">
+  <h2>节点身份</h2>
+  <p>
+    每个 <code>tierd</code> 有一个节点身份：节点在网络中的永久名称。
+  </p>
+  <ul>
+    <li>
+      <strong>存储。</strong>首次启动时，节点生成种子，并把原始 32 字节保存到 <code>/var/lib/tier/node_key</code>
+      （权限 <code>0600</code>，目录 <code>0700</code>）。文件以原子方式写入：在写入任何秘密字节之前，先以
+      <code>0600</code> 权限创建私有临时文件，刷新到磁盘，再用 <code>link()</code> 安装；如果在此期间已出现密钥，
+      <code>link()</code> 会失败而不是覆盖它。
+    </li>
+    <li>
+      <strong>失败即关闭。</strong>如果文件存在但不可读、大小错误或已损坏，<code>tierd</code> 拒绝启动且不触碰该文件。
+      只有确认文件不存在时才会生成新身份。
+    </li>
+    <li>
+      <strong>传输。</strong>节点出示包含其 Ed25519 公钥的自签名 X.509 v3 证书（主题 <code>CN=tierd</code>，由同一密钥
+      签名，有效期 10 年）。它是 QUIC/TLS 的叶证书，因此对等体的身份正是它在握手中出示的密钥，无需外部 PKI。
+    </li>
+    <li>
+      <strong>签名声明。</strong>节点密钥签署其成员记录、加密密钥公告、在线记录以及它发送的每条密封消息。
+    </li>
+  </ul>
+  <p>
+    加密公钥不会通过 gossip 传播：仅 ML-KEM-768 公钥就有 1184 字节。连接建立时，节点发送已签名的
+    <code>enc_keys</code> 公告，该公告绑定网络名称，并根据对等体在握手中认证所用的密钥进行验证。发布到通信节点的
+    在线记录为未直接连接的客户端携带相同的密钥。
+  </p>
+</section>
+
+<section id="users">
+  <h2>用户身份</h2>
+  <p>
+    用户身份是一对独立于任何设备的 Ed25519 密钥。即时通讯工具显示为“您的 id”的、联系人保存的，以及
+    <code>tier-agent</code> 收集器地址所指向的，都是它。其 ID 的计算方式相同：<code>SHA-256(用户公钥)</code>。
+  </p>
+  <p>
+    节点以种子文件形式托管用户身份，路径为 <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code>（权限
+    <code>0600</code>）。如果节点上没有用户身份，<code>tier-messenger</code> 会创建一个；
+    <code>tierctl user add [seed]</code> 创建或导入一个；<code>tierctl user rm</code> 停止托管。一个节点可以托管多个
+    用户，同一个用户也可以通过导入相同的种子托管在多个节点上。
+  </p>
+
+  <h3 id="credentials">设备凭证</h3>
+  <p>
+    用户密钥不加密任何内容，它用于授权设备。用户密钥签署一份<em>设备凭证</em>，允许由对等体 ID 标识的某个节点，在
+    某个网络中、在到期时间之前代表该用户行事：
+  </p>
+  <pre><code>signed input = "tier-user-cred-v1" || network || user public key || device peer ID || expiry
+credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signature</code></pre>
+  <p>
+    托管节点自行签发有效期 365 天的凭证，并在重启时重新签发。验证方只有在以下条件全部满足时才接受凭证：签名可用
+    用户密钥验证，设备 ID 与已认证的连接一致，网络一致，且未过期。
+  </p>
+
+  <h3 id="user-messages">用户消息</h3>
+  <p>
+    用户之间的消息以设备之间普通密封消息的形式传输（参见
+    <a href="/{{ lang }}/docs/encryption#sealed-messages">加密</a>）。密封的明文中是一个<em>用户信封</em>：发送方用户
+    公钥、其设备凭证、接收方用户 ID 和负载。接收节点已经知道是哪台设备发送了消息，因为传输层已对其进行认证。只有
+    当凭证证明该设备已由信封内的用户密钥授权、适用于本网络且未过期时，节点才接受该信封。结果是一个经过认证的发送方
+    用户 ID。由于一个节点可以托管多个用户，接收方用户 ID 决定哪个本地用户收到消息。
+  </p>
+
+  <h3 id="directory">用户目录</h3>
+  <p>
+    为了以用户身份可被访问，节点会把每个有在线订阅者（例如已打开的即时通讯工具）的托管用户，登记到负责该用户 ID
+    的通信节点上。适用与在线记录相同的 rendezvous hashing 和双副本放置（参见
+    <a href="/{{ lang }}/docs/network#discovery">发现</a>）。
+  </p>
+  <ul>
+    <li>登记信息包含用户公钥和设备凭证。设备 ID 不作为字段传递：通信节点从已认证的连接中获取它并据此验证凭证，因此节点无法登记不受其控制的设备。</li>
+    <li>登记是短期租约：20 秒，在用户有在线订阅者期间每 7 秒续期一次。正常关闭时会发送显式的注销。如果节点宕机，用户最多在 20 秒内变为离线。</li>
+    <li>查询返回该用户已登记的设备 ID，最多 64 个。发给用户的消息会分发到其所有在线设备。</li>
+    <li><code>tierctl status</code> 和即时通讯工具正是据此判断用户是 <code>online</code>、<code>offline</code> 还是 <code>unknown</code>。</li>
+  </ul>
+</section>
+
+<section id="applications">
+  <h2>应用中的身份</h2>
+  <table>
+    <thead>
+      <tr><th>位置</th><th>身份</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tierd</code></td><td>节点身份，<code>/var/lib/tier/node_key</code>。</td></tr>
+      <tr><td><code>tier-messenger</code></td><td>节点托管的用户，位于 <code>/var/lib/tier/users/</code>。用 <code>--as &lt;user-id&gt;</code> 选择。</td></tr>
+      <tr><td><code>tier-agent</code></td><td>自己的用户身份，来自其配置中的 <code>seed_file</code>（<code>/var/lib/tier-agent/agent-agent.seed</code> 或 <code>agent-collector.seed</code>）。<code>tier-agent id</code> 会打印它。</td></tr>
+      <tr><td><code>tier-vanity</code></td><td>离线生成新种子；用 <code>tierctl user add &lt;seed&gt;</code> 导入。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="backups">
+  <h2>备份与迁移身份</h2>
+  <ul>
+    <li>种子就是身份。副本即可充当该身份；丢失的种子无法恢复。</li>
+    <li>备份 <code>/var/lib/tier/node_key</code>、<code>/var/lib/tier/users/</code>，代理还需备份 <code>/var/lib/tier-agent/*.seed</code>。把备份当作秘密保管。</li>
+    <li>要把用户迁移到另一个节点，在那里用 <code>tierctl user add &lt;seed&gt;</code> 导入其种子。要迁移节点，请在首次启动前恢复 <code>node_key</code>；否则会创建新身份。</li>
+    <li>身份层没有吊销机制。如果种子泄露，请停止使用该身份，并通过可信渠道把新 ID 告诉您的联系人。</li>
+  </ul>
+</section>
+
+<section id="algorithms">
+  <h2>算法</h2>
+  <table>
+    <thead>
+      <tr><th>用途</th><th>算法</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>签名</td><td>Ed25519</td></tr>
+      <tr><td>标识符</td><td>Ed25519 公钥的 SHA-256</td></tr>
+      <tr><td>密钥派生</td><td>HKDF-SHA256</td></tr>
+      <tr><td>密钥协商</td><td>X25519</td></tr>
+      <tr><td>密钥封装</td><td>ML-KEM-768</td></tr>
+      <tr><td>认证加密</td><td>ChaCha20-Poly1305</td></tr>
+      <tr><td>传输</td><td>QUIC + TLS 1.3，密钥交换 <code>X25519MLKEM768</code>，回退到 <code>X25519</code></td></tr>
+      <tr><td>传输证书</td><td>使用 Ed25519 的自签名 X.509 v3</td></tr>
+      <tr><td>地址编码</td><td>bech32m（BIP 350），隐式前缀 <code>tier</code></td></tr>
+      <tr><td>随机数</td><td>系统 CSPRNG</td></tr>
+    </tbody>
+  </table>
+  <p>
+    实现使用 OpenSSL 3.5 和 ngtcp2，二者均内置于仓库并静态链接。
+  </p>
+</section>

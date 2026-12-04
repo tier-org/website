@@ -1,0 +1,223 @@
+---
+layout: docs.njk
+title: "地址 - Tier 文档"
+description: "Tier 地址格式：32 字节 ID 的 bech32m 编码、两种书写形式、校验规则、测试向量和参考实现。"
+currentPage: "docs"
+docSlug: "addresses"
+pageH1: "地址"
+---
+
+<p>
+  Tier 地址是 32 字节 ID（参见<a href="/{{ lang }}/docs/identity#ids">ID</a>）的文本形式，使用 bech32m
+  （<a href="https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki" target="_blank" rel="noopener noreferrer">BIP 350</a>）
+  编码，人类可读前缀为 <code>tier</code>。它与 64 字符的十六进制 ID 携带完全相同的字节，增加了能发现输入错误的
+  校验和，并避开了容易混淆的字符。
+</p>
+
+<section id="forms">
+  <h2>两种书写形式</h2>
+  <table>
+    <thead>
+      <tr><th>形式</th><th>长度</th><th>示例</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>省略前缀（主要形式）</td><td>58</td><td><code>qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38snd9pcx</code></td></tr>
+      <tr><td>带前缀</td><td>63</td><td><code>tier1qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38snd9pcx</code></td></tr>
+      <tr><td>十六进制 ID（对照）</td><td>64</td><td><code>05ca62c8eff20c96a64b37062000806ffa8cd06b185798db92b35fdff45d944f</code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    前缀 <code>tier</code> 总是参与校验和计算。在省略形式中它不被打印，因此地址看起来像一个随机的 bech32 字符串。
+    带前缀形式加上可见的 <code>tier</code> 和 bech32 分隔符 <code>1</code>。两种形式解码为同一个 ID，凡是接受地址的
+    地方都接受两种形式。
+  </p>
+  <p>
+    省略形式不可能被误认为带前缀形式：它的字母表不含 <code>i</code> 和 <code>1</code>，因此不可能以
+    <code>tier1</code> 开头。
+  </p>
+</section>
+
+<section id="structure">
+  <h2>结构</h2>
+  <table>
+    <thead>
+      <tr><th>部分</th><th>符号数</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>前缀</td><td>0 或 5</td><td><code>tier1</code>，仅在带前缀形式中出现。</td></tr>
+      <tr><td>数据</td><td>52</td><td>256 位 ID 重新分组为 5 位符号：51 个完整符号，以及 1 个携带最后一位并跟随 4 个零填充位的符号。</td></tr>
+      <tr><td>校验和</td><td>6</td><td>对展开后的前缀 <code>tier</code> 和 52 个数据符号计算的 bech32m 校验和。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    与比特币 segwit 地址不同，这里没有 witness 版本符号：数据部分就是 ID，别无其他。
+  </p>
+</section>
+
+<section id="alphabet">
+  <h2>字母表</h2>
+  <p>每个符号是一个 5 位值，用 bech32 字符集书写，索引为 0 到 31：</p>
+  <pre><code>qpzry9x8gf2tvdw0s3jn54khce6mua7l</code></pre>
+  <p>
+    该字符集由小写字母和数字组成，不含 <code>1</code>、<code>b</code>、<code>i</code> 和 <code>o</code>。地址以小写
+    打印。全大写的地址可以接受；大小写混合的地址会被拒绝，与 BIP 173 相同。
+  </p>
+</section>
+
+<section id="encoding">
+  <h2>编码</h2>
+  <ol>
+    <li><strong>重新分组比特。</strong>把 32 个 ID 字节按大端序读作比特流，切成 5 位一组，最后一组用零位填充。得到 52 个值。</li>
+    <li><strong>展开前缀。</strong>对 <code>tier</code> 的每个字符 <code>c</code> 取 <code>ord(c) &gt;&gt; 5</code>；然后一个 <code>0</code>；再对每个字符取 <code>ord(c) &amp; 31</code>。对于 <code>tier</code>，结果是 <code>[3, 3, 3, 3, 0, 20, 9, 5, 18]</code>。</li>
+    <li><strong>计算校验和。</strong>对 <code>展开的前缀 || 数据 || [0, 0, 0, 0, 0, 0]</code> 运行 bech32 多项式 <code>polymod</code>，并把结果与 bech32m 常数 <code>0x2bc830a3</code> 异或。六个校验和符号分别是该值的第 25–29、20–24、15–19、10–14、5–9 和 0–4 位。</li>
+    <li><strong>映射为字符。</strong>用字母表写出 52 个数据符号和 6 个校验和符号。这就是省略形式；在前面加上 <code>tier1</code> 即为带前缀形式。</li>
+  </ol>
+  <p>
+    <code>polymod</code> 是 BIP 173 中的 BCH 码。它从 <code>1</code> 开始，对每个 5 位值，移入该值并按条件与生成元
+    <code>0x3b6a57b2</code>、<code>0x26508e6d</code>、<code>0x1ea119fa</code>、<code>0x3d4233dd</code>、
+    <code>0x2a1462b3</code> 异或。与 bech32 唯一的区别是最终常数（bech32 为 <code>1</code>）；bech32m 修正了 bech32
+    对在末尾 <code>p</code> 之前插入或删除 <code>q</code> 字符的弱点。
+  </p>
+</section>
+
+<section id="decoding">
+  <h2>解码与校验</h2>
+  <p>只有同时满足以下所有条件，字符串才是有效地址：</p>
+  <ol>
+    <li>不是大小写混合。随后将其转为小写。</li>
+    <li>如果有开头的 <code>tier1</code>，将其去掉。</li>
+    <li>剩下恰好 58 个字符，且全部来自字母表。</li>
+    <li><code>polymod(展开的前缀 || 58 个值)</code> 等于 <code>0x2bc830a3</code>。</li>
+    <li>把 52 个数据符号重新分组回字节时，没有多余的完整分组，4 个填充位为零，结果恰好为 32 字节。</li>
+  </ol>
+  <p>
+    其他一切都会被拒绝：输入错误、长度错误、字母表外的字符、非零填充、大小写混合，或在另一个前缀下计算校验和的地址。
+  </p>
+</section>
+
+<section id="guarantees">
+  <h2>校验和保证什么</h2>
+  <ul>
+    <li><strong>错误检测。</strong>bech32m 能检测影响不超过 4 个字符的任何错误。随机损坏通过校验的概率约为 2<sup>-30</sup>。</li>
+    <li><strong>前缀绑定。</strong>在另一个隐式前缀下计算校验和的字符串无法通过验证，即使其数据部分完全相同。</li>
+    <li><strong>不是认证。</strong>有效地址只表示“格式正确的 Tier ID”。它不代表该身份存在、在线或属于某个特定的人。</li>
+    <li><strong>与网络无关。</strong>同一个 ID 在所有 Tier 网络中地址相同。网络隔离由握手和签名保证，而不是由地址保证。</li>
+  </ul>
+</section>
+
+<section id="where">
+  <h2>地址出现在哪里</h2>
+  <table>
+    <thead>
+      <tr><th>程序</th><th>显示</th><th>接受</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tier-messenger</code></td><td><code>:profile</code> 中显示十六进制 ID 和省略形式地址。</td><td><code>:contacts/add</code> 接受 64 位十六进制 ID 或任一地址形式，并保存十六进制 ID。</td></tr>
+      <tr><td><code>tier-agent</code></td><td>启动时在日志中显示十六进制 ID 和省略形式地址；<code>bootstrap collector</code> 输出中显示带前缀地址。</td><td>配置中的 <code>collector</code> 和 <code>accept_from</code>，bootstrap 中的 <code>--collector=</code>：任一形式的地址。</td></tr>
+      <tr><td><code>tier-vanity</code></td><td>每个匹配结果的种子、十六进制 ID、省略形式和带前缀地址。</td><td>bech32 字母表中的 <code>--prefix</code> 和 <code>--suffix</code>。</td></tr>
+      <tr><td><code>tierctl</code></td><td>仅十六进制 ID。</td><td>仅十六进制 ID。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="vanity">
+  <h2>靓号地址</h2>
+  <p>
+    <code>tier-vanity</code> 搜索地址以指定字符开头和/或结尾的身份。每次尝试都是来自系统 CSPRNG 的全新、全熵密钥对，
+    因此找到的身份与其他身份一样安全；唯一的代价是被丢弃的密钥对。对于 <code>n</code> 个指定字符，期望工作量约为
+    32<sup>n</sup> 次尝试：3 到 6 个可行，7 个或更多需要真正的硬件。后缀落在校验和上，而校验和与数据一样随机。
+  </p>
+  <pre><code>tier-vanity ace
+tier-vanity --prefix ace --suffix xy --count 3 --threads 8</code></pre>
+  <p>
+    靓号地址只控制被搜索的那几个字符。永远不要凭相同的前缀或后缀核验身份；请比对完整 ID。
+  </p>
+</section>
+
+<section id="test-vector">
+  <h2>测试向量</h2>
+  <p>来自 tier-core 测试套件：</p>
+  <table>
+    <tbody>
+      <tr><th>ID（十六进制）</th><td><code>05ca62c8eff20c96a64b37062000806ffa8cd06b185798db92b35fdff45d944f</code></td></tr>
+      <tr><th>省略形式</th><td><code>qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38snd9pcx</code></td></tr>
+      <tr><th>带前缀</th><td><code>tier1qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38snd9pcx</code></td></tr>
+      <tr><th>必须失败</th><td><code>qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38sqk7gas</code>：相同数据，但在前缀 <code>tiert</code> 下计算校验和。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="reference">
+  <h2>参考实现</h2>
+  <p>
+    一个自包含的 Python 版算法，已用上面的测试向量验证。规范实现是
+    <a href="https://github.com/tier-org/tier-core/blob/main/libs/core/src/address.cpp" target="_blank" rel="noopener noreferrer"><code>libs/core/src/address.cpp</code></a>。
+  </p>
+  <pre><code>CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+BECH32M_CONST = 0x2BC830A3
+HRP = "tier"
+
+
+def polymod(values):
+    gen = [0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3]
+    chk = 1
+    for v in values:
+        top = chk &gt;&gt; 25
+        chk = ((chk &amp; 0x1FFFFFF) &lt;&lt; 5) ^ v
+        for i in range(5):
+            if (top &gt;&gt; i) &amp; 1:
+                chk ^= gen[i]
+    return chk
+
+
+def hrp_expand(hrp):
+    return [ord(c) &gt;&gt; 5 for c in hrp] + [0] + [ord(c) &amp; 31 for c in hrp]
+
+
+def convertbits(data, frombits, tobits, pad):
+    acc, bits, out = 0, 0, []
+    maxv = (1 &lt;&lt; tobits) - 1
+    for value in data:
+        acc = (acc &lt;&lt; frombits) | value
+        bits += frombits
+        while bits &gt;= tobits:
+            bits -= tobits
+            out.append((acc &gt;&gt; bits) &amp; maxv)
+    if pad:
+        if bits:
+            out.append((acc &lt;&lt; (tobits - bits)) &amp; maxv)
+    elif bits &gt;= frombits or ((acc &lt;&lt; (tobits - bits)) &amp; maxv):
+        return None
+    return out
+
+
+def encode(id_bytes, prefixed=False):
+    assert len(id_bytes) == 32
+    data = convertbits(id_bytes, 8, 5, True)
+    pm = polymod(hrp_expand(HRP) + data + [0] * 6) ^ BECH32M_CONST
+    checksum = [(pm &gt;&gt; 5 * (5 - i)) &amp; 31 for i in range(6)]
+    body = "".join(CHARSET[d] for d in data + checksum)
+    return HRP + "1" + body if prefixed else body
+
+
+def decode(address):
+    if address.lower() != address and address.upper() != address:
+        return None
+    s = address.lower()
+    if s.startswith(HRP + "1"):
+        s = s[len(HRP) + 1:]
+    if len(s) != 58 or any(c not in CHARSET for c in s):
+        return None
+    values = [CHARSET.index(c) for c in s]
+    if polymod(hrp_expand(HRP) + values) != BECH32M_CONST:
+        return None
+    data = convertbits(values[:-6], 5, 8, False)
+    if data is None or len(data) != 32:
+        return None
+    return bytes(data)
+
+
+vid = bytes.fromhex("05ca62c8eff20c96a64b37062000806ffa8cd06b185798db92b35fdff45d944f")
+assert encode(vid) == "qh9x9j807gxfdfjtxurzqqyqdlage5rtrpte3kujkd0alazaj38snd9pcx"
+assert decode("tier1" + encode(vid)) == vid</code></pre>
+</section>

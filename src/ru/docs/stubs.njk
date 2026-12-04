@@ -6,7 +6,10 @@
     data: "docs_nav.ru",
     size: 1,
     alias: "item",
-    before: (sections) => sections.flatMap((section) => section.items),
+    before: (sections, data) =>
+      sections
+        .flatMap((section) => section.items)
+        .filter((item) => !data.docs_translated.ru.includes(item.slug)),
   },
   permalink: "/ru/docs/{% if item.slug %}{{ item.slug }}/{% endif %}",
   eleventyComputed: {

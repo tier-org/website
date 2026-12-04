@@ -1,8 +1,88 @@
 ---
 layout: base.njk
 title: "代理 - Tier"
-description: "Tier Agent 收集主机遥测数据并将其传送到 Tier 收集器。"
+description: "Tier Agent 收集主机遥测数据并将其传递给 Tier 收集器。"
 currentPage: "agent"
 ---
+
 <h1>代理</h1>
-<p class="project-description">翻译进行中。 <a href="/en/agent">English version</a></p>
+<p class="project-description">
+  Tier Agent 通过 Tier 网络把主机指标和事件发送给收集器，收集器保存收到的数据并在本地提供访问。
+</p>
+
+<section>
+  <h2>组件</h2>
+  <ul>
+    <li>
+      <strong>代理</strong>运行在被监控主机上，从本地数据源读取样本，并发送给配置的收集器。
+    </li>
+    <li>
+      <strong>收集器</strong>接收样本，保存在其主机上，并提供本地查询套接字。一个实例可以在同一主机上同时承担两种角色。
+    </li>
+    <li>
+      代理主机和收集器都需要运行 <code>tierd</code>，并连接到同一个 Tier 网络。
+    </li>
+  </ul>
+  <p>
+    随包提供的主机指标源默认每 15 秒报告一次负载、内存、磁盘、运行时间和 systemd 单元状态。自定义命令可以提供更多样本。
+  </p>
+</section>
+
+<section>
+  <h2>数据与传递</h2>
+  <p>
+    数据源每行写一个样本。<code>gauge</code> 是可替换的值，例如当前内存使用率。<code>event</code> 是只追加的记录，例如部署通知。
+  </p>
+  <pre><code>gauge host.mem_used_pct 51.7
+event deploy.release v1.2.3 started</code></pre>
+  <p>
+    样本以端对端密封的 Tier 消息发送给收集器。通信节点可以中继密文，但无法读取样本内容。传递是尽力而为且仅在线的：
+    收集器不可用时，样本不会被缓存以便稍后传递。
+  </p>
+</section>
+
+<section>
+  <h2>存储与访问</h2>
+  <p>
+    收集器在本地保存数据，默认位于 <code>/var/lib/tier-agent/data</code>。gauge 以当前快照保存；事件分段存储，并按收集器
+    配置保留（默认七天）。本地查询套接字可以返回全部数据或按键过滤。
+  </p>
+  <p>
+    可选的网页仪表盘显示当前 gauge 和最近的事件。它不是时序数据库：不提供 gauge 历史、告警或离线重放。
+  </p>
+  <p>在收集器上本地查询数据：</p>
+  <pre><code>sudo tier-agent query /run/tier-agent/agent-query.sock
+sudo tier-agent query /run/tier-agent/agent-query.sock cpu</code></pre>
+</section>
+
+<section>
+  <h2>仪表盘安全</h2>
+  <p>
+    仪表盘默认关闭。启用后，默认监听 <code>127.0.0.1:8080</code>，没有内置认证或 TLS。请让它保持在回环地址上，或用防火墙、
+    或同时提供二者的可信反向代理限制访问。绑定到 <code>0.0.0.0</code> 或 <code>::</code> 会使其暴露给可访问的主机。
+  </p>
+  <p>
+    远程访问请使用 SSH 端口转发，例如：
+  </p>
+  <pre><code>ssh -N -L 8080:127.0.0.1:8080 operator@collector</code></pre>
+</section>
+
+<section>
+  <h2>设置</h2>
+  <p>
+    初始化收集器，可选启用其本地仪表盘：
+  </p>
+  <pre><code>sudo tier-agent bootstrap collector --enable-web-server</code></pre>
+  <p>然后用收集器的 Tier 地址配置每台被监控主机：</p>
+  <pre><code>sudo tier-agent bootstrap client --collector=&lt;COLLECTOR-ADDRESS&gt;</code></pre>
+  <p>
+    bootstrap 会写入配置和身份种子，并启用相应的 systemd 单元。使用 <code>tier-agent id</code> 打印代理的 Tier 用户 ID。
+    代理和收集器的设置保存在 <code>/etc/tier/agent.toml</code> 和 <code>/etc/tier/collector.toml</code> 中。网络名称和种子
+    配置参见<a href="/cn/docs/configuration">配置</a>。
+  </p>
+</section>
+
+<p>
+  完整文档：<a href="/cn/docs/agent">代理</a>、
+  <a href="/cn/docs/agent-adapters">代理适配器</a>。
+</p>

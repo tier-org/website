@@ -1,0 +1,141 @@
+---
+layout: docs.njk
+title: "Мессенджер - Документация Tier"
+description: "tier-messenger: запуск, идентичность и контакты, клавиши и команды, наборы шифрования и локальные данные."
+currentPage: "docs"
+docSlug: "messenger"
+pageH1: "Мессенджер"
+---
+
+<p>
+  <code>tier-messenger</code> - интерактивный терминальный мессенджер из пакета Tier. Он подключается к
+  локальному <code>tierd</code> через его Unix-сокет администрирования. Демон должен работать и быть
+  подключён к той же сети Tier, что и люди, с которыми вы хотите связаться.
+</p>
+
+<section id="start">
+  <h2>Запуск</h2>
+  <pre><code>sudo tier-messenger</code></pre>
+  <p>
+    При установке из пакета сокет администрирования доступен только root, отсюда <code>sudo</code> (см.
+    <a href="/{{ lang }}/docs/administration#admin-socket">Сокет администрирования</a>).
+  </p>
+  <p>
+    Мессенджер общается от имени пользовательской идентичности, которую хостит узел. Без опций он
+    использует единственную захощенную идентичность или создаёт её, если её нет. Если узел хостит
+    несколько, выберите одну:
+  </p>
+  <pre><code>sudo tier-messenger --as &lt;64-hex-user-id&gt;</code></pre>
+  <p>
+    Идентичность живёт на узле, в <code>/var/lib/tier/users/</code>, а не в мессенджере. Чтобы использовать
+    её на другом узле, импортируйте там её seed через <code>tierctl user add &lt;seed&gt;</code> (см.
+    <a href="/{{ lang }}/docs/identity#users">Идентичность пользователя</a>).
+  </p>
+</section>
+
+<section id="contacts">
+  <h2>Контакты и проверка</h2>
+  <p>
+    Введите <code>:profile</code>, чтобы увидеть свой user ID (64 hex) и тот же ID в виде адреса Tier.
+    Делиться можно любым из них. Чтобы добавить контакт, введите <code>:contacts/add</code> и укажите его
+    64-символьный hex ID или адрес Tier в любой форме; мессенджер сохраняет hex ID (см.
+    <a href="/{{ lang }}/docs/addresses">Адреса</a>).
+  </p>
+  <p>
+    Сверьте полный ID с человеком по отдельному доверенному каналу. <code>:contacts/verify</code> ставит
+    отметку «проверен», но это лишь напоминание о том, что вы провели проверку, а не независимая проверка
+    идентичности.
+  </p>
+</section>
+
+<section id="keys">
+  <h2>Клавиши</h2>
+  <p>Интерфейс управляется с клавиатуры и модальный, как в vim.</p>
+  <table>
+    <thead>
+      <tr><th>Клавиша</th><th>Действие</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>h</code> / <code>l</code> или ← / →</td><td>Фокус на панель чатов или сообщений</td></tr>
+      <tr><td><code>j</code> / <code>k</code> или ↓ / ↑</td><td>Перемещение внутри панели в фокусе</td></tr>
+      <tr><td><code>g</code> / <code>G</code></td><td>В начало / в конец панели</td></tr>
+      <tr><td><code>y</code></td><td>Скопировать выбранное сообщение (панель сообщений)</td></tr>
+      <tr><td><code>i</code> или <code>Enter</code></td><td>Написать сообщение (режим вставки)</td></tr>
+      <tr><td><code>Enter</code> при наборе</td><td>Отправить</td></tr>
+      <tr><td><code>Esc</code></td><td>Вернуться в обычный режим</td></tr>
+      <tr><td><code>:</code></td><td>Командная строка</td></tr>
+      <tr><td><code>?</code></td><td>Встроенная справка</td></tr>
+      <tr><td><code>:q</code></td><td>Выход (одиночного <code>q</code> нет)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="commands">
+  <h2>Команды</h2>
+  <table>
+    <thead>
+      <tr><th>Команда</th><th>Действие</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>:profile</code></td><td>Показать свой ID и адрес</td></tr>
+      <tr><td><code>:profile/name [name]</code></td><td>Задать своё локальное отображаемое имя</td></tr>
+      <tr><td><code>:contacts</code></td><td>Адресная книга</td></tr>
+      <tr><td><code>:contacts/add</code></td><td>Добавить контакт; спрашивает ID или адрес, затем имя</td></tr>
+      <tr><td><code>:contacts/rename [name]</code></td><td>Переименовать выбранный контакт</td></tr>
+      <tr><td><code>:contacts/remove</code></td><td>Удалить выбранный контакт</td></tr>
+      <tr><td><code>:contacts/verify</code></td><td>Переключить отметку «проверен» у выбранного контакта</td></tr>
+      <tr><td><code>:contacts/suite &lt;suite&gt;</code></td><td>Набор шифрования для выбранного контакта; <code>default</code> сбрасывает переопределение</td></tr>
+      <tr><td><code>:set</code></td><td>Настройки</td></tr>
+      <tr><td><code>:set suite &lt;suite&gt;</code></td><td>Набор по умолчанию: <code>classical</code>, <code>hybrid</code> или <code>pq</code></td></tr>
+      <tr><td><code>:password/set</code></td><td>Включить локальную блокировку интерфейса</td></tr>
+      <tr><td><code>:password/off</code></td><td>Выключить локальную блокировку интерфейса</td></tr>
+      <tr><td><code>:lock</code></td><td>Заблокировать сейчас</td></tr>
+      <tr><td><code>:q</code></td><td>Выход</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Набор по умолчанию - <code>hybrid</code>. Что делает каждый набор, см. в разделе
+    <a href="/{{ lang }}/docs/encryption#suites">Наборы</a>. Блокировка - только контроль доступа к
+    приложению; базу данных мессенджера она не шифрует.
+  </p>
+</section>
+
+<section id="delivery">
+  <h2>Доставка</h2>
+  <p>
+    Сообщения запечатываются для получателя из конца в конец и аутентифицируются идентичностью отправителя.
+    Клиенты находят друг друга через коммуникаторы; по возможности сообщение идёт напрямую между узлами,
+    иначе - через ретранслирующий коммуникатор, который видит только шифротекст.
+  </p>
+  <p>
+    Доставка best-effort и только онлайн. Чтобы получить сообщение, мессенджер получателя или другой
+    подписчик этого пользователя должен быть подключён; сеть не ставит сообщения в очередь для офлайн-
+    пользователей. Галочка означает, что узел получателя доставил сообщение живому подписчику; это не
+    отметка о прочтении.
+  </p>
+</section>
+
+<section id="local-data">
+  <h2>Локальные данные</h2>
+  <p>
+    Контакты, имена, настройки и история переписки хранятся локально в SQLite, а не в сети. Путь к базе -
+    <code>$XDG_DATA_HOME/tier-messenger/store.db</code> или
+    <code>$HOME/.local/share/tier-messenger/store.db</code> в окружении учётной записи, от которой запущен
+    мессенджер. База не зашифрована; для защиты истории используйте защиту учётных записей ОС или шифрование
+    диска.
+  </p>
+</section>
+
+<section id="options">
+  <h2>Опции</h2>
+  <pre><code>tier-messenger [--sock &lt;path&gt;] [--db &lt;path&gt;] [--as &lt;user-id&gt;]
+tier-messenger --version</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>--sock &lt;path&gt;</code></td><td>Сокет администрирования <code>tierd</code>; по умолчанию <code>/run/tierd/tierd.sock</code>.</td></tr>
+      <tr><td><code>--db &lt;path&gt;</code></td><td>База данных мессенджера.</td></tr>
+      <tr><td><code>--as &lt;user-id&gt;</code></td><td>Захощенная пользовательская идентичность, от имени которой общаться.</td></tr>
+      <tr><td><code>--version</code></td><td>Напечатать версию.</td></tr>
+    </tbody>
+  </table>
+</section>

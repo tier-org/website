@@ -1,0 +1,199 @@
+---
+layout: docs.njk
+title: "Установка - Документация Tier"
+description: "Установка, обновление и удаление Tier на Ubuntu или сборка из исходников."
+currentPage: "docs"
+docSlug: "installation"
+pageH1: "Установка"
+---
+
+<p>
+  Tier поставляется одним пакетом <code>.deb</code> с именем <code>tierd</code>. В него входят
+  <code>tierd</code>, <code>tierctl</code>, <code>tier-messenger</code> и <code>tier-agent</code>,
+  юниты systemd и конфигурация по умолчанию. Бинарники линкуют транспортные и криптографические
+  библиотеки статически; единственная разделяемая зависимость - glibc. Источников пакета два:
+  официальные релизы на GitHub и PPA Geek Foundation.
+</p>
+
+<section>
+  <h2>Требования</h2>
+  <ul>
+    <li>Ubuntu 22.04 или 24.04 (минимальная версия для пакета - <code>libc6 &gt;= 2.34</code>). PPA поддерживает только 24.04.</li>
+    <li><code>amd64</code> - архитектура, для которой выходят текущие релизы.</li>
+    <li><code>curl</code> и <code>sudo</code>.</li>
+    <li>Доступ к GitHub по IPv4 или прокси (см. <a href="#ipv6-only-networks">Сети только с IPv6</a>).</li>
+  </ul>
+</section>
+
+<section id="github-releases">
+  <h2>Установка из релизов GitHub</h2>
+  <p>
+    Скрипт установки скачивает релизный <code>.deb</code> из
+    <a href="https://github.com/tier-org/tier-core/releases" target="_blank" rel="noopener noreferrer">релизов tier-core</a>,
+    ставит его через <code>apt</code>, чтобы подтянулись зависимости, и только при первой установке
+    копирует выбранный пресет конфигурации в <code>/etc/tier/tierd.toml</code>. Существующий конфиг
+    он никогда не перезаписывает. Повторный запуск безопасен: уже установленная версия пропускается.
+  </p>
+
+  <p>Клиентский узел (по умолчанию):</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash</code></pre>
+
+  <p>Узел-валидатор:</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --preset=validator</code></pre>
+
+  <p>Конкретная версия (по умолчанию - последний релиз):</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --version=v0.7.2</code></pre>
+
+  <p>
+    После установки сервис включён в автозагрузку, но не запущен, чтобы вы могли сначала проверить конфиг:
+  </p>
+  <pre><code>sudoedit /etc/tier/tierd.toml
+sudo systemctl start tierd</code></pre>
+  <p>
+    При первом запуске узел создаёт свою идентичность Ed25519 в <code>/var/lib/tier</code> и входит в
+    сеть через вкомпилированные в бинарник сиды; указывать сид не нужно. Дальнейшие шаги - в разделе
+    <a href="/{{ lang }}/docs/first-run">Первый запуск</a>.
+  </p>
+
+  <h3>Ручная установка</h3>
+  <p>
+    Скачайте <code>tierd_&lt;version&gt;_amd64.deb</code> из
+    <a href="https://github.com/tier-org/tier-core/releases/latest" target="_blank" rel="noopener noreferrer">последнего релиза</a>, затем:
+  </p>
+  <pre><code>sudo apt install ./tierd_X.Y.Z_amd64.deb
+sudo cp /usr/share/doc/tierd/tierd.client.toml /etc/tier/tierd.toml   # или tierd.validator.toml
+sudoedit /etc/tier/tierd.toml
+sudo systemctl start tierd</code></pre>
+  <p>Используйте <code>apt install ./file.deb</code>, а не <code>dpkg -i</code>, чтобы подтянулись зависимости.</p>
+</section>
+
+<section id="updating">
+  <h2>Обновление</h2>
+  <p>
+    Скрипт обновления ставит последний релиз, только если он новее установленного.
+    <code>/etc/tier/tierd.toml</code> - conffile dpkg, он сохраняется. Пакет не перезапускает
+    <code>tierd</code> при обновлении, поэтому скрипт перезапускает его сам, но только если он уже работал:
+    намеренно остановленный узел остаётся остановленным.
+  </p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/update.sh | sudo bash</code></pre>
+
+  <h3>Ручное обновление</h3>
+  <pre><code>sudo apt install ./tierd_X.Y.Z_amd64.deb
+sudo systemctl restart tierd</code></pre>
+  <p>
+    Явный перезапуск обязателен: <code>postinst</code> пакета включает сервис, но не перезапускает его,
+    поэтому работающий узел использует старый бинарник до перезапуска.
+  </p>
+</section>
+
+<section id="ppa">
+  <h2>PPA Geek Foundation</h2>
+  <p>
+    Альтернативный источник пакетов для Ubuntu 24.04 (noble), который поддерживает
+    <a href="https://github.com/GeekFoundation/tier-ppa" target="_blank" rel="noopener noreferrer">Geek Foundation</a>
+    в виде архива Launchpad <a href="https://launchpad.net/~geekfoundation/+archive/ubuntu/tier" target="_blank" rel="noopener noreferrer">ppa:geekfoundation/tier</a>.
+    Он не входит в процесс релизов tier-core: пакеты в PPA могут отставать от релизов на GitHub.
+  </p>
+  <p>
+    Скрипт установки добавляет PPA, ставит <code>tierd</code> и копирует пресет конфигурации в
+    <code>/etc/tier/tierd.toml</code>. Он идемпотентен: при повторном запуске выполненные шаги
+    пропускаются, а существующий конфиг не перезаписывается.
+  </p>
+
+  <p>Клиентский узел:</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash</code></pre>
+
+  <p>Клиентский узел с автоматическими обновлениями:</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash -s -- --unattended-upgrade</code></pre>
+
+  <p>Узел-валидатор:</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash -s -- --preset=validator</code></pre>
+
+  <p>Узел-валидатор с автоматическими обновлениями:</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh | sudo bash -s -- --preset=validator --unattended-upgrade</code></pre>
+
+  <p>При необходимости проверьте <code>/etc/tier/tierd.toml</code>, затем запустите демон:</p>
+  <pre><code>sudo systemctl start tierd</code></pre>
+
+  <h3>Автоматические обновления</h3>
+  <p>
+    С <code>--unattended-upgrade</code> штатный <code>unattended-upgrades</code> Ubuntu раз в день
+    проверяет новые версии и обновляет пакет автоматически. Работающий узел перезапускается на новом
+    бинарнике; остановленный остаётся остановленным. Чтобы отключить только автоматические обновления:
+  </p>
+  <pre><code>sudo rm -f /etc/apt/apt.conf.d/51geekfoundation-tier</code></pre>
+</section>
+
+<section id="ipv6-only-networks">
+  <h2>Сети только с IPv6</h2>
+  <p>
+    GitHub отдаёт API и файлы релизов только по IPv4: у <code>api.github.com</code>,
+    <code>github.com</code> и хостов с файлами нет AAAA-записи. В сети только с IPv6 скрипты установки
+    и обновления не могут скачать <code>.deb</code> напрямую. Пустите их через dual-stack прокси:
+  </p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh \
+  | sudo bash -s -- --proxy=http://PROXY_HOST:3128</code></pre>
+  <p>
+    <code>--proxy</code> принимает <code>http://</code>, <code>https://</code> и
+    <code>socks5h://</code>; используйте <code>socks5h</code>, чтобы DNS тоже резолвил прокси.
+    <code>update.sh</code> принимает тот же флаг. CONNECT- или SOCKS-прокси туннелирует TLS до GitHub
+    без изменений и не видит открытый текст; ему нужно лишь быть доступным по IPv6 и уметь выходить
+    наружу по IPv4.
+  </p>
+  <p>
+    curl также учитывает <code>https_proxy</code> и <code>ALL_PROXY</code>, но
+    <code>curl | sudo bash</code> сбрасывает окружение: передайте <code>--proxy</code> или запускайте с
+    <code>sudo -E</code>. Сам скрипт загружается с <code>raw.githubusercontent.com</code>, у которого есть
+    IPv6, поэтому прокси нужен только для обращений к GitHub внутри скрипта.
+  </p>
+  <p>
+    Избегайте зеркал на обратном прокси, которые заново терминируют TLS и раздают <code>.deb</code> от
+    себя. Файлы релизов не подписаны отдельно, поэтому TLS до GitHub - единственная гарантия целостности,
+    а терминирующее зеркало подменяет её доверием к зеркалу.
+  </p>
+</section>
+
+<section id="build-from-source">
+  <h2>Сборка из исходников</h2>
+  <p>
+    Нужны компилятор C++20, CMake 3.25 или новее, Ninja, Git, Perl и сабмодули репозитория. На Debian
+    или Ubuntu:
+  </p>
+  <pre><code>sudo apt-get install build-essential cmake git ninja-build perl
+git clone --recurse-submodules https://github.com/tier-org/tier-core.git
+cd tier-core</code></pre>
+
+  <p>Release-сборка с теми же флагами, что и у опубликованных пакетов:</p>
+  <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTIER_SANITIZE=OFF
+cmake --build build -j</code></pre>
+
+  <p>
+    Конфигурация по умолчанию - Debug-сборка с AddressSanitizer и UndefinedBehaviorSanitizer, где
+    предупреждения считаются ошибками; она предназначена для разработки:
+  </p>
+  <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build -j
+ctest --test-dir build --output-on-failure</code></pre>
+
+  <p>
+    Чтобы вычислить версию, сборке нужны метаданные Git с достижимым тегом <code>vX.Y.Z</code>. Без них
+    передайте версию явно: <code>-DTIER_VERSION_OVERRIDE=X.Y.Z</code>. Бинарники пишутся в
+    <code>build/apps/</code>; среди них есть <code>tier-vanity</code>, который в пакет не входит.
+  </p>
+</section>
+
+<section id="uninstall">
+  <h2>Удаление</h2>
+  <p>Удалить пакет и сохранить <code>/etc/tier</code>:</p>
+  <pre><code>sudo apt remove tierd</code></pre>
+  <p>Удалить пакет и всю конфигурацию:</p>
+  <pre><code>sudo apt purge tierd
+sudo rm -rf /etc/tier</code></pre>
+  <p>Если вы ставили из PPA, удалите также репозиторий:</p>
+  <pre><code>sudo add-apt-repository --remove ppa:geekfoundation/tier</code></pre>
+  <p>
+    Ни одна из команд не удаляет состояние: идентичность узла в <code>/var/lib/tier</code> и данные
+    агента в <code>/var/lib/tier-agent</code> остаются на диске. Прежде чем удалять или переносить их,
+    прочитайте <a href="/{{ lang }}/docs/identity">Модель идентичности</a>.
+  </p>
+</section>

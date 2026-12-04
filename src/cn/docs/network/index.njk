@@ -1,0 +1,129 @@
+---
+layout: docs.njk
+title: "网络与角色 - Tier 文档"
+description: "Tier 节点、角色与预设、发现、NAT 穿透、中继和传递保证。"
+currentPage: "docs"
+docSlug: "network"
+pageH1: "网络与角色"
+---
+
+<p>
+  本页描述目前已实现的网络，并非计划中的支付或存储服务的规范。
+</p>
+
+<section>
+  <h2>节点</h2>
+  <p>
+    每个运行中的节点都是一个 <code>tierd</code> 进程，拥有长期的 Ed25519 身份。其对等体 ID 是公钥的
+    SHA-256 哈希（参见<a href="/{{ lang }}/docs/identity">身份模型</a>）。节点之间通过 QUIC 和 TLS 1.3
+    通信（参见<a href="/{{ lang }}/docs/encryption">加密</a>）。
+  </p>
+  <p>
+    节点只加入一个网络，通过引导种子和已签名的成员 gossip 了解对等体，并使用 SWIM 风格的故障检测器。每个
+    节点维护自己有限的网络视图；不存在包含所有客户端的全局列表。
+  </p>
+</section>
+
+<section id="roles">
+  <h2>角色</h2>
+  <p>
+    角色是标志位，可以在一个节点上组合。只有 <code>client</code> 角色的节点是边缘节点；任何其他角色都会使其
+    成为可访问的基础设施，对等体会主动连接它，并由它组成网状网络。
+  </p>
+  <table>
+    <thead>
+      <tr><th>角色</th><th>目前的作用</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>client</code></td><td>默认角色。主动连接基础设施，从不被连接。可在 NAT 后工作，不需要开放入站端口。</td></tr>
+      <tr><td><code>communicator</code></td><td>可访问的基础设施。保存短期在线记录以便客户端互相发现，协调 NAT 打洞，并在无法建立直接连接时中继密封消息。中继只转发密文，永远拿不到消息内容。它不是邮箱：发送方和接收方必须同时在线。</td></tr>
+      <tr><td><code>validator</code></td><td>仅作拓扑标记。支付验证尚未实现，自行声明的验证者角色不授予任何支付权限；该权限将来自另行批准的验证者集合。计划中的角色见<a href="/{{ lang }}/docs/zk-payments#validators">零知识支付</a>。</td></tr>
+      <tr><td><code>keeper</code></td><td>为持久存储定义。该服务尚未实现。</td></tr>
+      <tr><td><code>transmitter</code></td><td>为区块中继定义。该服务尚未实现。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    仅有角色名称并不会启用尚未实现的服务。任何要作为可访问基础设施的节点（包括每个种子）都必须持有非客户端
+    角色：否则基于角色的自动拨号不会把它与通过 gossip 得知的对等体连成网状网络。
+  </p>
+</section>
+
+<section id="presets">
+  <h2>预设</h2>
+  <p>
+    预设是由代码控制的命名角色集合，也是选择角色的推荐方式。当软件后来向某个预设添加角色时，使用该预设的节点
+    会在下次更新时自动获得它，无需修改配置。预设只是本地配置：它被解析为角色，从不在网络上传输。
+  </p>
+  <table>
+    <thead>
+      <tr><th>预设</th><th>角色</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>client</code></td><td>client</td><td>默认的边缘节点。</td></tr>
+      <tr><td><code>validator</code></td><td>client, validator, transmitter, communicator</td><td>骨干节点，同时服务客户端之间的消息：在线状态、打洞信令、中继兜底。</td></tr>
+      <tr><td><code>ganesha</code></td><td>所有角色</td><td>实验性，由项目方运营，用于在主网上试用新角色。普通节点请勿使用。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    验证者必须可访问：可路由的地址和开放的 UDP 端口，不能在 NAT 后。保持其始终在线且低延迟。显式的
+    <code>roles</code> 是预设的高级替代方案；参见<a href="/{{ lang }}/docs/configuration">配置</a>。
+  </p>
+</section>
+
+<section id="discovery">
+  <h2>发现与传递</h2>
+  <p>
+    普通客户端从不被连接，也不会通过 gossip 传播，因此两个客户端仅靠成员信息无法找到彼此。为了可被访问，
+    客户端会把由所有者签名的在线记录（其地址和加密密钥）发布到负责其 ID 的通信节点上。
+  </p>
+  <ul>
+    <li>
+      负责关系通过 rendezvous hashing（最高随机权重）分配：负责某个 ID 的通信节点，是对通信节点 ID 与目标 ID
+      计算的哈希得分最高的那些。每条记录保存在 2 个通信节点上，丢失一个不会丢失记录。注册方和解析方根据
+      gossip 传播的通信节点列表计算出相同的集合；增删一个通信节点只会重新分配哈希到它的那些 ID。
+    </li>
+    <li>
+      解析方向同样的通信节点查询，并自行验证返回的记录：身份密钥的哈希必须等于声明的 ID，签名必须有效。
+      记录中的任何内容都不会仅凭通信节点的说法而被信任。
+    </li>
+    <li>
+      然后客户端尝试直接的 QUIC 连接。当双方都在 NAT 后时，打洞会有所帮助。如果无法建立直接路径，通信节点
+      会中继端对端密封的消息。
+    </li>
+  </ul>
+  <p>
+    应用消息仅在线传递。消息到达时，接收方应用必须已连接并已订阅；网络不会为离线用户保留消息。即时通讯中的
+    送达回执表示已送达在线订阅者，而不表示对方已阅读。
+  </p>
+</section>
+
+<section id="isolation">
+  <h2>网络隔离</h2>
+  <p>
+    节点只加入一个网络（集群）。默认是 <code>mainnet</code>。网络名称是 QUIC/TLS 握手的一部分（ALPN
+    <code>tier/0/&lt;network&gt;</code>），因此不同网络的节点即使共享种子地址也无法完成握手。网络名称还被
+    绑定到已签名的记录和消息中，因此无法在另一个网络中重放。
+  </p>
+  <p>私有网络示例，在每个节点上设置：</p>
+  <pre><code># /etc/tier/tierd.toml
+network = "lab"
+seeds = ["10.0.0.10:7777", "10.0.0.11:7777"]</code></pre>
+  <p>
+    网络名称由小写字母、数字和连字符组成，长度 1 到 32 个字符。主网引导种子编译在发布版二进制文件中；其他
+    网络没有。<code>seeds</code> 会完全替换编译内置的列表，空列表会使节点保持孤立，而不会回退到主网。私有
+    网络的种子必须持有非客户端角色。
+  </p>
+</section>
+
+<section id="version-policy">
+  <h2>版本策略</h2>
+  <p>
+    网络可以限制哪些软件版本参与。窗口格式为 <code>min,max</code>，下界包含、上界不包含：
+    <code>1.4.0,1.5.0</code> 接受所有 <code>1.4.x</code>，拒绝 <code>1.5.0</code>。任一侧都可以为空。
+    窗口外的节点拒绝启动；窗口外的 gossip 对等体不会被接纳。<code>tierd networks</code> 打印编译进当前运行
+    二进制文件的策略；私有网络默认没有策略，除非运营者设置 <code>version_range</code>。
+  </p>
+  <p>
+    这是运营者的兼容性策略，而不是安全边界：版本由节点自行报告。
+  </p>
+</section>

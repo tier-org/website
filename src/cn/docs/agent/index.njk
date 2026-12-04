@@ -1,0 +1,204 @@
+---
+layout: docs.njk
+title: "代理 - Tier 文档"
+description: "tier-agent：通过 Tier 把主机遥测发送到收集器、网页仪表盘、样本格式、查询数据和配置。"
+currentPage: "docs"
+docSlug: "agent"
+pageH1: "代理"
+---
+
+<p>
+  <code>tier-agent</code> 通过 Tier 发送主机遥测数据。它是 Tier 软件包中的可选应用；安装软件包并不会启用它。每台被监控
+  主机和收集器都必须运行 <code>tierd</code> 并加入同一个网络。
+</p>
+<ul>
+  <li><strong>代理</strong>发出样本。</li>
+  <li><strong>收集器</strong>接收并存储样本，提供本地查询套接字，并可提供网页仪表盘。</li>
+  <li>手动配置的实例可以使用 <code>role = "both"</code>，在同一主机上同时运行代理和收集器。</li>
+</ul>
+<p>
+  每个代理和收集器都有自己的 Tier 用户身份（参见<a href="/{{ lang }}/docs/identity#applications">应用中的身份</a>）。
+  样本以端对端密封消息的形式传输：通信节点可以中继它们，但无法读取。
+</p>
+
+<section id="quick-start">
+  <h2>快速开始</h2>
+  <p>在收集器上初始化服务：</p>
+  <pre><code>sudo tier-agent bootstrap collector --enable-web-server</code></pre>
+  <p>
+    它会打印需要在每台被监控主机上运行的命令，其中已填好收集器的 Tier 地址：
+  </p>
+  <pre><code>sudo tier-agent bootstrap client --collector=&lt;COLLECTOR-ADDRESS&gt;</code></pre>
+  <p>
+    bootstrap 会把配置和身份种子写入 <code>/etc/tier</code> 和 <code>/var/lib/tier-agent</code>，然后启用并启动相应的
+    systemd 单元。随包提供的主机指标源每 15 秒报告一次负载、内存、磁盘、运行时间和 systemd 单元状态。
+  </p>
+  <pre><code>systemctl status tier-agent@collector.service
+systemctl status tier-agent@agent.service</code></pre>
+</section>
+
+<section id="id">
+  <h2>代理的 Tier ID</h2>
+  <p>打印代理的 64 字符十六进制用户 ID，即收集器仪表盘中显示的发送方 ID：</p>
+  <pre><code>sudo tier-agent id</code></pre>
+  <p>
+    默认读取 <code>/etc/tier/agent.toml</code>。要查看收集器身份或使用其他配置，请显式指定：
+  </p>
+  <pre><code>sudo tier-agent id --config /etc/tier/collector.toml</code></pre>
+</section>
+
+<section id="dashboard">
+  <h2>网页仪表盘</h2>
+  <p>
+    仪表盘默认关闭。<code>--enable-web-server</code> 会向 <code>/etc/tier/collector.toml</code> 添加 <code>[web]</code>
+    部分，并在 <code>127.0.0.1:8080</code> 上启动仪表盘。从另一台机器通过 SSH 访问：
+  </p>
+  <pre><code>ssh -N -L 8080:127.0.0.1:8080 operator@collector</code></pre>
+  <p>然后打开 <code>http://127.0.0.1:8080/</code>。</p>
+  <p>
+    网页监听由收集器负责：存在 <code>[web]</code> 部分即开启，删除该部分即关闭，重启后生效。在已有收集器上启用：
+  </p>
+  <pre><code>[web]
+bind_address = "127.0.0.1"
+port = 8080
+
+[collector]
+query_socket = "/run/tier-agent/agent-query.sock"</code></pre>
+  <pre><code>sudo systemctl restart tier-agent@collector.service</code></pre>
+
+  <h3>地址与端口</h3>
+  <p>
+    <code>bind_address</code> 和 <code>port</code> 默认分别为 <code>127.0.0.1</code> 和 <code>8080</code>。
+    <code>0.0.0.0</code> 监听所有 IPv4 接口，<code>::</code> 监听所有 IPv4 和 IPv6 接口；也可以使用单个 IPv4 或 IPv6
+    地址。该设置接受 IP 地址，而不是接口名或带作用域的链路本地地址。从其他主机打开
+    <code>http://&lt;collector-ip&gt;:&lt;port&gt;/</code>，IPv6 写在方括号中，例如 <code>http://[2001:db8::10]:8080/</code>。
+  </p>
+  <p>
+    <strong>网页服务器没有认证，也没有 TLS。</strong>绑定到 <code>0.0.0.0</code> 或 <code>::</code> 会把遥测数据暴露给
+    任何能访问该端口的主机。请用防火墙限制访问，或将其置于提供 TLS 和认证的可信反向代理之后。
+  </p>
+
+  <h3>机群标签</h3>
+  <p>
+    可选的 JSON 文件用于为预期的发送方打标签，并设置新鲜度和刷新间隔。节点以 <code>tier-agent id</code> 打印的
+    64 位十六进制 Tier ID 为键：
+  </p>
+  <pre><code>{
+  "stale_after_seconds": 60,
+  "refresh_seconds": 10,
+  "nodes": {
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+      "name": "edge-01",
+      "tags": ["edge", "production"]
+    }
+  }
+}</code></pre>
+  <pre><code>[web]
+dashboard_config = "/etc/tier/fleet.json"</code></pre>
+</section>
+
+<section id="samples">
+  <h2>样本</h2>
+  <p>
+    数据源每行写一个样本，写入标准输入，或作为代理周期性执行的 <code>exec</code> 命令的输出：
+  </p>
+  <pre><code>gauge cpu.load 0.42
+gauge host.mem_used_pct 51.7
+event deploy.release v1.2.3 started</code></pre>
+  <ul>
+    <li><code>gauge</code>（或 <code>g</code>）是可替换的值：每个发送方和键只保留最新值。</li>
+    <li><code>event</code>（或 <code>e</code>）是只追加的历史。</li>
+    <li>值是该行的其余部分，可以是任意文本。空行和以 <code>#</code> 开头的行会被忽略。</li>
+  </ul>
+  <p>
+    systemd 服务没有标准输入，因此由其单元运行的代理必须设置 <code>exec</code>。随包提供的数据源是
+    <code>/usr/libexec/tier/host-metrics.sh</code>。
+  </p>
+  <p>
+    传递是尽力而为且仅在线的。收集器不可用期间发送的样本不会被缓存以便稍后重放。
+  </p>
+</section>
+
+<section id="reading">
+  <h2>读取已收集的数据</h2>
+  <p>
+    收集器把数据存储在 <code>/var/lib/tier-agent/data</code> 下。gauge 以快照形式保存；事件按分段存储，默认保留七天。
+    在收集器主机上读取快照，可选地按 <code>sender/key</code> 标签的子串过滤：
+  </p>
+  <pre><code>sudo tier-agent query /run/tier-agent/agent-query.sock
+sudo tier-agent query /run/tier-agent/agent-query.sock cpu</code></pre>
+  <p>
+    仪表盘显示当前的 gauge 和最近的事件。它是本地概览，而不是时序数据库：没有 gauge 历史、告警或离线重放。
+  </p>
+</section>
+
+<section id="extending">
+  <h2>扩展遥测</h2>
+  <p>
+    使用 <code>exec</code> 可以从任何本地命令收集样本。把数据发送到其他后端需要编译进 <code>tier-agent</code> 的收集器
+    sink；没有内置的 Prometheus、InfluxDB 或 OTLP sink，也不支持运行时加载的插件。参见
+    <a href="/{{ lang }}/docs/agent-adapters">代理适配器</a>。
+  </p>
+</section>
+
+<section id="configuration">
+  <h2>配置</h2>
+  <p>
+    bootstrap 写入 <code>/etc/tier/agent.toml</code> 或 <code>/etc/tier/collector.toml</code>。随包提供的模板位于
+    <code>/usr/share/tier/agent/</code>。编辑当前配置并重启相应单元以应用更改。systemd 模板
+    <code>tier-agent@.service</code> 运行 <code>tier-agent --config /etc/tier/&lt;instance&gt;.toml</code>；软件包本身不会
+    启动任何实例。
+  </p>
+  <table>
+    <thead>
+      <tr><th>键</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>role</code></td><td><code>agent</code>、<code>collector</code> 或 <code>both</code>。</td></tr>
+      <tr><td><code>admin_socket</code></td><td>本地 <code>tierd</code> 的管理套接字；<code>/run/tierd/tierd.sock</code>。</td></tr>
+      <tr><td><code>seed_file</code></td><td>本实例的身份种子，例如 <code>/var/lib/tier-agent/agent-agent.seed</code>。</td></tr>
+      <tr><th colspan="2"><code>[agent]</code></th></tr>
+      <tr><td><code>collector</code></td><td>收集器的 Tier 地址，省略形式或 <code>tier1…</code>。</td></tr>
+      <tr><td><code>interval</code></td><td>批量发送之间的秒数。随包配置为 15。</td></tr>
+      <tr><td><code>max_batch</code></td><td>缓冲的样本达到此数量时提前发送。</td></tr>
+      <tr><td><code>exec</code></td><td>每个间隔运行一次的命令；其输出被解析为样本。未设置时数据源为标准输入。</td></tr>
+      <tr><th colspan="2"><code>[collector]</code></th></tr>
+      <tr><td><code>store</code></td><td>存放 gauge 快照和事件分段的目录。</td></tr>
+      <tr><td><code>retention</code></td><td>删除早于此时长的事件，单位为 <code>s</code>、<code>m</code>、<code>h</code> 或 <code>d</code>；<code>0</code> 表示全部保留。随包配置：<code>7d</code>。</td></tr>
+      <tr><td><code>max_bytes</code></td><td>事件日志的可选上限，例如 <code>"2GB"</code>；最旧的事件最先被删除。</td></tr>
+      <tr><td><code>snapshot_interval</code></td><td>gauge 快照和保留期清理的频率，例如 <code>"60s"</code>。</td></tr>
+      <tr><td><code>persistence</code></td><td><code>local</code>，唯一已实现的后端。<code>keeper</code> 可被接受但会被忽略。</td></tr>
+      <tr><td><code>query_socket</code></td><td>本地读取套接字，<code>/run/tier-agent/agent-query.sock</code>。</td></tr>
+      <tr><td><code>query_socket_group</code></td><td>被授予查询套接字访问权限的组。</td></tr>
+      <tr><td><code>accept_from</code></td><td>代理地址白名单。省略时接受任何发送方。</td></tr>
+      <tr><th colspan="2"><code>[web]</code></th></tr>
+      <tr><td><code>bind_address</code></td><td>监听的 IP 地址；默认 <code>127.0.0.1</code>。</td></tr>
+      <tr><td><code>port</code></td><td>端口；默认 <code>8080</code>。</td></tr>
+      <tr><td><code>dashboard_config</code></td><td>可选的机群标签文件。</td></tr>
+    </tbody>
+  </table>
+  <p>典型文件：</p>
+  <pre><code># /etc/tier/agent.toml
+role = "agent"
+admin_socket = "/run/tierd/tierd.sock"
+seed_file = "/var/lib/tier-agent/agent-agent.seed"
+
+[agent]
+collector = "tier1..."
+interval = 15
+exec = "/usr/libexec/tier/host-metrics.sh"</code></pre>
+  <pre><code># /etc/tier/collector.toml
+role = "collector"
+admin_socket = "/run/tierd/tierd.sock"
+seed_file = "/var/lib/tier-agent/agent-collector.seed"
+
+[collector]
+store = "/var/lib/tier-agent/data"
+retention = "7d"
+query_socket = "/run/tier-agent/agent-query.sock"
+persistence = "local"</code></pre>
+  <p>
+    这些单元以 root 身份运行，因为 <code>tierd</code> 的管理套接字仅 root 可访问。使用专用非特权账户的加固版本已在
+    计划中，但尚未发布。
+  </p>
+</section>

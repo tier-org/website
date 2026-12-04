@@ -1,0 +1,94 @@
+---
+layout: docs.njk
+title: "Файлы и пути - Документация Tier"
+description: "Все файлы, каталоги и сокеты, которые использует установка Tier из пакета."
+currentPage: "docs"
+docSlug: "files"
+pageH1: "Файлы и пути"
+---
+
+<section id="binaries">
+  <h2>Программы</h2>
+  <table>
+    <thead>
+      <tr><th>Путь</th><th>Описание</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/usr/bin/tierd</code></td><td>Демон узла</td></tr>
+      <tr><td><code>/usr/bin/tierctl</code></td><td>Администрирование узла</td></tr>
+      <tr><td><code>/usr/bin/tier-messenger</code></td><td>Терминальный мессенджер</td></tr>
+      <tr><td><code>/usr/bin/tier-agent</code></td><td>Агент и коллектор телеметрии</td></tr>
+      <tr><td><code>/usr/libexec/tier/host-metrics.sh</code></td><td>Поставляемый источник метрик хоста для <code>tier-agent</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="configuration">
+  <h2>Конфигурация</h2>
+  <table>
+    <thead>
+      <tr><th>Путь</th><th>Описание</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/etc/tier/tierd.toml</code></td><td>Конфигурация узла. Conffile: сохраняется при обновлении.</td></tr>
+      <tr><td><code>/etc/tier/tierd.env</code></td><td><code>TIER_ARGS</code> и переопределения через окружение. Conffile.</td></tr>
+      <tr><td><code>/etc/tier/agent.toml</code></td><td>Конфигурация агента, записывается <code>tier-agent bootstrap client</code>.</td></tr>
+      <tr><td><code>/etc/tier/collector.toml</code></td><td>Конфигурация коллектора, записывается <code>tier-agent bootstrap collector</code>.</td></tr>
+      <tr><td><code>/usr/share/doc/tierd/tierd.client.toml</code></td><td>Эталонная копия пресета клиента. Перезаписывается при обновлении, не читается.</td></tr>
+      <tr><td><code>/usr/share/doc/tierd/tierd.validator.toml</code></td><td>Эталонная копия пресета валидатора. Перезаписывается при обновлении, не читается.</td></tr>
+      <tr><td><code>/usr/share/tier/agent/</code></td><td>Шаблоны конфигов агента и коллектора, которые использует bootstrap.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="state">
+  <h2>Состояние и идентичности</h2>
+  <table>
+    <thead>
+      <tr><th>Путь</th><th>Описание</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/var/lib/tier/</code></td><td>Состояние узла, права <code>0700</code>. Физически - <code>/var/lib/private/tier</code> из-за <code>DynamicUser</code>.</td></tr>
+      <tr><td><code>/var/lib/tier/node_key</code></td><td>Идентичность узла: сырой 32-байтный seed Ed25519, права <code>0600</code>. Секрет.</td></tr>
+      <tr><td><code>/var/lib/tier/users/&lt;user-id&gt;.seed</code></td><td>Захощенные пользовательские идентичности, права <code>0600</code>. Секрет.</td></tr>
+      <tr><td><code>/var/lib/tier-agent/agent-agent.seed</code></td><td>Seed идентичности агента. Секрет.</td></tr>
+      <tr><td><code>/var/lib/tier-agent/agent-collector.seed</code></td><td>Seed идентичности коллектора. Секрет.</td></tr>
+      <tr><td><code>/var/lib/tier-agent/data/</code></td><td>Хранилище коллектора: снимок gauges и сегменты событий.</td></tr>
+      <tr><td><code>$XDG_DATA_HOME/tier-messenger/store.db</code></td><td>База данных мессенджера; при отсутствии переменной - <code>$HOME/.local/share/tier-messenger/store.db</code>. Не зашифрована.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Удаление пакета, в том числе через purge, оставляет <code>/var/lib/tier</code> и
+    <code>/var/lib/tier-agent</code> на месте.
+  </p>
+</section>
+
+<section id="runtime">
+  <h2>Сокеты и порты</h2>
+  <table>
+    <thead>
+      <tr><th>Путь</th><th>Описание</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/run/tierd/tierd.sock</code></td><td>Сокет администрирования <code>tierd</code>, права <code>0660</code>, в каталоге времени выполнения с правами <code>0750</code>.</td></tr>
+      <tr><td><code>/run/tier-agent/agent-query.sock</code></td><td>Сокет запросов коллектора.</td></tr>
+      <tr><td>UDP <code>7777</code></td><td>Порт узла по умолчанию, IPv4 и IPv6. Должен быть достижим только для инфраструктурных ролей.</td></tr>
+      <tr><td>TCP <code>127.0.0.1:8080</code></td><td>Веб-панель коллектора, если включена.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="units">
+  <h2>Юниты systemd</h2>
+  <table>
+    <thead>
+      <tr><th>Юнит</th><th>Описание</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tierd.service</code></td><td>Демон узла. Включается при первой установке, но не запускается.</td></tr>
+      <tr><td><code>tier-agent@agent.service</code></td><td>Экземпляр агента, читает <code>/etc/tier/agent.toml</code>.</td></tr>
+      <tr><td><code>tier-agent@collector.service</code></td><td>Экземпляр коллектора, читает <code>/etc/tier/collector.toml</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>Файлы юнитов устанавливаются в <code>/usr/lib/systemd/system/</code>.</p>
+</section>

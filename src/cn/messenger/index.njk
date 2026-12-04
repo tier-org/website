@@ -1,8 +1,80 @@
 ---
 layout: base.njk
-title: "消息 - Tier"
-description: "Tier Messenger 是用于端对端加密消息的终端应用程序。"
+title: "即时通讯 - Tier"
+description: "Tier Messenger 是一款通过 Tier 收发端对端加密消息的终端应用。"
 currentPage: "messenger"
 ---
-<h1>消息</h1>
-<p class="project-description">翻译进行中。 <a href="/en/messenger">English version</a></p>
+
+<h1>即时通讯</h1>
+<p class="project-description">
+  Tier Messenger 是一款由键盘操作的终端应用，用于 Tier 用户之间的端对端加密消息。
+</p>
+
+<section>
+  <h2>连接与身份</h2>
+  <p>
+    Messenger 通过 Unix 管理套接字连接本地 <code>tierd</code> 进程。守护进程必须正在运行，并连接到与其他参与者相同的
+    Tier 网络。
+  </p>
+  <p>
+    用户身份托管在节点上，由 64 位十六进制 ID 标识。如果节点上没有身份，Messenger 可以创建一个。要添加联系人，请输入
+    对方的完整 ID，并通过另一个可信渠道与对方核对。本地的“已验证”标记只是提醒，并不能独立核验身份。
+  </p>
+</section>
+
+<section>
+  <h2>加密与认证</h2>
+  <p>
+    发送前，Messenger 用接收方公布的加密密钥密封消息，并用发送方的 Ed25519 身份密钥签署信封。签名认证发送方，并防止
+    信封被篡改。中继消息的通信节点转发的是密文，而不是明文。
+  </p>
+  <p>
+    发送方为每条消息选择加密套件。默认是 <code>hybrid</code>。
+  </p>
+  <ul>
+    <li>
+      <strong>Classical：</strong>X25519 密钥协商、HKDF-SHA256 密钥派生和 ChaCha20-Poly1305 认证加密。
+    </li>
+    <li>
+      <strong>Hybrid（默认）：</strong>在派生 ChaCha20-Poly1305 密钥之前组合 X25519 和 ML-KEM-768 共享秘密。
+    </li>
+    <li>
+      <strong>Post-quantum：</strong>使用 ML-KEM-768 进行密钥封装，随后是 HKDF-SHA256 和 ChaCha20-Poly1305。
+    </li>
+  </ul>
+  <p>
+    混合套件的设计目标是：即使 X25519 或 ML-KEM 之一日后被攻破，仍能保持机密性。套件可以全局设置，也可以按联系人设置。
+  </p>
+</section>
+
+<section>
+  <h2>传递</h2>
+  <p>
+    客户端借助通信节点查询在线状态来发现接收方。Messenger 首先尝试直接传递；如果失败，通信节点可以中继密封消息。
+    传递是尽力而为且仅在线的。接收方的 Messenger 或该用户的其他在线订阅者必须处于连接状态才能收到消息。
+  </p>
+  <p>
+    送达对勾表示在线订阅者已收到消息，并不是已读回执。网络不会为离线用户排队保存消息。
+  </p>
+</section>
+
+<section>
+  <h2>本地数据与使用</h2>
+  <p>
+    联系人、显示名称、设置和会话历史保存在本地 SQLite 数据库中。Messenger 不加密该数据库；请使用操作系统账户安全措施
+    或磁盘加密保护本地历史。数据库默认位于 <code>~/.local/share/tier-messenger/store.db</code>。
+  </p>
+  <p>
+    界面使用键盘导航。按 <code>?</code> 查看应用内帮助；<code>:</code> 打开命令行，<code>:q</code> 退出。用
+    <code>:contacts/add</code> 添加联系人，用 <code>:profile</code> 显示您的用户 ID。
+  </p>
+  <p>
+    用 <code>sudo tier-messenger</code> 启动客户端。要显式选择身份，请使用
+    <code>sudo tier-messenger --as &lt;64-hex-user-id&gt;</code>。
+  </p>
+  <p>
+    完整文档：<a href="/cn/docs/messenger">即时通讯</a>、
+    <a href="/cn/docs/identity">身份模型</a>、
+    <a href="/cn/docs/encryption">加密</a>。
+  </p>
+</section>

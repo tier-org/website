@@ -1,0 +1,102 @@
+---
+layout: docs.njk
+title: "命令 - Tier 文档"
+description: "tierd、tierctl、tier-messenger、tier-agent 和 tier-vanity 的命令行参考。"
+currentPage: "docs"
+docSlug: "commands"
+pageH1: "命令"
+---
+
+<p>
+  每个程序都可用 <code>--version</code> 打印版本。在软件包安装中，使用 <code>tierd</code> 管理套接字的程序需要以 root
+  身份运行（参见<a href="/{{ lang }}/docs/administration#admin-socket">管理套接字</a>）。
+</p>
+
+<section id="tierd">
+  <h2>tierd</h2>
+  <pre><code>tierd run &lt;port&gt; [&lt;seed_ip&gt; &lt;seed_port&gt;]
+tierd listen &lt;port&gt;
+tierd connect &lt;ip&gt; &lt;port&gt;
+tierd networks</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>run</code></td><td>在 UDP 端口上运行节点，可选地额外连接一个种子。软件包中的单元使用 <code>run 7777</code>。</td></tr>
+      <tr><td><code>listen</code>、<code>connect</code></td><td>底层的监听和拨号模式。</td></tr>
+      <tr><td><code>networks</code></td><td>列出编译内置的各网络版本策略。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    配置来自 <code>/etc/tier/tierd.toml</code> 和 <code>TIER_*</code> 环境变量；参见
+    <a href="/{{ lang }}/docs/configuration">配置</a>。
+  </p>
+</section>
+
+<section id="tierctl">
+  <h2>tierctl</h2>
+  <pre><code>tierctl [--sock &lt;path&gt;] &lt;command&gt;</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>id</code></td><td>打印本节点的对等体 ID（64 位十六进制）。</td></tr>
+      <tr><td><code>peers</code></td><td>本节点对网状网络的本地视图。默认命令。</td></tr>
+      <tr><td><code>send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>向某个设备发送加密的节点消息。</td></tr>
+      <tr><td><code>user add [seed]</code></td><td>托管一个新的用户身份，可选地导入 64 位十六进制 Ed25519 种子。打印用户 ID。</td></tr>
+      <tr><td><code>user ls</code></td><td>列出托管的用户 ID。</td></tr>
+      <tr><td><code>user rm &lt;user-id&gt;</code></td><td>停止托管某个用户身份。</td></tr>
+      <tr><td><code>send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>从本地用户向某用户发送消息；分发到其所有在线设备。</td></tr>
+      <tr><td><code>stream &lt;user-id&gt;</code></td><td>以本地用户身份订阅，并打印其消息和回执流。</td></tr>
+      <tr><td><code>status &lt;user-id&gt;</code></td><td>打印用户在线状态：<code>online</code>、<code>offline</code>、<code>unknown</code>。</td></tr>
+      <tr><td><code>inbox</code></td><td>打印并清空收到的节点消息。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    ID 为 64 个十六进制字符。<code>suite</code> 可为 <code>classical</code>、<code>hybrid</code> 或 <code>pq</code>；默认
+    <code>hybrid</code>。套接字默认为 <code>/run/tierd/tierd.sock</code> 或 <code>$TIER_ADMIN_SOCK</code>。
+  </p>
+</section>
+
+<section id="tier-messenger">
+  <h2>tier-messenger</h2>
+  <pre><code>tier-messenger [--sock &lt;path&gt;] [--db &lt;path&gt;] [--as &lt;user-id&gt;]</code></pre>
+  <p>
+    连接本地管理套接字并打开交互式即时通讯工具。<code>--as</code> 选择托管的用户身份；不指定时使用唯一的身份，若没有则
+    创建一个。界面是模式化的：<code>?</code> 查看帮助，<code>:q</code> 退出。参见
+    <a href="/{{ lang }}/docs/messenger">即时通讯</a>。
+  </p>
+</section>
+
+<section id="tier-agent">
+  <h2>tier-agent</h2>
+  <pre><code>tier-agent --config &lt;file.toml&gt;
+tier-agent id [--config &lt;file.toml&gt;]
+tier-agent query &lt;socket&gt; [needle]
+tier-agent bootstrap collector [--enable-web-server]
+tier-agent bootstrap client --collector=&lt;address&gt;</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>--config</code></td><td>使用该配置运行守护进程。</td></tr>
+      <tr><td><code>id</code></td><td>打印本实例的 Tier 用户 ID；默认读取 <code>/etc/tier/agent.toml</code>。</td></tr>
+      <tr><td><code>query</code></td><td>通过查询套接字读取收集器存储，可选地按 <code>sender/key</code> 的子串过滤。</td></tr>
+      <tr><td><code>bootstrap collector</code></td><td>创建收集器配置和身份，启用并启动 <code>tier-agent@collector</code>；<code>--enable-web-server</code> 添加仪表盘。</td></tr>
+      <tr><td><code>bootstrap client</code></td><td>创建指向收集器地址的代理配置，启用并启动 <code>tier-agent@agent</code>。</td></tr>
+    </tbody>
+  </table>
+  <p>参见<a href="/{{ lang }}/docs/agent">代理</a>。</p>
+</section>
+
+<section id="tier-vanity">
+  <h2>tier-vanity</h2>
+  <pre><code>tier-vanity [&lt;prefix&gt;] [--prefix S] [--suffix S] [--count N] [--threads N] [--max N]</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>&lt;prefix&gt;</code>、<code>--prefix S</code></td><td>匹配以 <code>S</code> 开头的地址。</td></tr>
+      <tr><td><code>--suffix S</code></td><td>匹配以 <code>S</code> 结尾的地址。</td></tr>
+      <tr><td><code>--count N</code></td><td>找到 <code>N</code> 个匹配后停止；默认 1。</td></tr>
+      <tr><td><code>--threads N</code></td><td>工作线程数；默认使用所有核心。</td></tr>
+      <tr><td><code>--max N</code></td><td>尝试 <code>N</code> 次后放弃；默认不限。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    模式使用 bech32 字母表，不含 <code>1</code>、<code>b</code>、<code>i</code> 和 <code>o</code>。每个匹配都会打印种子、
+    十六进制 ID 和两种地址形式。离线运行；仅能从源码构建。参见<a href="/{{ lang }}/docs/addresses#vanity">靓号地址</a>。
+  </p>
+</section>

@@ -1,0 +1,71 @@
+---
+layout: docs.njk
+title: "文档 - Tier"
+description: "Tier 文档：安装、节点运维、身份、加密和应用。"
+currentPage: "docs"
+docSlug: ""
+pageH1: "概述"
+---
+
+<p>
+  Tier 是一个处于早期阶段、面向加密应用的点对点网络。
+  <a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">tier-core</a>
+  仓库包含节点守护进程、命令行工具，以及 <code>tier-messenger</code> 和 <code>tier-agent</code> 应用。
+</p>
+
+<section id="status">
+  <h2>当前可用功能</h2>
+  <ul>
+    <li><code>tierd</code> 加入 Tier 网络，并通过 QUIC 维护对等体发现。</li>
+    <li>用户消息经过端对端加密。通信节点帮助客户端互相发现，并在无法直连时中继密封消息。</li>
+    <li><code>tier-messenger</code> 提供交互式终端客户端。</li>
+    <li><code>tier-agent</code> 以尽力而为的方式发送和收集主机遥测数据。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>尚未实现</h2>
+  <ul>
+    <li>消息和遥测仅在线传递：网络不会为离线接收方保存消息。</li>
+    <li>支付、验证者、存储者和区块中继服务尚未实现。配置中的角色名称并不代表这些服务可用。</li>
+  </ul>
+  <p>
+    网络为何如此构建以及发展方向：<a href="/{{ lang }}/docs/philosophy">理念</a>。
+    计划中的支付设计：<a href="/{{ lang }}/docs/zk-payments">零知识支付</a>。
+  </p>
+</section>
+
+<section>
+  <h2>组件</h2>
+  <table>
+    <thead>
+      <tr><th>程序</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tierd</code></td><td>节点守护进程。加入一个网络，维护成员关系、发现和加密传递。</td></tr>
+      <tr><td><code>tierctl</code></td><td>通过本地 Unix 管理套接字管理本机节点的工具。</td></tr>
+      <tr><td><code>tier-messenger</code></td><td>交互式终端即时通讯工具。</td></tr>
+      <tr><td><code>tier-agent</code></td><td>遥测代理与收集器，带可选的网页仪表盘。</td></tr>
+      <tr><td><code>tier-vanity</code></td><td>离线生成地址以指定字符开头或结尾的身份。仅能从源码构建，不包含在软件包中。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>从哪里开始</h2>
+  <ol>
+    <li>在 Ubuntu 22.04 或 24.04 上<a href="/{{ lang }}/docs/installation">安装</a>软件包。</li>
+    <li>按照<a href="/{{ lang }}/docs/first-run">首次运行</a>启动节点并发送第一条消息。</li>
+    <li>阅读<a href="/{{ lang }}/docs/network">网络与角色</a>，了解节点做什么、不做什么。</li>
+    <li>在备份、迁移或共享身份之前，阅读<a href="/{{ lang }}/docs/identity">身份模型</a>。</li>
+  </ol>
+</section>
+
+<section>
+  <h2>许可证</h2>
+  <p>
+    Apache License 2.0。内置的依赖保留各自的许可证；参见
+    <a href="https://github.com/tier-org/tier-core/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a> 和
+    <a href="https://github.com/tier-org/tier-core/blob/main/NOTICE" target="_blank" rel="noopener noreferrer">NOTICE</a>。
+  </p>
+</section>

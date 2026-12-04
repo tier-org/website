@@ -1,0 +1,130 @@
+---
+layout: docs.njk
+title: "即时通讯 - Tier 文档"
+description: "tier-messenger：启动、身份与联系人管理、按键与命令、加密套件以及本地数据。"
+currentPage: "docs"
+docSlug: "messenger"
+pageH1: "即时通讯"
+---
+
+<p>
+  <code>tier-messenger</code> 是 Tier 软件包中的交互式终端即时通讯工具。它通过 Unix 管理套接字连接本地的
+  <code>tierd</code>。守护进程必须正在运行，并且连接到与您想联系的人相同的 Tier 网络。
+</p>
+
+<section id="start">
+  <h2>启动</h2>
+  <pre><code>sudo tier-messenger</code></pre>
+  <p>
+    在软件包安装中，管理套接字仅 root 可访问，因此需要 <code>sudo</code>（参见
+    <a href="/{{ lang }}/docs/administration#admin-socket">管理套接字</a>）。
+  </p>
+  <p>
+    即时通讯工具以节点托管的用户身份进行聊天。不带选项时，它使用唯一托管的身份；如果没有，则创建一个。如果节点
+    托管了多个身份，请选择其中一个：
+  </p>
+  <pre><code>sudo tier-messenger --as &lt;64-hex-user-id&gt;</code></pre>
+  <p>
+    身份保存在节点上的 <code>/var/lib/tier/users/</code> 中，而不是在即时通讯工具里。要在另一个节点上使用它，请在那里
+    用 <code>tierctl user add &lt;seed&gt;</code> 导入其种子（参见<a href="/{{ lang }}/docs/identity#users">用户身份</a>）。
+  </p>
+</section>
+
+<section id="contacts">
+  <h2>联系人与核验</h2>
+  <p>
+    输入 <code>:profile</code> 查看您的用户 ID（64 位十六进制）以及同一 ID 的 Tier 地址形式。两者都可以分享。要添加
+    联系人，输入 <code>:contacts/add</code>，填写对方的 64 位十六进制 ID 或任一形式的 Tier 地址；即时通讯工具保存的是
+    十六进制 ID（参见<a href="/{{ lang }}/docs/addresses">地址</a>）。
+  </p>
+  <p>
+    请通过另一个可信渠道与对方核对完整 ID。<code>:contacts/verify</code> 会设置“已验证”标记，但它只是提醒您已经做过
+    核对，而不是独立的身份核验。
+  </p>
+</section>
+
+<section id="keys">
+  <h2>按键</h2>
+  <p>界面由键盘驱动，采用类似 vim 的模式化操作。</p>
+  <table>
+    <thead>
+      <tr><th>按键</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>h</code> / <code>l</code> 或 ← / →</td><td>聚焦聊天列表或消息面板</td></tr>
+      <tr><td><code>j</code> / <code>k</code> 或 ↓ / ↑</td><td>在当前面板内移动</td></tr>
+      <tr><td><code>g</code> / <code>G</code></td><td>跳到面板顶部 / 底部</td></tr>
+      <tr><td><code>y</code></td><td>复制所选消息（消息面板）</td></tr>
+      <tr><td><code>i</code> 或 <code>Enter</code></td><td>撰写消息（插入模式）</td></tr>
+      <tr><td>撰写时按 <code>Enter</code></td><td>发送</td></tr>
+      <tr><td><code>Esc</code></td><td>返回普通模式</td></tr>
+      <tr><td><code>:</code></td><td>命令行</td></tr>
+      <tr><td><code>?</code></td><td>应用内帮助</td></tr>
+      <tr><td><code>:q</code></td><td>退出（没有单独的 <code>q</code>）</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="commands">
+  <h2>命令</h2>
+  <table>
+    <thead>
+      <tr><th>命令</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>:profile</code></td><td>显示您的 ID 和地址</td></tr>
+      <tr><td><code>:profile/name [name]</code></td><td>设置本地显示名称</td></tr>
+      <tr><td><code>:contacts</code></td><td>通讯录</td></tr>
+      <tr><td><code>:contacts/add</code></td><td>添加联系人；先提示输入 ID 或地址，再输入名称</td></tr>
+      <tr><td><code>:contacts/rename [name]</code></td><td>重命名所选联系人</td></tr>
+      <tr><td><code>:contacts/remove</code></td><td>删除所选联系人</td></tr>
+      <tr><td><code>:contacts/verify</code></td><td>切换所选联系人的“已验证”标记</td></tr>
+      <tr><td><code>:contacts/suite &lt;suite&gt;</code></td><td>为所选联系人设置套件；<code>default</code> 清除该覆盖</td></tr>
+      <tr><td><code>:set</code></td><td>设置</td></tr>
+      <tr><td><code>:set suite &lt;suite&gt;</code></td><td>默认套件：<code>classical</code>、<code>hybrid</code> 或 <code>pq</code></td></tr>
+      <tr><td><code>:password/set</code></td><td>启用本地界面锁</td></tr>
+      <tr><td><code>:password/off</code></td><td>关闭本地界面锁</td></tr>
+      <tr><td><code>:lock</code></td><td>立即锁定</td></tr>
+      <tr><td><code>:q</code></td><td>退出</td></tr>
+    </tbody>
+  </table>
+  <p>
+    默认套件是 <code>hybrid</code>。各套件的作用参见<a href="/{{ lang }}/docs/encryption#suites">套件</a>。界面锁只是应用的
+    访问控制，不会加密即时通讯工具的数据库。
+  </p>
+</section>
+
+<section id="delivery">
+  <h2>传递</h2>
+  <p>
+    消息为接收方进行端对端密封，并由发送方身份认证。客户端通过通信节点互相发现；在可能时，消息在节点之间直接传输，
+    否则经由只能看到密文的通信节点中继。
+  </p>
+  <p>
+    传递是尽力而为且仅在线的。接收方的即时通讯工具或该用户的其他订阅者必须处于连接状态才能收到消息；网络不会为离线
+    用户排队保存消息。对勾表示接收方节点已将消息送达在线订阅者，并不是已读回执。
+  </p>
+</section>
+
+<section id="local-data">
+  <h2>本地数据</h2>
+  <p>
+    联系人、名称、设置和会话历史保存在本地 SQLite 中，而不是在网络里。数据库路径为
+    <code>$XDG_DATA_HOME/tier-messenger/store.db</code> 或 <code>$HOME/.local/share/tier-messenger/store.db</code>，
+    取决于运行即时通讯工具的账户环境。数据库未加密；请使用操作系统账户安全措施或磁盘加密来保护历史记录。
+  </p>
+</section>
+
+<section id="options">
+  <h2>选项</h2>
+  <pre><code>tier-messenger [--sock &lt;path&gt;] [--db &lt;path&gt;] [--as &lt;user-id&gt;]
+tier-messenger --version</code></pre>
+  <table>
+    <tbody>
+      <tr><td><code>--sock &lt;path&gt;</code></td><td><code>tierd</code> 的管理套接字；默认 <code>/run/tierd/tierd.sock</code>。</td></tr>
+      <tr><td><code>--db &lt;path&gt;</code></td><td>即时通讯数据库。</td></tr>
+      <tr><td><code>--as &lt;user-id&gt;</code></td><td>用于聊天的托管用户身份。</td></tr>
+      <tr><td><code>--version</code></td><td>打印版本。</td></tr>
+    </tbody>
+  </table>
+</section>

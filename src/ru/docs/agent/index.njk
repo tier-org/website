@@ -1,0 +1,218 @@
+---
+layout: docs.njk
+title: "Агент - Документация Tier"
+description: "tier-agent: отправка телеметрии хостов по Tier на коллектор, веб-панель, формат сэмплов, чтение данных и конфигурация."
+currentPage: "docs"
+docSlug: "agent"
+pageH1: "Агент"
+---
+
+<p>
+  <code>tier-agent</code> отправляет телеметрию хостов по Tier. Это опциональное приложение из пакета Tier;
+  установка пакета его не включает. На каждом наблюдаемом хосте и на коллекторе должен работать
+  <code>tierd</code>, подключённый к одной и той же сети.
+</p>
+<ul>
+  <li><strong>Агент</strong> отправляет сэмплы.</li>
+  <li><strong>Коллектор</strong> принимает и хранит их, открывает локальный сокет для запросов и может обслуживать веб-панель.</li>
+  <li>Экземпляр, настроенный вручную, может использовать <code>role = "both"</code>, чтобы запустить агент и коллектор на одном хосте.</li>
+</ul>
+<p>
+  У каждого агента и коллектора своя пользовательская идентичность Tier (см.
+  <a href="/{{ lang }}/docs/identity#applications">Идентичности в приложениях</a>). Сэмплы передаются как
+  сквозные запечатанные сообщения: коммуникаторы могут их ретранслировать, но не могут прочитать.
+</p>
+
+<section id="quick-start">
+  <h2>Быстрый старт</h2>
+  <p>На коллекторе разверните сервис:</p>
+  <pre><code>sudo tier-agent bootstrap collector --enable-web-server</code></pre>
+  <p>
+    Команда печатает команду для запуска на каждом наблюдаемом хосте с уже подставленным адресом Tier коллектора:
+  </p>
+  <pre><code>sudo tier-agent bootstrap client --collector=&lt;COLLECTOR-ADDRESS&gt;</code></pre>
+  <p>
+    Bootstrap записывает конфиг и seed идентичности в <code>/etc/tier</code> и <code>/var/lib/tier-agent</code>,
+    затем включает и запускает соответствующий юнит systemd. Поставляемый источник метрик хоста каждые 15 секунд
+    сообщает загрузку, память, диск, аптайм и состояние юнитов systemd.
+  </p>
+  <pre><code>systemctl status tier-agent@collector.service
+systemctl status tier-agent@agent.service</code></pre>
+</section>
+
+<section id="id">
+  <h2>Tier ID агента</h2>
+  <p>Напечатать 64-символьный шестнадцатеричный user ID агента - ID отправителя, который показывает панель коллектора:</p>
+  <pre><code>sudo tier-agent id</code></pre>
+  <p>
+    По умолчанию читается <code>/etc/tier/agent.toml</code>. Для идентичности коллектора или другого конфига
+    укажите его явно:
+  </p>
+  <pre><code>sudo tier-agent id --config /etc/tier/collector.toml</code></pre>
+</section>
+
+<section id="dashboard">
+  <h2>Веб-панель</h2>
+  <p>
+    Панель по умолчанию выключена. <code>--enable-web-server</code> добавляет секцию <code>[web]</code> в
+    <code>/etc/tier/collector.toml</code> и запускает панель на <code>127.0.0.1:8080</code>. С другой машины
+    подключайтесь через SSH:
+  </p>
+  <pre><code>ssh -N -L 8080:127.0.0.1:8080 operator@collector</code></pre>
+  <p>Затем откройте <code>http://127.0.0.1:8080/</code>.</p>
+  <p>
+    Веб-сервер принадлежит коллектору: секция <code>[web]</code> включает его, удаление секции выключает, а
+    перезапуск применяет изменение. Чтобы включить панель на существующем коллекторе:
+  </p>
+  <pre><code>[web]
+bind_address = "127.0.0.1"
+port = 8080
+
+[collector]
+query_socket = "/run/tier-agent/agent-query.sock"</code></pre>
+  <pre><code>sudo systemctl restart tier-agent@collector.service</code></pre>
+
+  <h3>Адрес и порт</h3>
+  <p>
+    <code>bind_address</code> и <code>port</code> по умолчанию - <code>127.0.0.1</code> и <code>8080</code>.
+    <code>0.0.0.0</code> слушает на всех интерфейсах IPv4, <code>::</code> - на всех интерфейсах IPv4 и IPv6;
+    подойдёт и отдельный адрес IPv4 или IPv6. Настройка принимает IP-адрес, а не имя интерфейса или link-local
+    адрес с зоной. С другого хоста откройте <code>http://&lt;collector-ip&gt;:&lt;port&gt;/</code>, IPv6 - в
+    квадратных скобках, например <code>http://[2001:db8::10]:8080/</code>.
+  </p>
+  <p>
+    <strong>У веб-сервера нет аутентификации и TLS.</strong> Привязка к <code>0.0.0.0</code> или <code>::</code>
+    открывает телеметрию любому хосту, которому доступен порт. Ограничьте доступ файрволом или поставьте панель за
+    доверенный обратный прокси с TLS и аутентификацией.
+  </p>
+
+  <h3>Метки флота</h3>
+  <p>
+    Необязательный JSON-файл задаёт метки ожидаемых отправителей и интервалы актуальности и обновления. Узлы
+    указываются по их 64-символьному hex Tier ID, который печатает <code>tier-agent id</code>:
+  </p>
+  <pre><code>{
+  "stale_after_seconds": 60,
+  "refresh_seconds": 10,
+  "nodes": {
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+      "name": "edge-01",
+      "tags": ["edge", "production"]
+    }
+  }
+}</code></pre>
+  <pre><code>[web]
+dashboard_config = "/etc/tier/fleet.json"</code></pre>
+</section>
+
+<section id="samples">
+  <h2>Сэмплы</h2>
+  <p>
+    Источник пишет по одному сэмплу на строку - в стандартный ввод или как периодическая команда
+    <code>exec</code> агента:
+  </p>
+  <pre><code>gauge cpu.load 0.42
+gauge host.mem_used_pct 51.7
+event deploy.release v1.2.3 started</code></pre>
+  <ul>
+    <li><code>gauge</code> (или <code>g</code>) - заменяемое значение: хранится самое новое значение для каждой пары отправитель–ключ.</li>
+    <li><code>event</code> (или <code>e</code>) - история, которая только дополняется.</li>
+    <li>Значение - остаток строки, это может быть произвольный текст. Пустые строки и строки, начинающиеся с <code>#</code>, игнорируются.</li>
+  </ul>
+  <p>
+    У сервиса systemd нет стандартного ввода, поэтому агент, запущенный своим юнитом, должен задавать
+    <code>exec</code>. Поставляемый источник - <code>/usr/libexec/tier/host-metrics.sh</code>.
+  </p>
+  <p>
+    Доставка best-effort и только онлайн. Сэмплы, отправленные, пока коллектор недоступен, не буферизуются для
+    последующей отправки.
+  </p>
+</section>
+
+<section id="reading">
+  <h2>Чтение собранных данных</h2>
+  <p>
+    Коллектор хранит данные в <code>/var/lib/tier-agent/data</code>. Gauges хранятся как снимок; события
+    хранятся сегментами и по умолчанию держатся семь дней. Прочитайте снимок на хосте коллектора, при
+    необходимости отфильтровав по подстроке метки <code>sender/key</code>:
+  </p>
+  <pre><code>sudo tier-agent query /run/tier-agent/agent-query.sock
+sudo tier-agent query /run/tier-agent/agent-query.sock cpu</code></pre>
+  <p>
+    Панель показывает текущие gauges и недавние события. Это локальный обзор, а не база временных рядов: нет
+    истории gauges, алертинга и офлайн-воспроизведения.
+  </p>
+</section>
+
+<section id="extending">
+  <h2>Расширение телеметрии</h2>
+  <p>
+    Используйте <code>exec</code>, чтобы собирать сэмплы из любой локальной команды. Для отправки данных в
+    другой бэкенд нужен sink коллектора, вкомпилированный в <code>tier-agent</code>; встроенных sink для
+    Prometheus, InfluxDB или OTLP нет, плагины, загружаемые во время работы, не поддерживаются. См.
+    <a href="/{{ lang }}/docs/agent-adapters">Адаптеры агента</a>.
+  </p>
+</section>
+
+<section id="configuration">
+  <h2>Конфигурация</h2>
+  <p>
+    Bootstrap записывает <code>/etc/tier/agent.toml</code> или <code>/etc/tier/collector.toml</code>.
+    Поставляемые шаблоны лежат в <code>/usr/share/tier/agent/</code>. Чтобы применить изменения, правьте
+    активный конфиг и перезапускайте соответствующий юнит. Шаблон systemd <code>tier-agent@.service</code>
+    запускает <code>tier-agent --config /etc/tier/&lt;instance&gt;.toml</code>; сам пакет ни одного
+    экземпляра не запускает.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Ключ</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>role</code></td><td><code>agent</code>, <code>collector</code> или <code>both</code>.</td></tr>
+      <tr><td><code>admin_socket</code></td><td>Сокет администрирования локального <code>tierd</code>; <code>/run/tierd/tierd.sock</code>.</td></tr>
+      <tr><td><code>seed_file</code></td><td>Seed идентичности этого экземпляра, например <code>/var/lib/tier-agent/agent-agent.seed</code>.</td></tr>
+      <tr><th colspan="2"><code>[agent]</code></th></tr>
+      <tr><td><code>collector</code></td><td>Адрес Tier коллектора, без префикса или <code>tier1…</code>.</td></tr>
+      <tr><td><code>interval</code></td><td>Секунды между пакетными отправками. В поставляемом конфиге - 15.</td></tr>
+      <tr><td><code>max_batch</code></td><td>Отправить раньше, как только накопится столько сэмплов.</td></tr>
+      <tr><td><code>exec</code></td><td>Команда, запускаемая каждый интервал; её вывод разбирается как сэмплы. Без неё источник - стандартный ввод.</td></tr>
+      <tr><th colspan="2"><code>[collector]</code></th></tr>
+      <tr><td><code>store</code></td><td>Каталог для снимка gauges и сегментов событий.</td></tr>
+      <tr><td><code>retention</code></td><td>Удалять события старше этого срока, с единицей <code>s</code>, <code>m</code>, <code>h</code> или <code>d</code>; <code>0</code> хранит всё. В пакете: <code>7d</code>.</td></tr>
+      <tr><td><code>max_bytes</code></td><td>Необязательный предел журнала событий, например <code>"2GB"</code>; сначала удаляются самые старые события.</td></tr>
+      <tr><td><code>snapshot_interval</code></td><td>Периодичность снимка gauges и очистки по сроку хранения, например <code>"60s"</code>.</td></tr>
+      <tr><td><code>persistence</code></td><td><code>local</code> - единственный реализованный бэкенд. <code>keeper</code> принимается, но игнорируется.</td></tr>
+      <tr><td><code>query_socket</code></td><td>Локальный сокет для чтения, <code>/run/tier-agent/agent-query.sock</code>.</td></tr>
+      <tr><td><code>query_socket_group</code></td><td>Группа, которой дан доступ к сокету запросов.</td></tr>
+      <tr><td><code>accept_from</code></td><td>Список разрешённых адресов агентов. Если не задан - принимается любой отправитель.</td></tr>
+      <tr><th colspan="2"><code>[web]</code></th></tr>
+      <tr><td><code>bind_address</code></td><td>IP-адрес для прослушивания; по умолчанию <code>127.0.0.1</code>.</td></tr>
+      <tr><td><code>port</code></td><td>Порт; по умолчанию <code>8080</code>.</td></tr>
+      <tr><td><code>dashboard_config</code></td><td>Необязательный файл меток флота.</td></tr>
+    </tbody>
+  </table>
+  <p>Типичные файлы:</p>
+  <pre><code># /etc/tier/agent.toml
+role = "agent"
+admin_socket = "/run/tierd/tierd.sock"
+seed_file = "/var/lib/tier-agent/agent-agent.seed"
+
+[agent]
+collector = "tier1..."
+interval = 15
+exec = "/usr/libexec/tier/host-metrics.sh"</code></pre>
+  <pre><code># /etc/tier/collector.toml
+role = "collector"
+admin_socket = "/run/tierd/tierd.sock"
+seed_file = "/var/lib/tier-agent/agent-collector.seed"
+
+[collector]
+store = "/var/lib/tier-agent/data"
+retention = "7d"
+query_socket = "/run/tier-agent/agent-query.sock"
+persistence = "local"</code></pre>
+  <p>
+    Юниты работают от root, потому что сокет администрирования <code>tierd</code> доступен только root.
+    Защищённый вариант с отдельной непривилегированной учётной записью запланирован, но пока не поставляется.
+  </p>
+</section>

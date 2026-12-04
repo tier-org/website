@@ -1,0 +1,93 @@
+---
+layout: docs.njk
+title: "文件与路径 - Tier 文档"
+description: "软件包安装的 Tier 所使用的全部文件、目录和套接字。"
+currentPage: "docs"
+docSlug: "files"
+pageH1: "文件与路径"
+---
+
+<section id="binaries">
+  <h2>程序</h2>
+  <table>
+    <thead>
+      <tr><th>路径</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/usr/bin/tierd</code></td><td>节点守护进程</td></tr>
+      <tr><td><code>/usr/bin/tierctl</code></td><td>节点管理</td></tr>
+      <tr><td><code>/usr/bin/tier-messenger</code></td><td>终端即时通讯工具</td></tr>
+      <tr><td><code>/usr/bin/tier-agent</code></td><td>遥测代理与收集器</td></tr>
+      <tr><td><code>/usr/libexec/tier/host-metrics.sh</code></td><td>随包提供的 <code>tier-agent</code> 主机指标数据源</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="configuration">
+  <h2>配置</h2>
+  <table>
+    <thead>
+      <tr><th>路径</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/etc/tier/tierd.toml</code></td><td>节点配置。conffile：升级时保留。</td></tr>
+      <tr><td><code>/etc/tier/tierd.env</code></td><td><code>TIER_ARGS</code> 和环境变量覆盖。conffile。</td></tr>
+      <tr><td><code>/etc/tier/agent.toml</code></td><td>代理配置，由 <code>tier-agent bootstrap client</code> 写入。</td></tr>
+      <tr><td><code>/etc/tier/collector.toml</code></td><td>收集器配置，由 <code>tier-agent bootstrap collector</code> 写入。</td></tr>
+      <tr><td><code>/usr/share/doc/tierd/tierd.client.toml</code></td><td>客户端预设参考副本。升级时覆盖，不会被读取。</td></tr>
+      <tr><td><code>/usr/share/doc/tierd/tierd.validator.toml</code></td><td>验证者预设参考副本。升级时覆盖，不会被读取。</td></tr>
+      <tr><td><code>/usr/share/tier/agent/</code></td><td>bootstrap 使用的代理和收集器配置模板。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="state">
+  <h2>状态与身份</h2>
+  <table>
+    <thead>
+      <tr><th>路径</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/var/lib/tier/</code></td><td>节点状态，权限 <code>0700</code>。由于 <code>DynamicUser</code>，实际位于 <code>/var/lib/private/tier</code>。</td></tr>
+      <tr><td><code>/var/lib/tier/node_key</code></td><td>节点身份：原始 32 字节 Ed25519 种子，权限 <code>0600</code>。秘密。</td></tr>
+      <tr><td><code>/var/lib/tier/users/&lt;user-id&gt;.seed</code></td><td>托管的用户身份，权限 <code>0600</code>。秘密。</td></tr>
+      <tr><td><code>/var/lib/tier-agent/agent-agent.seed</code></td><td>代理身份种子。秘密。</td></tr>
+      <tr><td><code>/var/lib/tier-agent/agent-collector.seed</code></td><td>收集器身份种子。秘密。</td></tr>
+      <tr><td><code>/var/lib/tier-agent/data/</code></td><td>收集器存储：gauge 快照和事件分段。</td></tr>
+      <tr><td><code>$XDG_DATA_HOME/tier-messenger/store.db</code></td><td>即时通讯数据库；未设置时回退到 <code>$HOME/.local/share/tier-messenger/store.db</code>。未加密。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    删除或彻底清除（purge）软件包后，<code>/var/lib/tier</code> 和 <code>/var/lib/tier-agent</code> 仍会保留。
+  </p>
+</section>
+
+<section id="runtime">
+  <h2>套接字与端口</h2>
+  <table>
+    <thead>
+      <tr><th>路径</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/run/tierd/tierd.sock</code></td><td><code>tierd</code> 管理套接字，权限 <code>0660</code>，位于权限 <code>0750</code> 的运行时目录中。</td></tr>
+      <tr><td><code>/run/tier-agent/agent-query.sock</code></td><td>收集器查询套接字。</td></tr>
+      <tr><td>UDP <code>7777</code></td><td>节点默认端口，IPv4 和 IPv6。仅基础设施角色需要可被访问。</td></tr>
+      <tr><td>TCP <code>127.0.0.1:8080</code></td><td>收集器网页仪表盘（启用时）。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="units">
+  <h2>systemd 单元</h2>
+  <table>
+    <thead>
+      <tr><th>单元</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tierd.service</code></td><td>节点守护进程。首次安装时启用，但不启动。</td></tr>
+      <tr><td><code>tier-agent@agent.service</code></td><td>代理实例，读取 <code>/etc/tier/agent.toml</code>。</td></tr>
+      <tr><td><code>tier-agent@collector.service</code></td><td>收集器实例，读取 <code>/etc/tier/collector.toml</code>。</td></tr>
+    </tbody>
+  </table>
+  <p>单元文件安装在 <code>/usr/lib/systemd/system/</code>。</p>
+</section>

@@ -1,0 +1,86 @@
+---
+layout: docs.njk
+title: "首次运行 - Tier 文档"
+description: "启动 Tier 节点，确认它已加入网络，并发送第一条消息。"
+currentPage: "docs"
+docSlug: "first-run"
+pageH1: "首次运行"
+---
+
+<p>
+  本页假定软件包已安装（参见<a href="/{{ lang }}/docs/installation">安装</a>）。安装后
+  <code>tierd</code> 已设置为开机启动，但尚未运行。
+</p>
+
+<section>
+  <h2>1. 检查配置</h2>
+  <p>
+    当前配置文件是 <code>/etc/tier/tierd.toml</code>。默认是 <code>mainnet</code> 上的
+    <code>client</code> 预设：一个主动向外连接、可在 NAT 后工作、不需要开放入站端口的边缘节点。普通节点
+    无需修改任何内容。
+  </p>
+  <pre><code>sudoedit /etc/tier/tierd.toml</code></pre>
+  <p>
+    如需运行可访问的基础设施或加入私有网络，请先阅读<a href="/{{ lang }}/docs/network">网络与角色</a>和
+    <a href="/{{ lang }}/docs/configuration">配置</a>。
+  </p>
+</section>
+
+<section>
+  <h2>2. 启动节点</h2>
+  <pre><code>sudo systemctl start tierd
+systemctl status tierd</code></pre>
+  <p>
+    首次启动时，<code>tierd</code> 生成其 Ed25519 身份，并把 32 字节的种子保存到
+    <code>/var/lib/tier/node_key</code>。这个种子是节点在网络中的永久名称，请备份它（参见
+    <a href="/{{ lang }}/docs/identity#backups">身份模型</a>）。节点通过编译在二进制文件中的主网种子加入网络，
+    并通过 gossip 了解其余成员。
+  </p>
+  <p>查看日志：</p>
+  <pre><code>journalctl -u tierd -f</code></pre>
+</section>
+
+<section>
+  <h2>3. 检查节点</h2>
+  <p>
+    <code>tierctl</code> 通过本地管理套接字 <code>/run/tierd/tierd.sock</code> 与守护进程通信。在软件包安装
+    中，该套接字权限为 <code>0660</code>，属于服务的动态账户，因此请以 root 身份运行 <code>tierctl</code> 和
+    <code>tier-messenger</code>。
+  </p>
+  <pre><code>sudo tierctl id
+sudo tierctl peers</code></pre>
+  <p>
+    <code>tierctl id</code> 打印节点的对等体 ID：64 个十六进制字符，即其 Ed25519 公钥的 SHA-256 哈希。
+    <code>tierctl peers</code> 报告本节点本地成员视图中的计数，并列出基础设施对等体。只有
+    <code>client</code> 角色的对等体只做汇总、不逐一列出；这些计数是本地的，而不是全网统计。
+  </p>
+</section>
+
+<section>
+  <h2>4. 发送消息</h2>
+  <p>启动即时通讯工具：</p>
+  <pre><code>sudo tier-messenger</code></pre>
+  <p>
+    如果节点上还没有用户身份，即时通讯工具会创建一个。用户身份与节点身份是分开的：人们与之通信的是用户身份，
+    节点只是托管它（参见<a href="/{{ lang }}/docs/identity">身份模型</a>）。
+  </p>
+  <ol>
+    <li>输入 <code>:profile</code> 查看您的用户 ID 及其地址形式。把其中任意一个告诉您想联系的人。</li>
+    <li>输入 <code>:contacts/add</code>，填写对方 64 位十六进制用户 ID 或 Tier 地址，然后填写可选的名称。</li>
+    <li>通过另一个可信渠道与对方核对完整 ID。应用内的“已验证”标记只是提醒，并不是身份核验。</li>
+    <li>选择联系人，按 <code>i</code> 或 <code>Enter</code> 开始输入，按 <code>Enter</code> 发送。<code>Esc</code> 返回普通模式，<code>:q</code> 退出。</li>
+  </ol>
+  <p>
+    双方必须同时在线：网络不会为离线接收方保存消息。对勾表示接收方节点已将消息送达在线订阅者，并不是已读回执。
+    完整界面见<a href="/{{ lang }}/docs/messenger">即时通讯</a>。
+  </p>
+</section>
+
+<section>
+  <h2>下一步</h2>
+  <ul>
+    <li><a href="/{{ lang }}/docs/agent">代理</a>：从其他节点收集主机遥测数据。</li>
+    <li><a href="/{{ lang }}/docs/administration">管理</a>：服务、管理套接字、托管用户、备份。</li>
+    <li><a href="/{{ lang }}/docs/installation#updating">更新</a>：保持节点为最新版本。</li>
+  </ul>
+</section>

@@ -1,0 +1,140 @@
+---
+layout: docs.njk
+title: "配置 - Tier 文档"
+description: "tierd 配置：tierd.toml 键、环境变量覆盖、守护进程参数和预设。"
+currentPage: "docs"
+docSlug: "configuration"
+pageH1: "配置"
+---
+
+<p>
+  节点读取一个配置文件：<code>/etc/tier/tierd.toml</code>。所有键都是可选的；对于默认的生产客户端节点，保持文件
+  原样即可。
+</p>
+
+<section id="precedence">
+  <h2>优先级</h2>
+  <p>每项设置可以来自四个地方。最先出现的生效：</p>
+  <ol>
+    <li>命令行参数；</li>
+    <li>环境变量，通常在 <code>/etc/tier/tierd.env</code> 中设置；</li>
+    <li><code>/etc/tier/tierd.toml</code>；</li>
+    <li>内置默认值。</li>
+  </ol>
+  <p>
+    日常配置请编辑 TOML 文件。环境变量仅用于临时或编排场景的覆盖。重启服务以应用更改：
+  </p>
+  <pre><code>sudo systemctl restart tierd</code></pre>
+</section>
+
+<section id="format">
+  <h2>文件格式</h2>
+  <p>
+    支持 TOML 的一个小子集：<code>#</code> 注释（也可以写在值后面）、<code>key = "value"</code> 标量，以及内联字符串
+    数组 <code>["a", "b"]</code>。
+  </p>
+</section>
+
+<section id="keys">
+  <h2>键</h2>
+  <table>
+    <thead>
+      <tr><th>键</th><th>环境变量</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>preset</code></td>
+        <td><code>TIER_PRESET</code></td>
+        <td>命名角色集合：<code>client</code>（默认）、<code>validator</code> 或实验性的 <code>ganesha</code>。设置角色的推荐方式。参见<a href="/{{ lang }}/docs/network#presets">预设</a>。</td>
+      </tr>
+      <tr>
+        <td><code>roles</code></td>
+        <td><code>TIER_ROLES</code></td>
+        <td>显式角色列表，可选 <code>client</code>、<code>validator</code>、<code>keeper</code>、<code>transmitter</code>、<code>communicator</code>。未设置即普通客户端。如果同时设置了 <code>preset</code> 和 <code>roles</code>，以预设为准，<code>roles</code> 被忽略并在日志中记录警告。</td>
+      </tr>
+      <tr>
+        <td><code>network</code></td>
+        <td><code>TIER_NETWORK</code></td>
+        <td>要加入的网络。未设置即 <code>mainnet</code>。小写字母、数字和连字符，1 到 32 个字符。生产环境中请勿设置。</td>
+      </tr>
+      <tr>
+        <td><code>seeds</code></td>
+        <td><code>TIER_SEEDS</code></td>
+        <td>用于加入网络的种子，格式为 <code>"ip:port"</code>，IPv6 写在方括号中。会完全替换编译在二进制文件中的种子。空列表 <code>[]</code> 表示孤立节点，从不回退到内置种子。生产环境中请勿设置。</td>
+      </tr>
+      <tr>
+        <td><code>version_range</code></td>
+        <td><code>TIER_VERSION_RANGE</code></td>
+        <td>软件版本窗口 <code>"min,max"</code>，min 包含、max 不包含，任一侧可为空。未设置时使用编译内置的各网络默认值。参见<a href="/{{ lang }}/docs/network#version-policy">版本策略</a>。</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <code>TIER_CONFIG</code> 设置配置文件本身的路径（默认 <code>/etc/tier/tierd.toml</code>）。在环境文件中，
+    <code>TIER_SEEDS</code> 接受以空格分隔的列表，例如 <code>TIER_SEEDS=[fd00::2]:7777 10.0.0.2:7777</code>。
+  </p>
+</section>
+
+<section id="examples">
+  <h2>示例</h2>
+  <p>主网上的默认客户端（随包提供的文件）：</p>
+  <pre><code>preset = "client"</code></pre>
+
+  <p>验证者，一个同时服务客户端消息的可访问骨干节点：</p>
+  <pre><code>preset = "validator"</code></pre>
+
+  <p>仅通信节点，使用显式角色：</p>
+  <pre><code>roles = ["communicator"]</code></pre>
+
+  <p>私有网络。在每个节点上使用相同的名称和可访问的种子地址，并为种子分配非客户端角色：</p>
+  <pre><code>network = "lab"
+seeds = ["10.0.0.10:7777", "10.0.0.11:7777"]</code></pre>
+</section>
+
+<section id="daemon-arguments">
+  <h2>守护进程参数</h2>
+  <p>
+    systemd 单元启动 <code>/usr/bin/tierd $TIER_ARGS</code>，其中 <code>TIER_ARGS</code> 取自
+    <code>/etc/tier/tierd.env</code>。默认监听 UDP 端口 7777，并通过内置种子加入网络：
+  </p>
+  <pre><code>TIER_ARGS=run 7777</code></pre>
+  <p>
+    守护进程以双栈模式绑定 IPv6 通配地址，因此在该端口上同时监听 IPv6 和 IPv4。可以额外添加一个显式种子，它会在
+    已配置的种子之外被连接。种子端口是单独的参数：
+  </p>
+  <pre><code>TIER_ARGS=run 7777 203.0.113.10 7777
+TIER_ARGS=run 7777 2001:db8::10 7777</code></pre>
+  <p>
+    客户端不需要开放入站端口。基础设施角色（validator、communicator）必须能在此 UDP 端口上被访问。
+  </p>
+</section>
+
+<section id="presets-files">
+  <h2>预设文件与升级</h2>
+  <p>
+    <code>/etc/tier/tierd.toml</code> 和 <code>/etc/tier/tierd.env</code> 是 dpkg conffile：升级永远不会覆盖您的修改。
+    参考副本随包放在 <code>/usr/share/doc/tierd/</code>：
+  </p>
+  <ul>
+    <li><code>tierd.client.toml</code>：边缘节点，仅主动向外连接（默认）。</li>
+    <li><code>tierd.validator.toml</code>：验证者预设。</li>
+  </ul>
+  <p>
+    它们在每次升级时都会被覆盖，守护进程从不读取它们。把需要的那个复制到位，或直接编辑当前配置：
+  </p>
+  <pre><code>sudo cp /usr/share/doc/tierd/tierd.validator.toml /etc/tier/tierd.toml
+sudo systemctl restart tierd</code></pre>
+</section>
+
+<section id="other-environment">
+  <h2>其他环境变量</h2>
+  <table>
+    <thead>
+      <tr><th>变量</th><th>使用者</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>TIER_ID_FILE</code></td><td><code>tierd</code></td><td>节点身份种子的路径。软件包中的单元将其设为 <code>/var/lib/tier/node_key</code>。未设置时使用 <code>$XDG_STATE_HOME/tier/node_key</code> 或 <code>~/.local/state/tier/node_key</code>。</td></tr>
+      <tr><td><code>TIER_ADMIN_SOCK</code></td><td><code>tierctl</code></td><td>管理套接字路径；默认 <code>/run/tierd/tierd.sock</code>。</td></tr>
+    </tbody>
+  </table>
+</section>
