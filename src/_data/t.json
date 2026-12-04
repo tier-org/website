@@ -5,6 +5,7 @@
       "agent": "Agent",
       "messenger": "Messenger",
       "docs": "Docs",
+      "sponsor": "Sponsor",
       "github": "View on GitHub"
     },
     "footer": {
@@ -21,6 +22,7 @@
       "agent": "Агент",
       "messenger": "Мессенджер",
       "docs": "Документация",
+      "sponsor": "Поддержать",
       "github": "GitHub"
     },
     "footer": {
@@ -37,6 +39,7 @@
       "agent": "代理",
       "messenger": "消息",
       "docs": "文档",
+      "sponsor": "赞助",
       "github": "GitHub"
     },
     "footer": {

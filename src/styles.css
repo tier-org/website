@@ -114,6 +114,11 @@ a:focus {
   text-decoration: none;
 }
 
+.sponsor-link svg {
+  margin-right: 6px;
+  color: #bf3989;
+}
+
 .github-link img {
   width: 16px;
   height: 16px;
@@ -452,7 +457,8 @@ pre code {
   }
 }
 
-@media (max-width: 700px) {
+/* Header: the navigation moves to its own row below the brand and buttons. */
+@media (max-width: 900px) {
   .site-header {
     flex-wrap: wrap;
   }
@@ -468,11 +474,29 @@ pre code {
     display: inline-block;
     margin: 0 14px 5px 0;
   }
+}
 
-  .lang-switcher {
-    order: 2;
+/* Phones: the Sponsor button shows only its heart; the label stays for screen readers. */
+@media (max-width: 480px) {
+  .sponsor-link {
+    padding: 0 8px;
   }
 
+  .sponsor-link svg {
+    margin-right: 0;
+  }
+
+  .sponsor-link span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 700px) {
   main {
     padding-top: 28px;
   }
