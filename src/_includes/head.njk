@@ -1,0 +1,35 @@
+{#- Shared <head> contents. Needs: title, description, lang (en | ru | cn), page.url. -#}
+{%- set siteUrl = "https://tier.org" -%}
+{%- set locales = { en: "en_US", ru: "ru_RU", cn: "zh_CN" } -%}
+{%- set hreflangs = { en: "en", ru: "ru", cn: "zh-Hans" } -%}
+{%- set basePath = page.url | stripLang -%}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <link rel="canonical" href="{{ siteUrl }}{{ page.url }}">
+{%- for code in ["en", "ru", "cn"] %}
+    <link rel="alternate" hreflang="{{ hreflangs[code] }}" href="{{ siteUrl }}/{{ code }}{{ basePath }}">
+{%- endfor %}
+    <link rel="alternate" hreflang="x-default" href="{{ siteUrl }}/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tier">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ siteUrl }}{{ page.url }}">
+    <meta property="og:locale" content="{{ locales[lang] }}">
+{%- for code in ["en", "ru", "cn"] %}{% if code != lang %}
+    <meta property="og:locale:alternate" content="{{ locales[code] }}">
+{%- endif %}{% endfor %}
+    <meta property="og:image" content="{{ siteUrl }}/assets/og-image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tier: open peer-to-peer network">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ siteUrl }}/assets/og-image.png">
+    <meta name="twitter:image:alt" content="Tier: open peer-to-peer network">
+    <link rel="icon" href="/assets/tier-logo.png">
+    <link rel="stylesheet" href="/styles.css">

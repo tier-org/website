@@ -5,6 +5,11 @@ export default function (eleventyConfig) {
     defaultLanguage: "en",
   });
 
+  // "/ru/docs/encryption/" -> "/docs/encryption/"; only the leading language segment.
+  eleventyConfig.addFilter("stripLang", (url) =>
+    (url || "/").replace(/^\/(en|ru|cn)(?=\/|$)/, "") || "/",
+  );
+
   eleventyConfig.addPassthroughCopy("src/assets");
   eleventyConfig.addPassthroughCopy("src/styles.css");
 

@@ -1,20 +1,7 @@
 <!doctype html>
-<html lang="{{ lang }}">
+<html lang="{{ 'zh-Hans' if lang == 'cn' else lang }}">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{{ description }}">
-    <title>{{ title }}</title>
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Tier">
-    <meta property="og:title" content="{{ title }}">
-    <meta property="og:description" content="{{ description }}">
-    <meta property="og:url" content="https://tier.org{{ page.url }}">
-    <meta property="og:image" content="https://tier.org/assets/tier-logo.png">
-    <meta property="og:image:alt" content="Tier logo">
-    <meta name="twitter:card" content="summary">
-    <link rel="icon" href="/assets/tier-logo.png">
-    <link rel="stylesheet" href="/styles.css">
+{% include "head.njk" %}
   </head>
   <body>
     <div class="page">

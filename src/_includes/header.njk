@@ -14,7 +14,7 @@
       <img src="/assets/github-mark.png" width="16" height="16" alt="">
       <span>GitHub</span>
     </a>
-    {% set basePath = page.url | replace('/en', '') | replace('/ru', '') | replace('/cn', '') %}
+    {% set basePath = page.url | stripLang %}
     <select class="lang-select" onchange="window.location=this.value" aria-label="Language">
       <option value="/en{{ basePath }}" {% if lang == "en" %}selected{% endif %}>🇬🇧 EN</option>
       <option value="/ru{{ basePath }}" {% if lang == "ru" %}selected{% endif %}>🇷🇺 RU</option>
