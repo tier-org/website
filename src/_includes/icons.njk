@@ -1,0 +1,21 @@
+{#- Line icons for home page cards. 24x24 grid, drawn with currentColor.
+    Usage: {% from "icons.njk" import icon %} ... {{ icon("lock") }} -#}
+{%- macro icon(name) -%}
+<svg class="card-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name == "traceless" -%}
+<ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13"/><path d="M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/><path d="M3 3l18 18"/>
+{%- elif name == "services" -%}
+<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.8 7.2 6.2 15.8M13.2 7.2l4.6 8.6M7.5 18h9"/>
+{%- elif name == "lock" -%}
+<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>
+{%- elif name == "layers" -%}
+<path d="M12 3 3 7.5l9 4.5 9-4.5L12 3z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>
+{%- elif name == "users" -%}
+<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.3c2.1.7 3.5 2.8 3.5 5.7"/>
+{%- elif name == "business" -%}
+<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9.5 21v-4h5v4"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2"/>
+{%- elif name == "validator" -%}
+<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>
+{%- endif -%}
+</svg>
+{%- endmacro -%}

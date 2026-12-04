@@ -160,10 +160,6 @@ li {
   margin: 5px 0;
 }
 
-ul.spaced > li {
-  margin: 0 0 14px;
-}
-
 ul + p,
 ol + p {
   margin-top: 16px;
@@ -354,6 +350,47 @@ pre code {
 .docs-content td,
 .docs-content th {
   hyphens: auto;
+}
+
+/* Home page cards: 2x2 (philosophy) and 3 in a row (network); one column on tablets and phones. */
+.cards {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.card {
+  border: 1px solid #e1e4e8;
+  border-radius: 6px;
+  padding: 18px 20px;
+}
+
+.card-icon {
+  display: block;
+  margin: 0 0 10px;
+  color: #0645ad;
+}
+
+.card h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.card p {
+  margin: 0;
+}
+
+.footnote {
+  font-size: 14px;
+  color: #666;
+}
+
+@media (max-width: 900px) {
+  .cards-2, .cards-3 { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 480px) {

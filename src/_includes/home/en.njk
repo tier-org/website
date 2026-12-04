@@ -1,4 +1,5 @@
 {#- English home page body: rendered at / (canonical) and at /en/. -#}
+{% from "icons.njk" import icon %}
 <p class="project-description">
   An open-source peer-to-peer network for end-to-end encrypted messaging,
   zero-knowledge payments, telemetry, and data transfer.
@@ -11,35 +12,49 @@
     privately, and on the way it can do work for you on other participants' resources,
     paid from your budget.
   </p>
-  <ul class="spaced">
-    <li>
-      <strong>Traceless by default.</strong> A blockchain makes everyone store everything,
-      although a message or a payment matters only to its sender, its recipient, and a few
-      observers. Cryptographic security does not depend on storage. Tier delivers messages and
-      payments without making the network keep them. Whoever wants a record can pay keepers to
-      store it.
-    </li>
-    <li>
-      <strong>Decentralized services, not just storage.</strong> In most networks only storage
-      is decentralized, and people still trust a centrally run explorer to show what happened.
-      In Tier the services themselves are network roles: relaying, storage, validation, and
-      later computing on CPU, GPU, and NPU, and streams such as VPN and calls. Participants are
-      paid for the resources they provide; projects get fault-tolerant infrastructure.
-    </li>
-    <li>
-      <strong>Privacy you control.</strong> On a public chain, one tagged wallet exposes its
-      whole history. Tier payments hide amounts and recipients with zero-knowledge proofs, and
-      every transfer goes to a new address. Only you and your counterparties know who paid whom
-      and how much. You decide what to show, and to whom.
-    </li>
-    <li>
-      <strong>Storage is the application's choice.</strong> Tier has no blockchain by default.
-      Tier's job is to deliver the data; how to store it is up to the application. For
-      applications that need an ordered log, such as a DEX, we plan a general-purpose blockchain
-      with smart contracts and decentralized computing, and an SDK for building your own
-      blockchain systems with your own nodes and your own consensus.
-    </li>
-  </ul>
+  <div class="cards cards-2">
+    <div class="card">
+      {{ icon("traceless") }}
+      <h3>Traceless by default</h3>
+      <p>
+        A blockchain makes everyone store everything, although a message or a payment matters
+        only to its sender, its recipient, and a few observers. Cryptographic security does not
+        depend on storage. Tier delivers messages and payments without making the network keep
+        them. Whoever wants a record can pay keepers to store it.
+      </p>
+    </div>
+    <div class="card">
+      {{ icon("services") }}
+      <h3>Decentralized services, not just storage</h3>
+      <p>
+        In most networks only storage is decentralized, and people still trust a centrally run
+        explorer to show what happened. In Tier the services themselves are network roles:
+        relaying, storage, validation, and later computing on CPU, GPU, and NPU, and streams
+        such as VPN and calls. Participants are paid for the resources they provide; projects
+        get fault-tolerant infrastructure.
+      </p>
+    </div>
+    <div class="card">
+      {{ icon("lock") }}
+      <h3>Privacy you control</h3>
+      <p>
+        On a public chain, one tagged wallet exposes its whole history. Tier payments hide
+        amounts and recipients with zero-knowledge proofs, and every transfer goes to a new
+        address. Only you and your counterparties know who paid whom and how much. You decide
+        what to show, and to whom.
+      </p>
+    </div>
+    <div class="card">
+      {{ icon("layers") }}
+      <h3>Storage is the application's choice</h3>
+      <p>
+        Tier has no blockchain by default. Tier's job is to deliver the data; how to store it is
+        up to the application. For applications that need an ordered log, such as a DEX, we plan
+        a general-purpose blockchain with smart contracts and decentralized computing, and an
+        SDK for building your own blockchain systems with your own nodes and your own consensus.
+      </p>
+    </div>
+  </div>
   <p>
     Today the network delivers encrypted messages and telemetry. Zero-knowledge payments, paid
     roles, and computing are in design: see <a href="/en/docs/philosophy/">Philosophy</a> and
@@ -55,6 +70,35 @@
     connections. If a direct route is unavailable, communicators can
     forward end-to-end encrypted traffic.
   </p>
+  <div class="cards cards-3">
+    <div class="card">
+      {{ icon("users") }}
+      <h3>Users</h3>
+      <p>
+        Exchange messages, send payments, and use application services running on the network:
+        messengers, telecom services (eSIM), VPN, email, and for finance, DEX and perpetual
+        trading.*
+      </p>
+    </div>
+    <div class="card">
+      {{ icon("business") }}
+      <h3>Businesses</h3>
+      <p>
+        A business launched on Tier gets fault-tolerant infrastructure without building
+        expensive infrastructure of its own or handling its fault tolerance and scaling itself.
+      </p>
+    </div>
+    <div class="card">
+      {{ icon("validator") }}
+      <h3>Validators</h3>
+      <p>
+        Full business partners of every business running on the network. They earn from the
+        profits of application businesses, which pay the network fees for the resources they
+        use: network, CPU, and disk storage.*
+      </p>
+    </div>
+  </div>
+  <p class="footnote">* Work in progress. Follow the current releases on <a href="https://github.com/tier-org/tier-core/releases" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
   <p><a href="/en/network/">Network architecture, protocols, security, and roles</a></p>
 </section>
 
