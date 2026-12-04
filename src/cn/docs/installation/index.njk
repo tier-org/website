@@ -46,7 +46,7 @@ pageH1: "安装"
 sudo systemctl start tierd</code></pre>
   <p>
     首次启动时，节点在 <code>/var/lib/tier</code> 下创建其 Ed25519 身份，并通过编译在二进制文件中的种子加入网络；
-    无需指定种子参数。后续步骤参见<a href="/{{ lang }}/docs/first-run">首次运行</a>。
+    无需指定种子参数。后续步骤参见<a href="/{{ lang }}/docs/first-run/">首次运行</a>。
   </p>
 
   <h3>手动安装</h3>
@@ -177,6 +177,6 @@ sudo rm -rf /etc/tier</code></pre>
   <pre><code>sudo add-apt-repository --remove ppa:geekfoundation/tier</code></pre>
   <p>
     这些命令都不会删除状态数据：<code>/var/lib/tier</code> 下的节点身份和 <code>/var/lib/tier-agent</code> 下的代理数据
-    会保留在磁盘上。删除或迁移它们之前，请阅读<a href="/{{ lang }}/docs/identity">身份模型</a>。
+    会保留在磁盘上。删除或迁移它们之前，请阅读<a href="/{{ lang }}/docs/identity/">身份模型</a>。
   </p>
 </section>

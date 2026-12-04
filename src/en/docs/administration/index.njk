@@ -21,7 +21,7 @@ journalctl -u tierd -f</code></pre>
   <p>
     The unit restarts the daemon on failure after 2 seconds. Arguments come from
     <code>TIER_ARGS</code> in <code>/etc/tier/tierd.env</code>; see
-    <a href="/{{ lang }}/docs/configuration#daemon-arguments">Daemon arguments</a>.
+    <a href="/{{ lang }}/docs/configuration/#daemon-arguments">Daemon arguments</a>.
   </p>
 </section>
 
@@ -75,7 +75,7 @@ journalctl -u tierd -f</code></pre>
   <p>
     Peer and user IDs are 64 hexadecimal characters. <code>suite</code> is <code>classical</code>,
     <code>hybrid</code>, or <code>pq</code>, default <code>hybrid</code> (see
-    <a href="/{{ lang }}/docs/encryption#suites">Encryption</a>).
+    <a href="/{{ lang }}/docs/encryption/#suites">Encryption</a>).
   </p>
 </section>
 
@@ -87,7 +87,7 @@ journalctl -u tierd -f</code></pre>
     <code>0600</code>) and reloaded on restart. They are managed only with <code>tierctl</code>
     or created by applications, never through configuration. While a user has a live subscriber,
     the node keeps it enrolled in the user directory; see
-    <a href="/{{ lang }}/docs/identity#users">Identity model</a>.
+    <a href="/{{ lang }}/docs/identity/#users">Identity model</a>.
   </p>
 </section>
 
@@ -109,7 +109,7 @@ journalctl -u tierd -f</code></pre>
 <section id="updates">
   <h2>Updates</h2>
   <p>
-    See <a href="/{{ lang }}/docs/installation#updating">Updating</a> for GitHub releases and
-    <a href="/{{ lang }}/docs/installation#ppa">Geek Foundation PPA</a> for unattended upgrades.
+    See <a href="/{{ lang }}/docs/installation/#updating">Updating</a> for GitHub releases and
+    <a href="/{{ lang }}/docs/installation/#ppa">Geek Foundation PPA</a> for unattended upgrades.
   </p>
 </section>

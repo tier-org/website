@@ -17,7 +17,7 @@ pageH1: "即时通讯"
   <pre><code>sudo tier-messenger</code></pre>
   <p>
     在软件包安装中，管理套接字仅 root 可访问，因此需要 <code>sudo</code>（参见
-    <a href="/{{ lang }}/docs/administration#admin-socket">管理套接字</a>）。
+    <a href="/{{ lang }}/docs/administration/#admin-socket">管理套接字</a>）。
   </p>
   <p>
     即时通讯工具以节点托管的用户身份进行聊天。不带选项时，它使用唯一托管的身份；如果没有，则创建一个。如果节点
@@ -26,7 +26,7 @@ pageH1: "即时通讯"
   <pre><code>sudo tier-messenger --as &lt;64-hex-user-id&gt;</code></pre>
   <p>
     身份保存在节点上的 <code>/var/lib/tier/users/</code> 中，而不是在即时通讯工具里。要在另一个节点上使用它，请在那里
-    用 <code>tierctl user add &lt;seed&gt;</code> 导入其种子（参见<a href="/{{ lang }}/docs/identity#users">用户身份</a>）。
+    用 <code>tierctl user add &lt;seed&gt;</code> 导入其种子（参见<a href="/{{ lang }}/docs/identity/#users">用户身份</a>）。
   </p>
 </section>
 
@@ -35,7 +35,7 @@ pageH1: "即时通讯"
   <p>
     输入 <code>:profile</code> 查看您的用户 ID（64 位十六进制）以及同一 ID 的 Tier 地址形式。两者都可以分享。要添加
     联系人，输入 <code>:contacts/add</code>，填写对方的 64 位十六进制 ID 或任一形式的 Tier 地址；即时通讯工具保存的是
-    十六进制 ID（参见<a href="/{{ lang }}/docs/addresses">地址</a>）。
+    十六进制 ID（参见<a href="/{{ lang }}/docs/addresses/">地址</a>）。
   </p>
   <p>
     请通过另一个可信渠道与对方核对完整 ID。<code>:contacts/verify</code> 会设置“已验证”标记，但它只是提醒您已经做过
@@ -89,7 +89,7 @@ pageH1: "即时通讯"
     </tbody>
   </table>
   <p>
-    默认套件是 <code>hybrid</code>。各套件的作用参见<a href="/{{ lang }}/docs/encryption#suites">套件</a>。界面锁只是应用的
+    默认套件是 <code>hybrid</code>。各套件的作用参见<a href="/{{ lang }}/docs/encryption/#suites">套件</a>。界面锁只是应用的
     访问控制，不会加密即时通讯工具的数据库。
   </p>
 </section>

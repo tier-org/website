@@ -8,7 +8,7 @@ pageH1: "First run"
 ---
 
 <p>
-  This page assumes the package is installed (see <a href="/{{ lang }}/docs/installation">Installation</a>).
+  This page assumes the package is installed (see <a href="/{{ lang }}/docs/installation/">Installation</a>).
   After installation <code>tierd</code> is enabled for boot but not running.
 </p>
 
@@ -22,8 +22,8 @@ pageH1: "First run"
   <pre><code>sudoedit /etc/tier/tierd.toml</code></pre>
   <p>
     To run reachable infrastructure or join a private network, see
-    <a href="/{{ lang }}/docs/network">Network and roles</a> and
-    <a href="/{{ lang }}/docs/configuration">Configuration</a> first.
+    <a href="/{{ lang }}/docs/network/">Network and roles</a> and
+    <a href="/{{ lang }}/docs/configuration/">Configuration</a> first.
   </p>
 </section>
 
@@ -34,7 +34,7 @@ systemctl status tierd</code></pre>
   <p>
     On first start <code>tierd</code> generates its Ed25519 identity and stores the 32-byte seed
     in <code>/var/lib/tier/node_key</code>. This seed is the node's permanent network name;
-    back it up (see <a href="/{{ lang }}/docs/identity#backups">Identity model</a>). The node
+    back it up (see <a href="/{{ lang }}/docs/identity/#backups">Identity model</a>). The node
     joins through the mainnet seeds compiled into the binary and learns the rest of the
     membership by gossip.
   </p>
@@ -68,7 +68,7 @@ sudo tierctl peers</code></pre>
   <p>
     If the node hosts no user identity yet, the messenger creates one. A user identity is
     separate from the node identity: it is the identity people talk to, and the node only hosts
-    it (see <a href="/{{ lang }}/docs/identity">Identity model</a>).
+    it (see <a href="/{{ lang }}/docs/identity/">Identity model</a>).
   </p>
   <ol>
     <li>Type <code>:profile</code> to see your user ID and its address form. Give either one to the person you want to reach.</li>
@@ -79,7 +79,7 @@ sudo tierctl peers</code></pre>
   <p>
     Both sides must be online at the same time: the network does not store messages for offline
     recipients. A check mark means the recipient's node delivered the message to a live
-    subscriber; it is not a read receipt. See <a href="/{{ lang }}/docs/messenger">Messenger</a>
+    subscriber; it is not a read receipt. See <a href="/{{ lang }}/docs/messenger/">Messenger</a>
     for the full interface.
   </p>
 </section>
@@ -87,8 +87,8 @@ sudo tierctl peers</code></pre>
 <section>
   <h2>Next steps</h2>
   <ul>
-    <li><a href="/{{ lang }}/docs/agent">Agent</a>: collect host telemetry from other nodes.</li>
-    <li><a href="/{{ lang }}/docs/administration">Administration</a>: service, admin socket, hosted users, backups.</li>
-    <li><a href="/{{ lang }}/docs/installation#updating">Updating</a>: keep the node current.</li>
+    <li><a href="/{{ lang }}/docs/agent/">Agent</a>: collect host telemetry from other nodes.</li>
+    <li><a href="/{{ lang }}/docs/administration/">Administration</a>: service, admin socket, hosted users, backups.</li>
+    <li><a href="/{{ lang }}/docs/installation/#updating">Updating</a>: keep the node current.</li>
   </ul>
 </section>

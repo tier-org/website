@@ -1,24 +1,26 @@
+{%- set basePath = "/" if noindex else (page.url | stripLang) -%}
 <header class="site-header">
-  <a class="brand" href="/{{ lang }}">
+  <a class="brand" href="{{ '/' | langUrl(lang) }}">
     <img src="/assets/tier-logo.png" width="32" height="32" alt="">
     <span>Tier</span>
   </a>
   <nav aria-label="Main navigation">
-    <a href="/{{ lang }}/network" {% if currentPage == "network" %}aria-current="page"{% endif %}>{{ t[lang].nav.network }}</a>
-    <a href="/{{ lang }}/agent" {% if currentPage == "agent" %}aria-current="page"{% endif %}>{{ t[lang].nav.agent }}</a>
-    <a href="/{{ lang }}/messenger" {% if currentPage == "messenger" %}aria-current="page"{% endif %}>{{ t[lang].nav.messenger }}</a>
-    <a href="/{{ lang }}/docs" {% if currentPage == "docs" %}aria-current="page"{% endif %}>{{ t[lang].nav.docs }}</a>
+    <a href="/{{ lang }}/network/" {% if currentPage == "network" %}aria-current="page"{% endif %}>{{ t[lang].nav.network }}</a>
+    <a href="/{{ lang }}/agent/" {% if currentPage == "agent" %}aria-current="page"{% endif %}>{{ t[lang].nav.agent }}</a>
+    <a href="/{{ lang }}/messenger/" {% if currentPage == "messenger" %}aria-current="page"{% endif %}>{{ t[lang].nav.messenger }}</a>
+    <a href="/{{ lang }}/docs/" {% if currentPage == "docs" %}aria-current="page"{% endif %}>{{ t[lang].nav.docs }}</a>
   </nav>
   <div class="header-actions">
     <a class="github-link" href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">
       <img src="/assets/github-mark.png" width="16" height="16" alt="">
       <span>GitHub</span>
     </a>
-    {% set basePath = page.url | stripLang %}
-    <select class="lang-select" onchange="window.location=this.value" aria-label="Language">
-      <option value="/en{{ basePath }}" {% if lang == "en" %}selected{% endif %}>🇬🇧 EN</option>
-      <option value="/ru{{ basePath }}" {% if lang == "ru" %}selected{% endif %}>🇷🇺 RU</option>
-      <option value="/cn{{ basePath }}" {% if lang == "cn" %}selected{% endif %}>🇨🇳 CN</option>
+    {#- The choice is remembered so that the root page does not send the visitor back. #}
+    <select class="lang-select" aria-label="Language"
+            onchange="try { localStorage.setItem('tier-lang', this.selectedOptions[0].dataset.lang); } catch (e) {} window.location = this.value">
+      <option data-lang="en" value="{{ basePath | langUrl('en') }}" {% if lang == "en" %}selected{% endif %}>🇬🇧 EN</option>
+      <option data-lang="ru" value="{{ basePath | langUrl('ru') }}" {% if lang == "ru" %}selected{% endif %}>🇷🇺 RU</option>
+      <option data-lang="cn" value="{{ basePath | langUrl('cn') }}" {% if lang == "cn" %}selected{% endif %}>🇨🇳 CN</option>
     </select>
   </div>
 </header>

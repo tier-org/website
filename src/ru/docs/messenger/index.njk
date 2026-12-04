@@ -18,7 +18,7 @@ pageH1: "Мессенджер"
   <pre><code>sudo tier-messenger</code></pre>
   <p>
     При установке из пакета сокет администрирования доступен только root, отсюда <code>sudo</code> (см.
-    <a href="/{{ lang }}/docs/administration#admin-socket">Сокет администрирования</a>).
+    <a href="/{{ lang }}/docs/administration/#admin-socket">Сокет администрирования</a>).
   </p>
   <p>
     Мессенджер общается от имени пользовательской идентичности, которую хостит узел. Без опций он
@@ -29,7 +29,7 @@ pageH1: "Мессенджер"
   <p>
     Идентичность живёт на узле, в <code>/var/lib/tier/users/</code>, а не в мессенджере. Чтобы использовать
     её на другом узле, импортируйте там её seed через <code>tierctl user add &lt;seed&gt;</code> (см.
-    <a href="/{{ lang }}/docs/identity#users">Идентичность пользователя</a>).
+    <a href="/{{ lang }}/docs/identity/#users">Идентичность пользователя</a>).
   </p>
 </section>
 
@@ -39,7 +39,7 @@ pageH1: "Мессенджер"
     Введите <code>:profile</code>, чтобы увидеть свой user ID (64 hex) и тот же ID в виде адреса Tier.
     Делиться можно любым из них. Чтобы добавить контакт, введите <code>:contacts/add</code> и укажите его
     64-символьный hex ID или адрес Tier в любой форме; мессенджер сохраняет hex ID (см.
-    <a href="/{{ lang }}/docs/addresses">Адреса</a>).
+    <a href="/{{ lang }}/docs/addresses/">Адреса</a>).
   </p>
   <p>
     Сверьте полный ID с человеком по отдельному доверенному каналу. <code>:contacts/verify</code> ставит
@@ -95,7 +95,7 @@ pageH1: "Мессенджер"
   </table>
   <p>
     Набор по умолчанию - <code>hybrid</code>. Что делает каждый набор, см. в разделе
-    <a href="/{{ lang }}/docs/encryption#suites">Наборы</a>. Блокировка - только контроль доступа к
+    <a href="/{{ lang }}/docs/encryption/#suites">Наборы</a>. Блокировка - только контроль доступа к
     приложению; базу данных мессенджера она не шифрует.
   </p>
 </section>

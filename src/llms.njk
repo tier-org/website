@@ -1,0 +1,27 @@
+---
+permalink: /llms.txt
+eleventyExcludeFromCollections: true
+---
+# Tier
+
+> Tier is an open-source peer-to-peer network written in C++ for end-to-end encrypted messaging, telemetry, and data transfer. Zero-knowledge payments, paid network roles, and decentralized computing are in design and not implemented yet.
+
+Tier is a network of independently operated nodes running `tierd`. Nodes use QUIC over UDP with TLS 1.3 (hybrid X25519 + ML-KEM-768). Application messages are sealed end to end, so relaying communicators never see plaintext. Delivery is online-only: the network does not store messages. There is no blockchain and no global ledger by default.
+
+Source code: https://github.com/tier-org/tier-core (Apache 2.0). Contact: hello@tier.org. The site is also available in Russian ({{ site.url }}/ru/) and Chinese ({{ site.url }}/cn/).
+
+## Overview
+
+- [Home]({{ site.url }}/): philosophy, network, software
+{%- for slug in ["network", "agent", "messenger"] %}
+{%- set p = collections.all | pageByUrl("/en/" + slug + "/") %}
+- [{{ p.data.title | replace(" - Tier", "") }}]({{ site.url }}{{ p.url }}): {{ p.data.description }}
+{%- endfor %}
+{% for section in docs_nav.en %}
+## Docs: {{ section.section }}
+{% for item in section.items %}
+{%- set url = "/en/docs/" + (item.slug + "/" if item.slug else "") %}
+{%- set p = collections.all | pageByUrl(url) %}
+- [{{ item.title }}]({{ site.url }}{{ url }}){% if p and p.data.description %}: {{ p.data.description }}{% endif %}
+{%- endfor %}
+{% endfor %}

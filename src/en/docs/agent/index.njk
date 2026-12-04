@@ -19,7 +19,7 @@ pageH1: "Agent"
 </ul>
 <p>
   Each agent and collector has its own Tier user identity (see
-  <a href="/{{ lang }}/docs/identity#applications">Identities in applications</a>). Samples travel as
+  <a href="/{{ lang }}/docs/identity/#applications">Identities in applications</a>). Samples travel as
   end-to-end sealed messages: communicators can relay them but cannot read them.
 </p>
 
@@ -151,7 +151,7 @@ sudo tier-agent query /run/tier-agent/agent-query.sock cpu</code></pre>
     Use <code>exec</code> to collect samples from any local command. Sending data to another backend
     needs a collector sink compiled into <code>tier-agent</code>; there are no built-in Prometheus,
     InfluxDB, or OTLP sinks, and runtime-loadable plugins are not supported. See
-    <a href="/{{ lang }}/docs/agent-adapters">Agent adapters</a>.
+    <a href="/{{ lang }}/docs/agent-adapters/">Agent adapters</a>.
   </p>
 </section>
 

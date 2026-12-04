@@ -377,14 +377,6 @@ pre code {
 }
 
 /* Language picker page */
-.lang-picker {
-  display: flex;
-  gap: 24px;
-  padding: 80px 0;
-  font-size: 20px;
-  font-weight: 600;
-}
-
 .docs-nav-mobile {
   display: none;
   flex-shrink: 0;

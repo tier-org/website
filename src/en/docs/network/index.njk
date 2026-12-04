@@ -17,8 +17,8 @@ pageH1: "Network and roles"
   <p>
     Every running node is a <code>tierd</code> process with a long-term Ed25519 identity. Its
     peer ID is the SHA-256 hash of the public key (see
-    <a href="/{{ lang }}/docs/identity">Identity model</a>). Nodes talk to each other over QUIC
-    with TLS 1.3 (see <a href="/{{ lang }}/docs/encryption">Encryption</a>).
+    <a href="/{{ lang }}/docs/identity/">Identity model</a>). Nodes talk to each other over QUIC
+    with TLS 1.3 (see <a href="/{{ lang }}/docs/encryption/">Encryption</a>).
   </p>
   <p>
     A node joins exactly one network and learns its peers from bootstrap seeds and signed
@@ -41,7 +41,7 @@ pageH1: "Network and roles"
     <tbody>
       <tr><td><code>client</code></td><td>The default. Dials out to infrastructure and is never dialed. Works behind NAT and needs no open inbound port.</td></tr>
       <tr><td><code>communicator</code></td><td>Reachable infrastructure. Keeps short-lived presence records so clients can find each other, coordinates NAT hole punching, and relays sealed messages when no direct connection can be established. Relays forward ciphertext and never get message contents. Not a mailbox: sender and recipient must both be online.</td></tr>
-      <tr><td><code>validator</code></td><td>Marks topology only. Payment validation is not implemented, and a self-declared validator role grants no payment authority; that would come from a separately approved validator set. The planned role is described in <a href="/{{ lang }}/docs/zk-payments#validators">Zero-knowledge payments</a>.</td></tr>
+      <tr><td><code>validator</code></td><td>Marks topology only. Payment validation is not implemented, and a self-declared validator role grants no payment authority; that would come from a separately approved validator set. The planned role is described in <a href="/{{ lang }}/docs/zk-payments/#validators">Zero-knowledge payments</a>.</td></tr>
       <tr><td><code>keeper</code></td><td>Defined for persistent storage. The service is not implemented.</td></tr>
       <tr><td><code>transmitter</code></td><td>Defined for block relay. The service is not implemented.</td></tr>
     </tbody>
@@ -74,7 +74,7 @@ pageH1: "Network and roles"
   <p>
     A validator must be reachable: a routable address and an open UDP port, without NAT. Keep it
     always on and low-latency. Explicit <code>roles</code> are the advanced alternative to a
-    preset; see <a href="/{{ lang }}/docs/configuration">Configuration</a>.
+    preset; see <a href="/{{ lang }}/docs/configuration/">Configuration</a>.
   </p>
 </section>
 

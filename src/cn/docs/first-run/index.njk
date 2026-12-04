@@ -8,7 +8,7 @@ pageH1: "首次运行"
 ---
 
 <p>
-  本页假定软件包已安装（参见<a href="/{{ lang }}/docs/installation">安装</a>）。安装后
+  本页假定软件包已安装（参见<a href="/{{ lang }}/docs/installation/">安装</a>）。安装后
   <code>tierd</code> 已设置为开机启动，但尚未运行。
 </p>
 
@@ -21,8 +21,8 @@ pageH1: "首次运行"
   </p>
   <pre><code>sudoedit /etc/tier/tierd.toml</code></pre>
   <p>
-    如需运行可访问的基础设施或加入私有网络，请先阅读<a href="/{{ lang }}/docs/network">网络与角色</a>和
-    <a href="/{{ lang }}/docs/configuration">配置</a>。
+    如需运行可访问的基础设施或加入私有网络，请先阅读<a href="/{{ lang }}/docs/network/">网络与角色</a>和
+    <a href="/{{ lang }}/docs/configuration/">配置</a>。
   </p>
 </section>
 
@@ -33,7 +33,7 @@ systemctl status tierd</code></pre>
   <p>
     首次启动时，<code>tierd</code> 生成其 Ed25519 身份，并把 32 字节的种子保存到
     <code>/var/lib/tier/node_key</code>。这个种子是节点在网络中的永久名称，请备份它（参见
-    <a href="/{{ lang }}/docs/identity#backups">身份模型</a>）。节点通过编译在二进制文件中的主网种子加入网络，
+    <a href="/{{ lang }}/docs/identity/#backups">身份模型</a>）。节点通过编译在二进制文件中的主网种子加入网络，
     并通过 gossip 了解其余成员。
   </p>
   <p>查看日志：</p>
@@ -62,7 +62,7 @@ sudo tierctl peers</code></pre>
   <pre><code>sudo tier-messenger</code></pre>
   <p>
     如果节点上还没有用户身份，即时通讯工具会创建一个。用户身份与节点身份是分开的：人们与之通信的是用户身份，
-    节点只是托管它（参见<a href="/{{ lang }}/docs/identity">身份模型</a>）。
+    节点只是托管它（参见<a href="/{{ lang }}/docs/identity/">身份模型</a>）。
   </p>
   <ol>
     <li>输入 <code>:profile</code> 查看您的用户 ID 及其地址形式。把其中任意一个告诉您想联系的人。</li>
@@ -72,15 +72,15 @@ sudo tierctl peers</code></pre>
   </ol>
   <p>
     双方必须同时在线：网络不会为离线接收方保存消息。对勾表示接收方节点已将消息送达在线订阅者，并不是已读回执。
-    完整界面见<a href="/{{ lang }}/docs/messenger">即时通讯</a>。
+    完整界面见<a href="/{{ lang }}/docs/messenger/">即时通讯</a>。
   </p>
 </section>
 
 <section>
   <h2>下一步</h2>
   <ul>
-    <li><a href="/{{ lang }}/docs/agent">代理</a>：从其他节点收集主机遥测数据。</li>
-    <li><a href="/{{ lang }}/docs/administration">管理</a>：服务、管理套接字、托管用户、备份。</li>
-    <li><a href="/{{ lang }}/docs/installation#updating">更新</a>：保持节点为最新版本。</li>
+    <li><a href="/{{ lang }}/docs/agent/">代理</a>：从其他节点收集主机遥测数据。</li>
+    <li><a href="/{{ lang }}/docs/administration/">管理</a>：服务、管理套接字、托管用户、备份。</li>
+    <li><a href="/{{ lang }}/docs/installation/#updating">更新</a>：保持节点为最新版本。</li>
   </ul>
 </section>

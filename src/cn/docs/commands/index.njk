@@ -9,7 +9,7 @@ pageH1: "命令"
 
 <p>
   每个程序都可用 <code>--version</code> 打印版本。在软件包安装中，使用 <code>tierd</code> 管理套接字的程序需要以 root
-  身份运行（参见<a href="/{{ lang }}/docs/administration#admin-socket">管理套接字</a>）。
+  身份运行（参见<a href="/{{ lang }}/docs/administration/#admin-socket">管理套接字</a>）。
 </p>
 
 <section id="tierd">
@@ -27,7 +27,7 @@ tierd networks</code></pre>
   </table>
   <p>
     配置来自 <code>/etc/tier/tierd.toml</code> 和 <code>TIER_*</code> 环境变量；参见
-    <a href="/{{ lang }}/docs/configuration">配置</a>。
+    <a href="/{{ lang }}/docs/configuration/">配置</a>。
   </p>
 </section>
 
@@ -60,7 +60,7 @@ tierd networks</code></pre>
   <p>
     连接本地管理套接字并打开交互式即时通讯工具。<code>--as</code> 选择托管的用户身份；不指定时使用唯一的身份，若没有则
     创建一个。界面是模式化的：<code>?</code> 查看帮助，<code>:q</code> 退出。参见
-    <a href="/{{ lang }}/docs/messenger">即时通讯</a>。
+    <a href="/{{ lang }}/docs/messenger/">即时通讯</a>。
   </p>
 </section>
 
@@ -80,7 +80,7 @@ tier-agent bootstrap client --collector=&lt;address&gt;</code></pre>
       <tr><td><code>bootstrap client</code></td><td>创建指向收集器地址的代理配置，启用并启动 <code>tier-agent@agent</code>。</td></tr>
     </tbody>
   </table>
-  <p>参见<a href="/{{ lang }}/docs/agent">代理</a>。</p>
+  <p>参见<a href="/{{ lang }}/docs/agent/">代理</a>。</p>
 </section>
 
 <section id="tier-vanity">
@@ -97,6 +97,6 @@ tier-agent bootstrap client --collector=&lt;address&gt;</code></pre>
   </table>
   <p>
     模式使用 bech32 字母表，不含 <code>1</code>、<code>b</code>、<code>i</code> 和 <code>o</code>。每个匹配都会打印种子、
-    十六进制 ID 和两种地址形式。离线运行；仅能从源码构建。参见<a href="/{{ lang }}/docs/addresses#vanity">靓号地址</a>。
+    十六进制 ID 和两种地址形式。离线运行；仅能从源码构建。参见<a href="/{{ lang }}/docs/addresses/#vanity">靓号地址</a>。
   </p>
 </section>

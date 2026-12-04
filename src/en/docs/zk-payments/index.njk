@@ -126,14 +126,14 @@ pageH1: "Zero-knowledge payments"
     The design uses only standardized primitives. Zero-knowledge proofs are planned on hash-based proof
     systems (the STARK family), because proof systems based on elliptic curves are not post-quantum.
     Transport and message encryption already use hybrid post-quantum key exchange (see
-    <a href="/{{ lang }}/docs/encryption">Encryption</a>).
+    <a href="/{{ lang }}/docs/encryption/">Encryption</a>).
   </p>
 </section>
 
 <section id="not">
   <h2>What it is not</h2>
   <ul>
-    <li>Not a world computer: payments need no global ledger, and smart contracts are not part of the payment layer. A general-purpose blockchain with smart contracts is planned separately, on top of the network (see <a href="/{{ lang }}/docs/philosophy#storage">Philosophy</a>).</li>
+    <li>Not a world computer: payments need no global ledger, and smart contracts are not part of the payment layer. A general-purpose blockchain with smart contracts is planned separately, on top of the network (see <a href="/{{ lang }}/docs/philosophy/#storage">Philosophy</a>).</li>
     <li>A DEX needs a history of trades in a strict order. It gets that order from a blockchain on top of the network, not from the payment layer; keepers can store its blocks as content-addressed blobs.</li>
     <li>Not a permanent archive: long-term storage is a paid service of keepers, not a property of the network.</li>
   </ul>

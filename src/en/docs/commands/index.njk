@@ -10,7 +10,7 @@ pageH1: "Commands"
 <p>
   Every program prints its version with <code>--version</code>. On a packaged install, programs that
   use the <code>tierd</code> admin socket run as root (see
-  <a href="/{{ lang }}/docs/administration#admin-socket">Admin socket</a>).
+  <a href="/{{ lang }}/docs/administration/#admin-socket">Admin socket</a>).
 </p>
 
 <section id="tierd">
@@ -28,7 +28,7 @@ tierd networks</code></pre>
   </table>
   <p>
     Configuration comes from <code>/etc/tier/tierd.toml</code> and <code>TIER_*</code> environment
-    variables; see <a href="/{{ lang }}/docs/configuration">Configuration</a>.
+    variables; see <a href="/{{ lang }}/docs/configuration/">Configuration</a>.
   </p>
 </section>
 
@@ -63,7 +63,7 @@ tierd networks</code></pre>
     Connects to the local admin socket and opens the interactive messenger. <code>--as</code> selects
     the hosted user identity; without it the only identity is used, or one is created if none exist.
     The interface is modal: <code>?</code> for help, <code>:q</code> to quit. See
-    <a href="/{{ lang }}/docs/messenger">Messenger</a>.
+    <a href="/{{ lang }}/docs/messenger/">Messenger</a>.
   </p>
 </section>
 
@@ -83,7 +83,7 @@ tier-agent bootstrap client --collector=&lt;address&gt;</code></pre>
       <tr><td><code>bootstrap client</code></td><td>Create the agent config pointing at a collector address, enable and start <code>tier-agent@agent</code>.</td></tr>
     </tbody>
   </table>
-  <p>See <a href="/{{ lang }}/docs/agent">Agent</a>.</p>
+  <p>See <a href="/{{ lang }}/docs/agent/">Agent</a>.</p>
 </section>
 
 <section id="tier-vanity">
@@ -101,6 +101,6 @@ tier-agent bootstrap client --collector=&lt;address&gt;</code></pre>
   <p>
     Patterns use the bech32 alphabet, which excludes <code>1</code>, <code>b</code>, <code>i</code>,
     and <code>o</code>. Each match prints the seed, the hex ID, and both address forms. Runs offline;
-    built from source only. See <a href="/{{ lang }}/docs/addresses#vanity">Vanity addresses</a>.
+    built from source only. See <a href="/{{ lang }}/docs/addresses/#vanity">Vanity addresses</a>.
   </p>
 </section>

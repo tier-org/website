@@ -52,7 +52,7 @@ pageH1: "Identity model"
     An ID is 32 bytes: <code>SHA-256(Ed25519 public key)</code>. The same rule applies to node
     (peer) IDs and user IDs. It is written as 64 lowercase hexadecimal characters, or as a Tier
     address, a checksummed bech32m form of the same 32 bytes (see
-    <a href="/{{ lang }}/docs/addresses">Addresses</a>).
+    <a href="/{{ lang }}/docs/addresses/">Addresses</a>).
   </p>
   <p>
     An ID is public and safe to share. It reveals nothing about the seed, and it is the same on
@@ -130,7 +130,7 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
   <h3 id="user-messages">User messages</h3>
   <p>
     Messages between users travel as ordinary sealed messages between devices (see
-    <a href="/{{ lang }}/docs/encryption#sealed-messages">Encryption</a>). Inside the sealed plaintext
+    <a href="/{{ lang }}/docs/encryption/#sealed-messages">Encryption</a>). Inside the sealed plaintext
     is a <em>user envelope</em>: the sender's user public key, its device credential, the recipient
     user ID, and the payload. The receiving node already knows which device sent the message, because
     the transport authenticated it. It accepts the envelope only if the credential proves that this
@@ -144,7 +144,7 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
     To be reachable as a user, a node enrolls each hosted user that has a live subscriber (for
     example, an open messenger) with the communicators responsible for that user ID. The same
     rendezvous hashing and two-replica placement as presence records apply (see
-    <a href="/{{ lang }}/docs/network#discovery">Discovery</a>).
+    <a href="/{{ lang }}/docs/network/#discovery">Discovery</a>).
   </p>
   <ul>
     <li>An enrollment carries the user public key and the device credential. The device ID is not a field: the communicator takes it from the authenticated connection and verifies the credential against it, so a node cannot enroll a device it does not control.</li>

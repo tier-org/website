@@ -16,7 +16,7 @@
             <ul>
               {% for item in section.items %}
                 <li>
-                  <a href="/{{ lang }}/docs{% if item.slug %}/{{ item.slug }}{% endif %}"
+                  <a href="/{{ lang }}/docs/{% if item.slug %}{{ item.slug }}/{% endif %}"
                      {% if docSlug == item.slug %}aria-current="page"{% endif %}>
                     {{ item.title }}
                   </a>
@@ -35,7 +35,7 @@
               {% for section in docs_nav[lang] %}
                 <optgroup label="{{ section.section }}">
                   {% for item in section.items %}
-                    <option value="/{{ lang }}/docs{% if item.slug %}/{{ item.slug }}{% endif %}"
+                    <option value="/{{ lang }}/docs/{% if item.slug %}{{ item.slug }}/{% endif %}"
                       {% if docSlug == item.slug %}selected{% endif %}>
                       {{ item.title }}
                     </option>

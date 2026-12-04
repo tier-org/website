@@ -18,7 +18,7 @@ pageH1: "Messenger"
   <pre><code>sudo tier-messenger</code></pre>
   <p>
     On a packaged install the admin socket is accessible to root only, hence <code>sudo</code> (see
-    <a href="/{{ lang }}/docs/administration#admin-socket">Admin socket</a>).
+    <a href="/{{ lang }}/docs/administration/#admin-socket">Admin socket</a>).
   </p>
   <p>
     The messenger chats as a user identity hosted on the node. Without options it uses the only
@@ -28,7 +28,7 @@ pageH1: "Messenger"
   <p>
     The identity lives on the node, in <code>/var/lib/tier/users/</code>, not in the messenger. To use
     it on another node, import its seed there with <code>tierctl user add &lt;seed&gt;</code> (see
-    <a href="/{{ lang }}/docs/identity#users">User identity</a>).
+    <a href="/{{ lang }}/docs/identity/#users">User identity</a>).
   </p>
 </section>
 
@@ -38,7 +38,7 @@ pageH1: "Messenger"
     Type <code>:profile</code> to see your user ID (64 hex) and the same ID as a Tier address. Either
     can be shared. To add a contact, type <code>:contacts/add</code> and enter their 64-hex ID or
     Tier address in either form; the messenger stores the hex ID (see
-    <a href="/{{ lang }}/docs/addresses">Addresses</a>).
+    <a href="/{{ lang }}/docs/addresses/">Addresses</a>).
   </p>
   <p>
     Verify the full ID with the person over a separate trusted channel. <code>:contacts/verify</code>
@@ -93,7 +93,7 @@ pageH1: "Messenger"
     </tbody>
   </table>
   <p>
-    <code>hybrid</code> is the default suite. See <a href="/{{ lang }}/docs/encryption#suites">Suites</a>
+    <code>hybrid</code> is the default suite. See <a href="/{{ lang }}/docs/encryption/#suites">Suites</a>
     for what each one does. The lock is application access control only; it does not encrypt the
     messenger's database.
   </p>

@@ -48,7 +48,7 @@ pageH1: "身份模型"
   <p>
     ID 为 32 字节：<code>SHA-256(Ed25519 公钥)</code>。同一规则适用于节点（对等体）ID 和用户 ID。它写作 64 个小写
     十六进制字符，或写作 Tier 地址，即同样 32 字节的带校验和 bech32m 形式（参见
-    <a href="/{{ lang }}/docs/addresses">地址</a>）。
+    <a href="/{{ lang }}/docs/addresses/">地址</a>）。
   </p>
   <p>
     ID 是公开的，可以放心分享。它不会泄露关于种子的任何信息，并且在所有 Tier 网络中都相同。
@@ -114,7 +114,7 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
   <h3 id="user-messages">用户消息</h3>
   <p>
     用户之间的消息以设备之间普通密封消息的形式传输（参见
-    <a href="/{{ lang }}/docs/encryption#sealed-messages">加密</a>）。密封的明文中是一个<em>用户信封</em>：发送方用户
+    <a href="/{{ lang }}/docs/encryption/#sealed-messages">加密</a>）。密封的明文中是一个<em>用户信封</em>：发送方用户
     公钥、其设备凭证、接收方用户 ID 和负载。接收节点已经知道是哪台设备发送了消息，因为传输层已对其进行认证。只有
     当凭证证明该设备已由信封内的用户密钥授权、适用于本网络且未过期时，节点才接受该信封。结果是一个经过认证的发送方
     用户 ID。由于一个节点可以托管多个用户，接收方用户 ID 决定哪个本地用户收到消息。
@@ -124,7 +124,7 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
   <p>
     为了以用户身份可被访问，节点会把每个有在线订阅者（例如已打开的即时通讯工具）的托管用户，登记到负责该用户 ID
     的通信节点上。适用与在线记录相同的 rendezvous hashing 和双副本放置（参见
-    <a href="/{{ lang }}/docs/network#discovery">发现</a>）。
+    <a href="/{{ lang }}/docs/network/#discovery">发现</a>）。
   </p>
   <ul>
     <li>登记信息包含用户公钥和设备凭证。设备 ID 不作为字段传递：通信节点从已认证的连接中获取它并据此验证凭证，因此节点无法登记不受其控制的设备。</li>

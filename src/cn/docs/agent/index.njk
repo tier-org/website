@@ -17,7 +17,7 @@ pageH1: "代理"
   <li>手动配置的实例可以使用 <code>role = "both"</code>，在同一主机上同时运行代理和收集器。</li>
 </ul>
 <p>
-  每个代理和收集器都有自己的 Tier 用户身份（参见<a href="/{{ lang }}/docs/identity#applications">应用中的身份</a>）。
+  每个代理和收集器都有自己的 Tier 用户身份（参见<a href="/{{ lang }}/docs/identity/#applications">应用中的身份</a>）。
   样本以端对端密封消息的形式传输：通信节点可以中继它们，但无法读取。
 </p>
 
@@ -137,7 +137,7 @@ sudo tier-agent query /run/tier-agent/agent-query.sock cpu</code></pre>
   <p>
     使用 <code>exec</code> 可以从任何本地命令收集样本。把数据发送到其他后端需要编译进 <code>tier-agent</code> 的收集器
     sink；没有内置的 Prometheus、InfluxDB 或 OTLP sink，也不支持运行时加载的插件。参见
-    <a href="/{{ lang }}/docs/agent-adapters">代理适配器</a>。
+    <a href="/{{ lang }}/docs/agent-adapters/">代理适配器</a>。
   </p>
 </section>
 

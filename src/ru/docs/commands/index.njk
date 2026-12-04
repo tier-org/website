@@ -10,7 +10,7 @@ pageH1: "Команды"
 <p>
   Каждая программа печатает свою версию по <code>--version</code>. При установке из пакета программы,
   которые используют сокет администрирования <code>tierd</code>, работают от root (см.
-  <a href="/{{ lang }}/docs/administration#admin-socket">Сокет администрирования</a>).
+  <a href="/{{ lang }}/docs/administration/#admin-socket">Сокет администрирования</a>).
 </p>
 
 <section id="tierd">
@@ -28,7 +28,7 @@ tierd networks</code></pre>
   </table>
   <p>
     Конфигурация берётся из <code>/etc/tier/tierd.toml</code> и переменных окружения <code>TIER_*</code>;
-    см. <a href="/{{ lang }}/docs/configuration">Конфигурация</a>.
+    см. <a href="/{{ lang }}/docs/configuration/">Конфигурация</a>.
   </p>
 </section>
 
@@ -63,7 +63,7 @@ tierd networks</code></pre>
     Подключается к локальному сокету администрирования и открывает интерактивный мессенджер.
     <code>--as</code> выбирает захощенную пользовательскую идентичность; без него используется единственная
     идентичность или создаётся новая, если их нет. Интерфейс модальный: <code>?</code> - справка,
-    <code>:q</code> - выход. См. <a href="/{{ lang }}/docs/messenger">Мессенджер</a>.
+    <code>:q</code> - выход. См. <a href="/{{ lang }}/docs/messenger/">Мессенджер</a>.
   </p>
 </section>
 
@@ -83,7 +83,7 @@ tier-agent bootstrap client --collector=&lt;address&gt;</code></pre>
       <tr><td><code>bootstrap client</code></td><td>Создать конфиг агента с адресом коллектора, включить и запустить <code>tier-agent@agent</code>.</td></tr>
     </tbody>
   </table>
-  <p>См. <a href="/{{ lang }}/docs/agent">Агент</a>.</p>
+  <p>См. <a href="/{{ lang }}/docs/agent/">Агент</a>.</p>
 </section>
 
 <section id="tier-vanity">
@@ -101,6 +101,6 @@ tier-agent bootstrap client --collector=&lt;address&gt;</code></pre>
   <p>
     Шаблоны используют алфавит bech32, в котором нет <code>1</code>, <code>b</code>, <code>i</code> и
     <code>o</code>. Для каждого совпадения печатаются seed, hex ID и обе формы адреса. Работает офлайн;
-    собирается только из исходников. См. <a href="/{{ lang }}/docs/addresses#vanity">Красивые адреса</a>.
+    собирается только из исходников. См. <a href="/{{ lang }}/docs/addresses/#vanity">Красивые адреса</a>.
   </p>
 </section>

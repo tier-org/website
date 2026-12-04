@@ -20,7 +20,7 @@ systemctl status tierd
 journalctl -u tierd -f</code></pre>
   <p>
     При сбое юнит перезапускает демон через 2 секунды. Аргументы берутся из <code>TIER_ARGS</code> в
-    <code>/etc/tier/tierd.env</code>; см. <a href="/{{ lang }}/docs/configuration#daemon-arguments">Аргументы демона</a>.
+    <code>/etc/tier/tierd.env</code>; см. <a href="/{{ lang }}/docs/configuration/#daemon-arguments">Аргументы демона</a>.
   </p>
 </section>
 
@@ -73,7 +73,7 @@ journalctl -u tierd -f</code></pre>
   <p>
     Peer ID и user ID - 64 шестнадцатеричных символа. <code>suite</code> - <code>classical</code>,
     <code>hybrid</code> или <code>pq</code>, по умолчанию <code>hybrid</code> (см.
-    <a href="/{{ lang }}/docs/encryption#suites">Шифрование</a>).
+    <a href="/{{ lang }}/docs/encryption/#suites">Шифрование</a>).
   </p>
 </section>
 
@@ -85,7 +85,7 @@ journalctl -u tierd -f</code></pre>
     <code>0600</code>) и загружается заново при перезапуске. Управляются они только через <code>tierctl</code>
     или создаются приложениями, но никогда через конфигурацию. Пока у пользователя есть живой подписчик,
     узел держит его зарегистрированным в каталоге пользователей; см.
-    <a href="/{{ lang }}/docs/identity#users">Модель идентичности</a>.
+    <a href="/{{ lang }}/docs/identity/#users">Модель идентичности</a>.
   </p>
 </section>
 
@@ -107,7 +107,7 @@ journalctl -u tierd -f</code></pre>
 <section id="updates">
   <h2>Обновления</h2>
   <p>
-    См. <a href="/{{ lang }}/docs/installation#updating">Обновление</a> для релизов GitHub и
-    <a href="/{{ lang }}/docs/installation#ppa">PPA Geek Foundation</a> для автоматических обновлений.
+    См. <a href="/{{ lang }}/docs/installation/#updating">Обновление</a> для релизов GitHub и
+    <a href="/{{ lang }}/docs/installation/#ppa">PPA Geek Foundation</a> для автоматических обновлений.
   </p>
 </section>
