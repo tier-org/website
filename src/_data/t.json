@@ -5,6 +5,7 @@
       "agent": "Agent",
       "messenger": "Messenger",
       "docs": "Docs",
+      "explorer": "Explorer",
       "sponsor": "Sponsor",
       "github": "View on GitHub"
     },
@@ -22,6 +23,7 @@
       "agent": "Агент",
       "messenger": "Мессенджер",
       "docs": "Документация",
+      "explorer": "Эксплорер",
       "sponsor": "Поддержать",
       "github": "GitHub"
     },
@@ -39,6 +41,7 @@
       "agent": "代理",
       "messenger": "消息",
       "docs": "文档",
+      "explorer": "浏览器",
       "sponsor": "赞助",
       "github": "GitHub"
     },
