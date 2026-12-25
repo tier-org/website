@@ -1,45 +1,43 @@
 ---
 layout: docs.njk
 title: "即时通讯 - Tier 文档"
-description: "tier-messenger：启动、身份与联系人管理、按键与命令、加密套件以及本地数据。"
+description: "tier messenger：身份、联系人与核验、按键与命令、送达标记、离线传递以及本地数据。"
 currentPage: "docs"
 docSlug: "messenger"
 pageH1: "即时通讯"
 ---
 
 <p>
-  <code>tier-messenger</code> 是 Tier 软件包中的交互式终端即时通讯工具。它通过 Unix 管理套接字连接本地的
-  <code>tierd</code>。守护进程必须正在运行，并且连接到与您想联系的人相同的 Tier 网络。
+  <code>tier messenger</code> 是 <code>tier</code> 客户端中的交互式终端即时通讯工具。它通过本地
+  <code>tierd</code> 网关套接字 <code>/run/tierd/client.sock</code>（或 <code>$TIER_CLIENT_SOCK</code>）接入网络。
+  守护进程必须正在运行，并且连接到与您想联系的人相同的 Tier 网络。
 </p>
 
-<section id="start">
-  <h2>启动</h2>
-  <pre><code>sudo tier-messenger</code></pre>
+<section id="identity">
+  <h2>身份</h2>
   <p>
-    在软件包安装中，管理套接字仅 root 可访问，因此需要 <code>sudo</code>（参见
-    <a href="/{{ lang }}/docs/administration/#admin-socket">管理套接字</a>）。
+    您的身份保存在您这一侧，而不是在节点中。<code>tier</code> 把密钥保存在
+    <code>$TIER_HOME/messenger/keystore/</code>（<code>$TIER_HOME</code> 默认为 <code>~/.tier</code>），
+    用口令加密，并自行密封和签名每条消息。<code>tierd</code> 只转发已密封的消息。
   </p>
+  <pre><code>tier messenger id new alice           # asks for a passphrase, prints your Tier address
+tier messenger id show alice          # print the address again
+tier messenger id ls                  # list identities
+tier messenger id import alice ./seed # store an existing 32-byte seed
+tier messenger alice                  # start; asks for the passphrase once per session</code></pre>
   <p>
-    即时通讯工具以节点托管的用户身份进行聊天。不带选项时，它使用唯一托管的身份；如果没有，则创建一个。如果节点
-    托管了多个身份，请选择其中一个：
-  </p>
-  <pre><code>sudo tier-messenger --as &lt;64-hex-user-id&gt;</code></pre>
-  <p>
-    身份保存在节点上的 <code>/var/lib/tier/users/</code> 中，而不是在即时通讯工具里。要在另一个节点上使用它，请在那里
-    用 <code>tierctl user add &lt;seed&gt;</code> 导入其种子（参见<a href="/{{ lang }}/docs/identity/#users">用户身份</a>）。
+    <code>id</code>、<code>send</code> 和 <code>recv</code> 是子命令，因此不能用作标签。即时通讯身份和钱包身份
+    保存在各自独立的密钥库中。
   </p>
 </section>
 
 <section id="contacts">
   <h2>联系人与核验</h2>
   <p>
-    输入 <code>:profile</code> 查看您的用户 ID（64 位十六进制）以及同一 ID 的 Tier 地址形式。两者都可以分享。要添加
-    联系人，输入 <code>:contacts/add</code>，填写对方的 64 位十六进制 ID 或任一形式的 Tier 地址；即时通讯工具保存的是
-    十六进制 ID（参见<a href="/{{ lang }}/docs/addresses/">地址</a>）。
-  </p>
-  <p>
-    请通过另一个可信渠道与对方核对完整 ID。<code>:contacts/verify</code> 会设置“已验证”标记，但它只是提醒您已经做过
-    核对，而不是独立的身份核验。
+    要添加联系人，输入 <code>:contacts/add</code> 并填写对方的 Tier 地址：这是一个 58 个字符、带校验和的 bech32m
+    字符串，因此输错会被拒绝（参见<a href="/{{ lang }}/docs/addresses/">地址</a>）。请通过另一个可信渠道与对方核对地址。
+    <code>:contacts/verify</code> 会设置“已验证”标记，但它只是提醒您已经做过核对。联系人的客户端至少连接过一次网络后，
+    该联系人才可达。
   </p>
 </section>
 
@@ -60,7 +58,7 @@ pageH1: "即时通讯"
       <tr><td><code>Esc</code></td><td>返回普通模式</td></tr>
       <tr><td><code>:</code></td><td>命令行</td></tr>
       <tr><td><code>?</code></td><td>应用内帮助</td></tr>
-      <tr><td><code>:q</code></td><td>退出（没有单独的 <code>q</code>）</td></tr>
+      <tr><td><code>:q</code></td><td>退出</td></tr>
     </tbody>
   </table>
 </section>
@@ -73,23 +71,18 @@ pageH1: "即时通讯"
     </thead>
     <tbody>
       <tr><td><code>:profile</code></td><td>显示您的 ID 和地址</td></tr>
-      <tr><td><code>:profile/name [name]</code></td><td>设置本地显示名称</td></tr>
-      <tr><td><code>:contacts</code></td><td>通讯录</td></tr>
-      <tr><td><code>:contacts/add</code></td><td>添加联系人；先提示输入 ID 或地址，再输入名称</td></tr>
-      <tr><td><code>:contacts/rename [name]</code></td><td>重命名所选联系人</td></tr>
-      <tr><td><code>:contacts/remove</code></td><td>删除所选联系人</td></tr>
+      <tr><td><code>:profile/name &lt;name&gt;</code></td><td>设置本地显示名称</td></tr>
+      <tr><td><code>:contacts/add</code></td><td>添加联系人；先提示输入地址，再输入名称</td></tr>
+      <tr><td><code>:contacts/rename</code> / <code>:contacts/remove</code></td><td>编辑所选联系人</td></tr>
       <tr><td><code>:contacts/verify</code></td><td>切换所选联系人的“已验证”标记</td></tr>
       <tr><td><code>:contacts/suite &lt;suite&gt;</code></td><td>为所选联系人设置套件；<code>default</code> 清除该覆盖</td></tr>
-      <tr><td><code>:set</code></td><td>设置</td></tr>
       <tr><td><code>:set suite &lt;suite&gt;</code></td><td>默认套件：<code>classical</code>、<code>hybrid</code> 或 <code>pq</code></td></tr>
-      <tr><td><code>:password/set</code></td><td>启用本地界面锁</td></tr>
-      <tr><td><code>:password/off</code></td><td>关闭本地界面锁</td></tr>
+      <tr><td><code>:password/set</code> / <code>:password/off</code></td><td>启用或关闭本地界面锁</td></tr>
       <tr><td><code>:lock</code></td><td>立即锁定</td></tr>
-      <tr><td><code>:q</code></td><td>退出</td></tr>
     </tbody>
   </table>
   <p>
-    默认套件是 <code>hybrid</code>。各套件的作用参见<a href="/{{ lang }}/docs/encryption/#suites">套件</a>。界面锁只是应用的
+    默认套件是 <code>hybrid</code>；参见<a href="/{{ lang }}/docs/encryption/#suites">套件</a>。界面锁只是应用的
     访问控制，不会加密即时通讯工具的数据库。
   </p>
 </section>
@@ -97,34 +90,42 @@ pageH1: "即时通讯"
 <section id="delivery">
   <h2>传递</h2>
   <p>
-    消息为接收方进行端对端密封，并由发送方身份认证。客户端通过通信节点互相发现；在可能时，消息在节点之间直接传输，
+    消息为接收方进行端对端密封，并由发送方身份签名。客户端通过通信节点互相发现；在可能时，消息在节点之间直接传输，
     否则经由只能看到密文的通信节点中继。
   </p>
   <p>
-    传递是尽力而为且仅在线的。接收方的即时通讯工具或该用户的其他订阅者必须处于连接状态才能收到消息；网络不会为离线
-    用户排队保存消息。对勾表示接收方节点已将消息送达在线订阅者，并不是已读回执。
+    如果接收方的客户端未连接，消息会在其节点的邮箱中等待；如果 20 秒内无法连通其节点，则由接收方的存储者（keeper）
+    保存最多 30 天，并在客户端连接时送达（参见<a href="/{{ lang }}/docs/network/#offline-delivery">离线传递</a>）。
+  </p>
+  <p>每条发出的消息都带有一个标记：</p>
+  <ul>
+    <li><code>·</code>：已发送，正在等待接收方的回执；</li>
+    <li><code>✓</code>：接收方的客户端已收到并保存该消息（不是已读回执）；</li>
+    <li><code>✗</code>：10 秒内没有回执。消息并未丢失：它会在接收方 30 天内连接时送达，届时标记变为 <code>✓</code>。</li>
+  </ul>
+  <p>
+    标题栏中的 <code>connected</code> / <code>DISCONNECTED</code> 表示本客户端与其自身 <code>tierd</code> 的连接状态。
+    联系人没有在线指示：传递并不要求接收方在线。
+  </p>
+</section>
+
+<section id="scripts">
+  <h2>脚本</h2>
+  <pre><code>tier messenger send alice &lt;address&gt; [--suite classical|hybrid|pq] &lt;text...&gt;
+tier messenger recv alice [--follow] [--wait &lt;seconds&gt;]</code></pre>
+  <p>
+    <code>send</code> 不启动界面直接发送消息；<code>recv</code> 打印已收到和排队中的消息。如果设置了
+    <code>TIER_PASSPHRASE</code>，则用它代替口令提示。
   </p>
 </section>
 
 <section id="local-data">
   <h2>本地数据</h2>
   <p>
-    联系人、名称、设置和会话历史保存在本地 SQLite 中，而不是在网络里。数据库路径为
-    <code>$XDG_DATA_HOME/tier-messenger/store.db</code> 或 <code>$HOME/.local/share/tier-messenger/store.db</code>，
-    取决于运行即时通讯工具的账户环境。数据库未加密；请使用操作系统账户安全措施或磁盘加密来保护历史记录。
+    联系人、名称、设置和会话历史保存在本地 SQLite 中，路径为
+    <code>$TIER_HOME/messenger/&lt;network&gt;.db</code>（<code>&lt;network&gt;</code> 取自
+    <code>$TIER_NETWORK</code>，默认 <code>mainnet</code>）。网络不保存这些数据；它只保存已密封的消息，直到其被送达。
+    数据库未加密：请使用操作系统账户安全措施或磁盘加密。可用 <code>--db</code> 覆盖其路径：
   </p>
-</section>
-
-<section id="options">
-  <h2>选项</h2>
-  <pre><code>tier-messenger [--sock &lt;path&gt;] [--db &lt;path&gt;] [--as &lt;user-id&gt;]
-tier-messenger --version</code></pre>
-  <table>
-    <tbody>
-      <tr><td><code>--sock &lt;path&gt;</code></td><td><code>tierd</code> 的管理套接字；默认 <code>/run/tierd/tierd.sock</code>。</td></tr>
-      <tr><td><code>--db &lt;path&gt;</code></td><td>即时通讯数据库。</td></tr>
-      <tr><td><code>--as &lt;user-id&gt;</code></td><td>用于聊天的托管用户身份。</td></tr>
-      <tr><td><code>--version</code></td><td>打印版本。</td></tr>
-    </tbody>
-  </table>
+  <pre><code>tier messenger alice --db /path/to/store.db</code></pre>
 </section>

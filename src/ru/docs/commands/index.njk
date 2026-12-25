@@ -1,16 +1,16 @@
 ---
 layout: docs.njk
 title: "Команды - Документация Tier"
-description: "Справочник командной строки для tierd, tierctl, tier-messenger, tier-agent и tier-vanity."
+description: "Справочник командной строки для tierd, tierctl, tier, tier-agent и tier-vanity."
 currentPage: "docs"
 docSlug: "commands"
 pageH1: "Команды"
 ---
 
 <p>
-  Каждая программа печатает свою версию по <code>--version</code>. При установке из пакета программы,
-  которые используют сокет администрирования <code>tierd</code>, работают от root (см.
-  <a href="/{{ lang }}/docs/administration/#admin-socket">Сокет администрирования</a>).
+  Каждая программа печатает свою версию по <code>--version</code>. При установке из пакета
+  <code>tierctl</code> и <code>tier-agent</code>, которые используют сокет администрирования <code>tierd</code>,
+  работают от root (см. <a href="/{{ lang }}/docs/administration/#sockets">Сокеты</a>).
 </p>
 
 <section id="tierd">
@@ -39,31 +39,68 @@ tierd networks</code></pre>
     <tbody>
       <tr><td><code>id</code></td><td>Напечатать peer ID этого узла (64 hex).</td></tr>
       <tr><td><code>peers</code></td><td>Локальное представление узла о mesh. Команда по умолчанию.</td></tr>
-      <tr><td><code>send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>Отправить устройству зашифрованное сообщение узла.</td></tr>
+      <tr><td><code>backup [-o &lt;file&gt;] [--full] [--include=&lt;c,..&gt;] [--exclude=&lt;c,..&gt;] [--no-encrypt]</code></td><td>Архивировать ключи, конфиги и кошельки с шифрованием парольной фразой из <code>TIER_BACKUP_PASSPHRASE</code> или с терминала. См. <a href="/{{ lang }}/docs/administration/#backups">Резервные копии</a>.</td></tr>
+      <tr><td><code>restore &lt;file&gt; [--full] [--include=..] [--exclude=..] [--override] [--dry-run]</code></td><td>Восстановить то, чего не хватает на машине. <code>--override</code> заменяет отличающиеся файлы и сохраняет старые как <code>.bak-&lt;time&gt;</code>. Для ключей и состояния узла <code>tierd</code> должен быть остановлен.</td></tr>
+      <tr><td><code>validator-register</code></td><td>Подписать запись этого валидатора для реестра и напечатать ссылку на GitHub, чтобы её предложить.</td></tr>
+      <tr><td><code>validator-verify &lt;path&gt;...</code></td><td>Проверить файлы или каталоги реестра. Офлайн; <code>tierd</code> не нужен.</td></tr>
       <tr><td><code>user add [seed]</code></td><td>Захостить новую пользовательскую идентичность, при необходимости импортировав 64-символьный hex seed Ed25519. Печатает user ID.</td></tr>
       <tr><td><code>user ls</code></td><td>Список захощенных user ID.</td></tr>
       <tr><td><code>user rm &lt;user-id&gt;</code></td><td>Перестать хостить пользовательскую идентичность.</td></tr>
-      <tr><td><code>send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>Отправить от локального пользователя пользователю; рассылается на его онлайн-устройства.</td></tr>
-      <tr><td><code>stream &lt;user-id&gt;</code></td><td>Подписаться от имени локального пользователя и печатать поток его сообщений и квитанций.</td></tr>
+      <tr><td><code>send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>Отправить устройству зашифрованное сообщение узла.</td></tr>
+      <tr><td><code>send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>Отправить от захощенного пользователя пользователю; рассылается на его онлайн-устройства.</td></tr>
+      <tr><td><code>stream &lt;user-id&gt;</code></td><td>Подписаться от имени захощенного пользователя и печатать поток его сообщений и квитанций.</td></tr>
       <tr><td><code>status &lt;user-id&gt;</code></td><td>Напечатать онлайн-статус пользователя: <code>online</code>, <code>offline</code>, <code>unknown</code>.</td></tr>
       <tr><td><code>inbox</code></td><td>Напечатать и очистить полученные сообщения узла.</td></tr>
+      <tr><td><code>keygen &lt;seed-out&gt;</code></td><td>Записать новый 32-байтный seed Ed25519 (права <code>0600</code>) и напечатать его публичный ключ. Офлайн.</td></tr>
+      <tr><td><code>genesis show &lt;file&gt; [--network &lt;name&gt;]</code></td><td>Разобрать файл генезиса и напечатать ID сети, хеш комитета и ID монет. Офлайн.</td></tr>
+      <tr><td><code>pay</code>, <code>wallet ...</code></td><td>Низкоуровневые инструменты платежей, которые общаются с валидаторами напрямую, - для тестирования и монет генезиса. Для повседневных платежей используйте <code>tier wallet</code>.</td></tr>
     </tbody>
   </table>
   <p>
     ID - 64 шестнадцатеричных символа. <code>suite</code> - <code>classical</code>, <code>hybrid</code> или
     <code>pq</code>; по умолчанию <code>hybrid</code>. Сокет по умолчанию - <code>/run/tierd/tierd.sock</code>
-    или <code>$TIER_ADMIN_SOCK</code>.
+    или <code>$TIER_ADMIN_SOCK</code>. <code>tierctl</code> без аргументов печатает полную справку.
   </p>
 </section>
 
-<section id="tier-messenger">
-  <h2>tier-messenger</h2>
-  <pre><code>tier-messenger [--sock &lt;path&gt;] [--db &lt;path&gt;] [--as &lt;user-id&gt;]</code></pre>
+<section id="tier">
+  <h2>tier</h2>
   <p>
-    Подключается к локальному сокету администрирования и открывает интерактивный мессенджер.
-    <code>--as</code> выбирает захощенную пользовательскую идентичность; без него используется единственная
-    идентичность или создаётся новая, если их нет. Интерфейс модальный: <code>?</code> - справка,
-    <code>:q</code> - выход. См. <a href="/{{ lang }}/docs/messenger/">Мессенджер</a>.
+    Пользовательский клиент. Root ему не нужен: ключи он хранит в <code>$TIER_HOME</code> (по умолчанию
+    <code>~/.tier</code>) и подключается к сокету-шлюзу узла. <code>tier</code> без аргументов печатает
+    полную справку.
+  </p>
+  <h3>tier messenger</h3>
+  <table>
+    <tbody>
+      <tr><td><code>messenger id new &lt;label&gt;</code></td><td>Создать идентичность; спрашивает парольную фразу.</td></tr>
+      <tr><td><code>messenger id import &lt;label&gt; &lt;seed-file&gt;</code></td><td>Сохранить существующий 32-байтный seed как идентичность.</td></tr>
+      <tr><td><code>messenger id ls</code></td><td>Список идентичностей.</td></tr>
+      <tr><td><code>messenger id show &lt;label&gt;</code></td><td>Напечатать адрес Tier идентичности.</td></tr>
+      <tr><td><code>messenger &lt;label&gt; [--db &lt;path&gt;]</code></td><td>Интерактивный мессенджер; <code>?</code> - справка.</td></tr>
+      <tr><td><code>messenger send &lt;label&gt; &lt;address&gt; [--suite classical|hybrid|pq] &lt;text...&gt;</code></td><td>Отправить текстовое сообщение со сквозным шифрованием.</td></tr>
+      <tr><td><code>messenger recv &lt;label&gt; [--follow] [--wait &lt;seconds&gt;]</code></td><td>Напечатать полученные и ожидающие в очереди сообщения.</td></tr>
+    </tbody>
+  </table>
+  <h3>tier wallet</h3>
+  <table>
+    <tbody>
+      <tr><td><code>wallet id new|import|ls|show ...</code></td><td>Идентичности кошелька, в отдельном хранилище ключей.</td></tr>
+      <tr><td><code>wallet balance &lt;label&gt;</code></td><td>Доступные для траты монеты по активам.</td></tr>
+      <tr><td><code>wallet list &lt;label&gt;</code></td><td>Все монеты, известные кошельку, с их статусом.</td></tr>
+      <tr><td><code>wallet pay &lt;label&gt; &lt;address&gt; &lt;amount&gt; [--fee &lt;n&gt;] [--keep]</code></td><td>Заплатить; <code>--keep</code> также оставляет посылку у хранителей получателя.</td></tr>
+      <tr><td><code>wallet receive &lt;label&gt; [--follow] [--wait &lt;seconds&gt;]</code></td><td>Принять платежи и посылки мультиподписных кошельков.</td></tr>
+      <tr><td><code>wallet resend &lt;label&gt;</code></td><td>Повторно доставить посылки, которые не дошли до <code>tierd</code>.</td></tr>
+      <tr><td><code>wallet consolidate &lt;label&gt; [--fee &lt;n&gt;]</code></td><td>Объединить до 16 самых мелких монет в одну.</td></tr>
+      <tr><td><code>wallet retry &lt;label&gt;</code></td><td>Отправить неподтверждённые траты ещё раз, без изменений.</td></tr>
+      <tr><td><code>wallet abandon &lt;label&gt; &lt;tx-hash&gt; [--yes]</code></td><td>Отказаться от неподтверждённой траты и освободить её монеты. Небезопасно, если за неё проголосовал хоть один валидатор.</td></tr>
+      <tr><td><code>wallet multisig ...</code></td><td><code>create</code>, <code>add</code>, <code>ls</code>, <code>show</code>, <code>proposal</code>, <code>sync</code>, <code>balance</code>, <code>propose</code>, <code>approve</code>, <code>reject</code>, <code>withdraw</code>, <code>cancel</code>, <code>execute</code>, <code>run</code>, <code>consolidate</code>, <code>set-config</code>, <code>executor claim|release|assign</code>. См. <a href="/{{ lang }}/docs/wallet/#multisig">Мультиподписные кошельки</a>.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Окружение: <code>TIER_HOME</code>, <code>TIER_CLIENT_SOCK</code> (по умолчанию
+    <code>/run/tierd/client.sock</code>), <code>TIER_NETWORK</code> (должна совпадать с сетью узла),
+    <code>TIER_GENESIS</code> и <code>TIER_PASSPHRASE</code> для скриптов.
   </p>
 </section>
 
@@ -101,6 +138,8 @@ tier-agent bootstrap client --collector=&lt;address&gt;</code></pre>
   <p>
     Шаблоны используют алфавит bech32, в котором нет <code>1</code>, <code>b</code>, <code>i</code> и
     <code>o</code>. Для каждого совпадения печатаются seed, hex ID и обе формы адреса. Работает офлайн;
-    собирается только из исходников. См. <a href="/{{ lang }}/docs/addresses/#vanity">Красивые адреса</a>.
+    собирается только из исходников. Адрес выводится из SHA-256 ID, как у узлов и захощенных пользователей
+    (<code>tierctl user add &lt;seed&gt;</code>); к адресам клиента <code>tier</code>, которые кодируют сам
+    публичный ключ, это не относится. См. <a href="/{{ lang }}/docs/addresses/#vanity">Красивые адреса</a>.
   </p>
 </section>

@@ -35,6 +35,10 @@
         {
           "title": "Administration",
           "slug": "administration"
+        },
+        {
+          "title": "Run a validator",
+          "slug": "validator"
         }
       ]
     },
@@ -63,6 +67,10 @@
           "slug": "messenger"
         },
         {
+          "title": "Wallet",
+          "slug": "wallet"
+        },
+        {
           "title": "Agent",
           "slug": "agent"
         },
@@ -73,8 +81,12 @@
       ]
     },
     {
-      "section": "Planned",
+      "section": "Payments",
       "items": [
+        {
+          "title": "Payments",
+          "slug": "payments"
+        },
         {
           "title": "Zero-knowledge payments",
           "slug": "zk-payments"
@@ -131,6 +143,10 @@
         {
           "title": "Администрирование",
           "slug": "administration"
+        },
+        {
+          "title": "Запуск валидатора",
+          "slug": "validator"
         }
       ]
     },
@@ -159,6 +175,10 @@
           "slug": "messenger"
         },
         {
+          "title": "Кошелёк",
+          "slug": "wallet"
+        },
+        {
           "title": "Агент",
           "slug": "agent"
         },
@@ -169,8 +189,12 @@
       ]
     },
     {
-      "section": "В разработке",
+      "section": "Платежи",
       "items": [
+        {
+          "title": "Платежи",
+          "slug": "payments"
+        },
         {
           "title": "Платежи с нулевым разглашением",
           "slug": "zk-payments"
@@ -227,6 +251,10 @@
         {
           "title": "管理",
           "slug": "administration"
+        },
+        {
+          "title": "运行验证者",
+          "slug": "validator"
         }
       ]
     },
@@ -255,6 +283,10 @@
           "slug": "messenger"
         },
         {
+          "title": "钱包",
+          "slug": "wallet"
+        },
+        {
           "title": "代理",
           "slug": "agent"
         },
@@ -265,8 +297,12 @@
       ]
     },
     {
-      "section": "规划中",
+      "section": "支付",
       "items": [
+        {
+          "title": "支付",
+          "slug": "payments"
+        },
         {
           "title": "零知识支付",
           "slug": "zk-payments"

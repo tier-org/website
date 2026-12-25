@@ -61,8 +61,10 @@ description: "Открытая P2P-сеть для зашифрованного 
     </div>
   </div>
   <p>
-    Сегодня сеть доставляет зашифрованные сообщения и телеметрию. Платежи с нулевым разглашением,
-    оплачиваемые роли и вычисления в проектировании: см. <a href="/ru/docs/philosophy/">Философия</a> и
+    Сегодня сеть доставляет зашифрованные сообщения, в том числе офлайн-получателям, и телеметрию.
+    Платежи работают на первом, прозрачном этапе, с мультиподписными кошельками: см.
+    <a href="/ru/docs/payments/">Платежи</a>. Платежи с нулевым разглашением, оплачиваемые роли и
+    вычисления в проектировании: см. <a href="/ru/docs/philosophy/">Философия</a> и
     <a href="/ru/docs/zk-payments/">Платежи с нулевым разглашением</a>.
   </p>
 </section>
@@ -106,14 +108,16 @@ description: "Открытая P2P-сеть для зашифрованного 
   <p class="footnote">* Работа в процессе. Следите за актуальными релизами на <a href="https://github.com/tier-org/tier-core/releases" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
   <p><a href="/ru/network/">Архитектура сети, протоколы, безопасность и роли</a></p>
   <p><a href="https://explorer.tier.org/" target="_blank" rel="noopener noreferrer">Эксплорер сети: валидаторы и аптайм нод</a></p>
+  <p><a href="/ru/docs/validator/">Запуск валидатора</a></p>
 </section>
 
 <section>
   <h2>Программное обеспечение</h2>
   <ul>
     <li><a href="/ru/agent/">Tier Agent</a> собирает телеметрию хоста и отправляет её коллектору в сети.</li>
-    <li><a href="/ru/messenger/">Tier Messenger</a> обеспечивает сквозное шифрование сообщений между пользователями Tier.</li>
-    <li><a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">Tier Core</a> содержит узел, CLI, протоколы и общие библиотеки.</li>
+    <li><a href="/ru/messenger/">Tier Messenger</a> обеспечивает сквозное шифрование сообщений между пользователями Tier, ключи остаются у вас.</li>
+    <li><a href="/ru/docs/wallet/">Tier Wallet</a> хранит и отправляет монеты и ведёт мультиподписные кошельки.</li>
+    <li><a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">Tier Core</a> содержит узел, клиент <code>tier</code>, CLI, протоколы и общие библиотеки.</li>
   </ul>
 </section>
 

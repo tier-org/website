@@ -1,50 +1,47 @@
 ---
 layout: docs.njk
 title: "Мессенджер - Документация Tier"
-description: "tier-messenger: запуск, идентичность и контакты, клавиши и команды, наборы шифрования и локальные данные."
+description: "tier messenger: идентичности, контакты и проверка, клавиши и команды, отметки доставки, доставка офлайн и локальные данные."
 currentPage: "docs"
 docSlug: "messenger"
 pageH1: "Мессенджер"
 ---
 
 <p>
-  <code>tier-messenger</code> - интерактивный терминальный мессенджер из пакета Tier. Он подключается к
-  локальному <code>tierd</code> через его Unix-сокет администрирования. Демон должен работать и быть
-  подключён к той же сети Tier, что и люди, с которыми вы хотите связаться.
+  <code>tier messenger</code> - интерактивный терминальный мессенджер в клиенте <code>tier</code>.
+  Он выходит в сеть через клиентский сокет-шлюз локального <code>tierd</code>,
+  <code>/run/tierd/client.sock</code> (или <code>$TIER_CLIENT_SOCK</code>). Демон должен работать и
+  быть в той же сети Tier, что и люди, с которыми вы хотите связаться.
 </p>
 
-<section id="start">
-  <h2>Запуск</h2>
-  <pre><code>sudo tier-messenger</code></pre>
+<section id="identity">
+  <h2>Идентичность</h2>
   <p>
-    При установке из пакета сокет администрирования доступен только root, отсюда <code>sudo</code> (см.
-    <a href="/{{ lang }}/docs/administration/#admin-socket">Сокет администрирования</a>).
+    Ваша идентичность живёт на вашей стороне, а не на узле. <code>tier</code> хранит ключи в
+    <code>$TIER_HOME/messenger/keystore/</code> (<code>$TIER_HOME</code> по умолчанию -
+    <code>~/.tier</code>), зашифрованными парольной фразой, и сам запечатывает и подписывает каждое
+    сообщение. <code>tierd</code> только пересылает запечатанные сообщения.
   </p>
+  <pre><code>tier messenger id new alice           # asks for a passphrase, prints your Tier address
+tier messenger id show alice          # print the address again
+tier messenger id ls                  # list identities
+tier messenger id import alice ./seed # store an existing 32-byte seed
+tier messenger alice                  # start; asks for the passphrase once per session</code></pre>
   <p>
-    Мессенджер общается от имени пользовательской идентичности, которую хостит узел. Без опций он
-    использует единственную захощенную идентичность или создаёт её, если её нет. Если узел хостит
-    несколько, выберите одну:
-  </p>
-  <pre><code>sudo tier-messenger --as &lt;64-hex-user-id&gt;</code></pre>
-  <p>
-    Идентичность живёт на узле, в <code>/var/lib/tier/users/</code>, а не в мессенджере. Чтобы использовать
-    её на другом узле, импортируйте там её seed через <code>tierctl user add &lt;seed&gt;</code> (см.
-    <a href="/{{ lang }}/docs/identity/#users">Идентичность пользователя</a>).
+    <code>id</code>, <code>send</code> и <code>recv</code> - подкоманды, поэтому их нельзя использовать
+    как метки. Идентичности мессенджера и кошелька хранятся в разных хранилищах ключей.
   </p>
 </section>
 
 <section id="contacts">
   <h2>Контакты и проверка</h2>
   <p>
-    Введите <code>:profile</code>, чтобы увидеть свой user ID (64 hex) и тот же ID в виде адреса Tier.
-    Делиться можно любым из них. Чтобы добавить контакт, введите <code>:contacts/add</code> и укажите его
-    64-символьный hex ID или адрес Tier в любой форме; мессенджер сохраняет hex ID (см.
-    <a href="/{{ lang }}/docs/addresses/">Адреса</a>).
-  </p>
-  <p>
-    Сверьте полный ID с человеком по отдельному доверенному каналу. <code>:contacts/verify</code> ставит
-    отметку «проверен», но это лишь напоминание о том, что вы провели проверку, а не независимая проверка
-    идентичности.
+    Чтобы добавить контакт, введите <code>:contacts/add</code> и укажите его адрес Tier: 58-символьную
+    строку bech32m с контрольной суммой, поэтому опечатка будет отвергнута (см.
+    <a href="/{{ lang }}/docs/addresses/">Адреса</a>). Сверьте адрес с человеком по отдельному
+    доверенному каналу. <code>:contacts/verify</code> ставит отметку «проверен», но это лишь напоминание
+    о том, что вы провели проверку. Контакт становится достижимым, как только его клиент хотя бы раз
+    подключится к сети.
   </p>
 </section>
 
@@ -65,7 +62,7 @@ pageH1: "Мессенджер"
       <tr><td><code>Esc</code></td><td>Вернуться в обычный режим</td></tr>
       <tr><td><code>:</code></td><td>Командная строка</td></tr>
       <tr><td><code>?</code></td><td>Встроенная справка</td></tr>
-      <tr><td><code>:q</code></td><td>Выход (одиночного <code>q</code> нет)</td></tr>
+      <tr><td><code>:q</code></td><td>Выход</td></tr>
     </tbody>
   </table>
 </section>
@@ -78,64 +75,66 @@ pageH1: "Мессенджер"
     </thead>
     <tbody>
       <tr><td><code>:profile</code></td><td>Показать свой ID и адрес</td></tr>
-      <tr><td><code>:profile/name [name]</code></td><td>Задать своё локальное отображаемое имя</td></tr>
-      <tr><td><code>:contacts</code></td><td>Адресная книга</td></tr>
-      <tr><td><code>:contacts/add</code></td><td>Добавить контакт; спрашивает ID или адрес, затем имя</td></tr>
-      <tr><td><code>:contacts/rename [name]</code></td><td>Переименовать выбранный контакт</td></tr>
-      <tr><td><code>:contacts/remove</code></td><td>Удалить выбранный контакт</td></tr>
+      <tr><td><code>:profile/name &lt;name&gt;</code></td><td>Задать своё локальное отображаемое имя</td></tr>
+      <tr><td><code>:contacts/add</code></td><td>Добавить контакт; спрашивает адрес, затем имя</td></tr>
+      <tr><td><code>:contacts/rename</code> / <code>:contacts/remove</code></td><td>Изменить выбранный контакт</td></tr>
       <tr><td><code>:contacts/verify</code></td><td>Переключить отметку «проверен» у выбранного контакта</td></tr>
       <tr><td><code>:contacts/suite &lt;suite&gt;</code></td><td>Набор шифрования для выбранного контакта; <code>default</code> сбрасывает переопределение</td></tr>
-      <tr><td><code>:set</code></td><td>Настройки</td></tr>
       <tr><td><code>:set suite &lt;suite&gt;</code></td><td>Набор по умолчанию: <code>classical</code>, <code>hybrid</code> или <code>pq</code></td></tr>
-      <tr><td><code>:password/set</code></td><td>Включить локальную блокировку интерфейса</td></tr>
-      <tr><td><code>:password/off</code></td><td>Выключить локальную блокировку интерфейса</td></tr>
+      <tr><td><code>:password/set</code> / <code>:password/off</code></td><td>Включить или выключить локальную блокировку интерфейса</td></tr>
       <tr><td><code>:lock</code></td><td>Заблокировать сейчас</td></tr>
-      <tr><td><code>:q</code></td><td>Выход</td></tr>
     </tbody>
   </table>
   <p>
-    Набор по умолчанию - <code>hybrid</code>. Что делает каждый набор, см. в разделе
-    <a href="/{{ lang }}/docs/encryption/#suites">Наборы</a>. Блокировка - только контроль доступа к
-    приложению; базу данных мессенджера она не шифрует.
+    Набор по умолчанию - <code>hybrid</code>; см. <a href="/{{ lang }}/docs/encryption/#suites">Наборы</a>.
+    Блокировка - только контроль доступа к приложению; базу данных мессенджера она не шифрует.
   </p>
 </section>
 
 <section id="delivery">
   <h2>Доставка</h2>
   <p>
-    Сообщения запечатываются для получателя из конца в конец и аутентифицируются идентичностью отправителя.
+    Сообщения запечатываются для получателя из конца в конец и подписываются идентичностью отправителя.
     Клиенты находят друг друга через коммуникаторы; по возможности сообщение идёт напрямую между узлами,
     иначе - через ретранслирующий коммуникатор, который видит только шифротекст.
   </p>
   <p>
-    Доставка best-effort и только онлайн. Чтобы получить сообщение, мессенджер получателя или другой
-    подписчик этого пользователя должен быть подключён; сеть не ставит сообщения в очередь для офлайн-
-    пользователей. Галочка означает, что узел получателя доставил сообщение живому подписчику; это не
-    отметка о прочтении.
+    Если клиент получателя не подключён, сообщение ждёт в почтовом ящике его узла. Если узел
+    недоступен в течение 20 секунд, сообщение уходит хранителям получателя, которые держат его до
+    30 дней. В обоих случаях оно доставляется, когда клиент подключится (см. <a href="/{{ lang }}/docs/network/#offline-delivery">Доставка офлайн</a>).
+  </p>
+  <p>Каждое исходящее сообщение несёт отметку:</p>
+  <ul>
+    <li><code>·</code>: отправлено, ждёт квитанции получателя;</li>
+    <li><code>✓</code>: клиент получателя получил и сохранил сообщение (это не отметка о прочтении);</li>
+    <li><code>✗</code>: квитанции нет в течение 10 секунд. Сообщение не потеряно: оно будет доставлено, когда получатель подключится, в течение 30 дней, и отметка сменится на <code>✓</code>.</li>
+  </ul>
+  <p>
+    <code>connected</code> / <code>DISCONNECTED</code> в заголовке - это соединение данного клиента с его
+    собственным <code>tierd</code>. Индикатора «в сети» для контактов нет: для доставки получателю не
+    нужно быть онлайн.
+  </p>
+</section>
+
+<section id="scripts">
+  <h2>Скрипты</h2>
+  <pre><code>tier messenger send alice &lt;address&gt; [--suite classical|hybrid|pq] &lt;text...&gt;
+tier messenger recv alice [--follow] [--wait &lt;seconds&gt;]</code></pre>
+  <p>
+    <code>send</code> отправляет сообщение без интерфейса; <code>recv</code> печатает полученные и
+    ожидающие в очереди сообщения. Переменная <code>TIER_PASSPHRASE</code>, если задана, используется
+    вместо запроса парольной фразы.
   </p>
 </section>
 
 <section id="local-data">
   <h2>Локальные данные</h2>
   <p>
-    Контакты, имена, настройки и история переписки хранятся локально в SQLite, а не в сети. Путь к базе -
-    <code>$XDG_DATA_HOME/tier-messenger/store.db</code> или
-    <code>$HOME/.local/share/tier-messenger/store.db</code> в окружении учётной записи, от которой запущен
-    мессенджер. База не зашифрована; для защиты истории используйте защиту учётных записей ОС или шифрование
-    диска.
+    Контакты, имена, настройки и история переписки хранятся локально в SQLite, в
+    <code>$TIER_HOME/messenger/&lt;network&gt;.db</code> (<code>&lt;network&gt;</code> берётся из
+    <code>$TIER_NETWORK</code>, по умолчанию <code>mainnet</code>). Сеть их не хранит; запечатанное
+    сообщение она держит только до доставки. База не зашифрована: используйте защиту учётных записей ОС
+    или шифрование диска. Путь к базе переопределяется через <code>--db</code>:
   </p>
-</section>
-
-<section id="options">
-  <h2>Опции</h2>
-  <pre><code>tier-messenger [--sock &lt;path&gt;] [--db &lt;path&gt;] [--as &lt;user-id&gt;]
-tier-messenger --version</code></pre>
-  <table>
-    <tbody>
-      <tr><td><code>--sock &lt;path&gt;</code></td><td>Сокет администрирования <code>tierd</code>; по умолчанию <code>/run/tierd/tierd.sock</code>.</td></tr>
-      <tr><td><code>--db &lt;path&gt;</code></td><td>База данных мессенджера.</td></tr>
-      <tr><td><code>--as &lt;user-id&gt;</code></td><td>Захощенная пользовательская идентичность, от имени которой общаться.</td></tr>
-      <tr><td><code>--version</code></td><td>Напечатать версию.</td></tr>
-    </tbody>
-  </table>
+  <pre><code>tier messenger alice --db /path/to/store.db</code></pre>
 </section>

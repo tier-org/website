@@ -1,38 +1,44 @@
 ---
 layout: docs.njk
 title: "Documentation - Tier"
-description: "Tier documentation: installation, node operation, identity, encryption, and applications."
+description: "Tier documentation: installation, node operation, validators, identity, encryption, messenger, wallet, payments, and telemetry."
 currentPage: "docs"
 docSlug: ""
 pageH1: "Overview"
 ---
 
 <p>
-  Tier is an early-stage peer-to-peer network for encrypted applications.
-  The <a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">tier-core</a>
-  repository contains the node daemon, command-line tools, and the
-  <code>tier-messenger</code> and <code>tier-agent</code> applications.
+  Tier is an early-stage peer-to-peer network for encrypted applications and payments. The
+  <a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">tier-core</a>
+  repository contains the node daemon <code>tierd</code>, the administration tool
+  <code>tierctl</code>, the <code>tier</code> client, the <code>tier-agent</code> application, and
+  <code>tier-vanity</code>.
 </p>
 
 <section id="status">
   <h2>What works today</h2>
   <ul>
     <li><code>tierd</code> joins a Tier network and maintains peer discovery over QUIC.</li>
-    <li>User messages are end-to-end encrypted. Communicators help clients discover one another and relay sealed messages when a direct connection is unavailable.</li>
-    <li><code>tier-messenger</code> provides an interactive terminal client.</li>
+    <li>Messages are end-to-end encrypted. Communicators help clients find one another and relay sealed messages when a direct connection is unavailable.</li>
+    <li><code>tier</code> is the user client: a terminal messenger (<code>tier messenger</code>) and a wallet (<code>tier wallet</code>), each with its own identities. Keys stay with the client; nodes only carry sealed messages.</li>
+    <li>A message for an offline recipient waits in the mailbox of the recipient's node, or with keepers for up to 30 days, until the recipient's client connects.</li>
+    <li>Payments: transfers are confirmed by the validator committee named in the network's genesis, without blocks. The wallet pays, receives, and keeps coins; multisig wallets pay out after a threshold of signer approvals.</li>
+    <li>Keepers, validators of the committee, store data for others: multisig coins and parcels, and messages for offline recipients.</li>
     <li><code>tier-agent</code> sends and collects best-effort host telemetry.</li>
   </ul>
 </section>
 
-<section>
+<section id="not-implemented">
   <h2>What is not implemented</h2>
   <ul>
-    <li>Messaging and telemetry are online-only: the network does not store messages for offline recipients.</li>
-    <li>Payment, validator, keeper, and block-relay services are not implemented. Role names in configuration do not imply that those services are available.</li>
+    <li>Telemetry is online-only: samples sent while the collector is unavailable are lost.</li>
+    <li>Payments are transparent: zero-knowledge proofs, hidden amounts, and hidden recipients are the next stage.</li>
+    <li>The committee is fixed at genesis and run by the foundation. New validators join the network before they join the committee.</li>
+    <li>Block relay (the <code>transmitter</code> role) is not implemented. A role name in configuration does not imply the service is available.</li>
   </ul>
   <p>
     Why the network is built this way and where it is going: <a href="/{{ lang }}/docs/philosophy/">Philosophy</a>.
-    The planned payment design: <a href="/{{ lang }}/docs/zk-payments/">Zero-knowledge payments</a>.
+    How payments work now: <a href="/{{ lang }}/docs/payments/">Payments</a>.
   </p>
 </section>
 
@@ -43,11 +49,11 @@ pageH1: "Overview"
       <tr><th>Program</th><th>Purpose</th></tr>
     </thead>
     <tbody>
-      <tr><td><code>tierd</code></td><td>Node daemon. Joins one network, maintains membership, discovery, and encrypted delivery.</td></tr>
-      <tr><td><code>tierctl</code></td><td>Administration tool for the local node, over its Unix admin socket.</td></tr>
-      <tr><td><code>tier-messenger</code></td><td>Interactive terminal messenger.</td></tr>
+      <tr><td><code>tierd</code></td><td>Node daemon. Joins one network, maintains membership, discovery, encrypted delivery, the client gateway and mailbox, and, on committee validators, payments and keeper storage.</td></tr>
+      <tr><td><code>tierctl</code></td><td>Administration tool for the local node over its admin socket: peers, hosted users, backup and restore, validator registration.</td></tr>
+      <tr><td><code>tier</code></td><td>User client: <code>tier messenger</code> and <code>tier wallet</code>. Keeps its keys in <code>~/.tier</code> and connects to the node's gateway socket.</td></tr>
       <tr><td><code>tier-agent</code></td><td>Telemetry agent and collector, with an optional web dashboard.</td></tr>
-      <tr><td><code>tier-vanity</code></td><td>Offline generator for identities whose address starts or ends with chosen characters. Built from source only; not included in the package.</td></tr>
+      <tr><td><code>tier-vanity</code></td><td>Offline generator for identities whose address starts or ends with chosen characters. Built from source only; not in the package.</td></tr>
     </tbody>
   </table>
 </section>
@@ -58,7 +64,8 @@ pageH1: "Overview"
     <li><a href="/{{ lang }}/docs/installation/">Install</a> the package on Ubuntu 22.04 or 24.04.</li>
     <li>Follow <a href="/{{ lang }}/docs/first-run/">First run</a> to start a node and send a first message.</li>
     <li>Read <a href="/{{ lang }}/docs/network/">Network and roles</a> to understand what a node does and what it does not.</li>
-    <li>Read <a href="/{{ lang }}/docs/identity/">Identity model</a> before you back up, move, or share identities.</li>
+    <li>To run infrastructure, follow <a href="/{{ lang }}/docs/validator/">Run a validator</a>.</li>
+    <li>Read <a href="/{{ lang }}/docs/identity/">Identity model</a> before you back up, move, or share keys.</li>
   </ol>
 </section>
 

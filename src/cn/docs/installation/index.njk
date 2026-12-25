@@ -9,7 +9,7 @@ pageH1: "安装"
 
 <p>
   Tier 以名为 <code>tierd</code> 的单个 <code>.deb</code> 软件包发布。其中包含 <code>tierd</code>、
-  <code>tierctl</code>、<code>tier-messenger</code> 和 <code>tier-agent</code>、systemd 单元以及默认配置。
+  <code>tierctl</code>、<code>tier</code> 客户端和 <code>tier-agent</code>、systemd 单元、默认配置以及主网创世文件。
   二进制文件静态链接其传输和加密库；唯一的共享依赖是 glibc。软件包有两个来源：官方 GitHub 发布版和
   Geek Foundation PPA。
 </p>
@@ -28,8 +28,10 @@ pageH1: "安装"
   <h2>从 GitHub 发布版安装</h2>
   <p>
     安装脚本从 <a href="https://github.com/tier-org/tier-core/releases" target="_blank" rel="noopener noreferrer">tier-core 发布页</a>
-    下载发布版 <code>.deb</code>，用 <code>apt</code> 安装以解析依赖，并且仅在首次安装时把所选配置预设复制到
-    <code>/etc/tier/tierd.toml</code>。它从不覆盖已有配置。重复运行是安全的：已安装的版本会被跳过。
+    下载发布版 <code>.deb</code>，用 <code>apt</code> 安装以解析依赖，并把所选配置预设写入
+    <code>/etc/tier/tierd.toml</code>。软件包安装的该文件内容为 <code>preset = "client"</code>；只有当它仍是软件包未经修改的
+    副本时，脚本才会替换它。修改过的配置从不会被覆盖：如果其中选择了另一个预设，脚本会停止并告诉您需要修改什么。重复运行是
+    安全的：已安装的版本和已应用的预设会被跳过。
   </p>
 
   <p>客户端节点（默认）：</p>
@@ -39,14 +41,19 @@ pageH1: "安装"
   <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --preset=validator</code></pre>
 
   <p>指定版本（默认为最新发布版）：</p>
-  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --version=v0.7.2</code></pre>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --version=v0.8.6</code></pre>
 
-  <p>安装后，服务已设置为开机启动但尚未启动，以便您先检查配置：</p>
+  <p>首次安装后，服务已设置为开机启动但尚未启动，以便您先检查配置：</p>
   <pre><code>sudoedit /etc/tier/tierd.toml
 sudo systemctl start tierd</code></pre>
   <p>
     首次启动时，节点在 <code>/var/lib/tier</code> 下创建其 Ed25519 身份，并通过编译在二进制文件中的种子加入网络；
     无需指定种子参数。后续步骤参见<a href="/{{ lang }}/docs/first-run/">首次运行</a>。
+  </p>
+  <p>
+    如果 <code>tierd</code> 已经在运行（例如在客户端节点上用 <code>--preset=validator</code> 重新运行脚本），脚本会提示这一点；
+    请重启它以应用新预设：<code>sudo systemctl restart tierd</code>。对于验证者，推荐使用带自动更新的 PPA；参见
+    <a href="/{{ lang }}/docs/validator/">运行验证者</a>。
   </p>
 
   <h3>手动安装</h3>
@@ -142,27 +149,35 @@ sudo systemctl restart tierd</code></pre>
 <section id="build-from-source">
   <h2>从源码构建</h2>
   <p>
-    需要 C++20 编译器、CMake 3.25 或更高版本、Ninja、Git、Perl 以及仓库的子模块。在 Debian 或 Ubuntu 上：
+    需要 x86-64 上的 Linux、C++20 编译器、CMake 3.25 或更高版本、Git、Perl 以及仓库的子模块；Ninja 可选。Ubuntu 22.04
+    自带 CMake 3.22，版本过旧：请通过 pip（<code>pip3 install "cmake&gt;=3.25"</code>）或 Kitware 的 APT 软件源安装更新的版本。
+    在 Debian 或 Ubuntu 上：
   </p>
   <pre><code>sudo apt-get install build-essential cmake git ninja-build perl
 git clone --recurse-submodules https://github.com/tier-org/tier-core.git
 cd tier-core</code></pre>
 
   <p>Release 构建，使用与已发布软件包相同的参数：</p>
-  <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTIER_SANITIZE=OFF
-cmake --build build -j</code></pre>
+  <pre><code>cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DTIER_SANITIZE=OFF -DTIER_WERROR=OFF \
+  -DCMAKE_EXE_LINKER_FLAGS="-static-libgcc -static-libstdc++"
+cmake --build build-release -j4</code></pre>
 
   <p>
     默认配置是启用 AddressSanitizer 和 UndefinedBehaviorSanitizer、并把警告视为错误的 Debug 构建，用于开发：
   </p>
   <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build -j
+cmake --build build -j4
 ctest --test-dir build --output-on-failure</code></pre>
+  <p>
+    完整构建需要大量内存；请谨慎调高 <code>-j</code>。单元测试只在回环接口上运行真实节点，从不连接公共网络。
+  </p>
 
   <p>
-    构建需要带有可达 <code>vX.Y.Z</code> 标签的 Git 元数据来确定版本号。没有时，请用
-    <code>-DTIER_VERSION_OVERRIDE=X.Y.Z</code> 显式传入版本。二进制文件输出到 <code>build/apps/</code>，其中包括软件包
-    不提供的 <code>tier-vanity</code>。
+    构建报告的版本为 <code>0.0.0</code>；只有发布构建才带有真实版本，通过 <code>-DTIER_VERSION_OVERRIDE=X.Y.Z</code> 传入。
+    二进制文件输出到 <code>build/apps/</code>，其中包括软件包不提供的 <code>tier-vanity</code>。CI 门禁、在 Docker 中运行的端到端
+    测试以及低内存构建，参见
+    <a href="https://github.com/tier-org/tier-core/blob/main/docs/build.md" target="_blank" rel="noopener noreferrer">docs/build.md</a>。
   </p>
 </section>
 
@@ -176,7 +191,7 @@ sudo rm -rf /etc/tier</code></pre>
   <p>如果从 PPA 安装，还需移除该软件源：</p>
   <pre><code>sudo add-apt-repository --remove ppa:geekfoundation/tier</code></pre>
   <p>
-    这些命令都不会删除状态数据：<code>/var/lib/tier</code> 下的节点身份和 <code>/var/lib/tier-agent</code> 下的代理数据
-    会保留在磁盘上。删除或迁移它们之前，请阅读<a href="/{{ lang }}/docs/identity/">身份模型</a>。
+    这些命令都不会删除状态数据：<code>/var/lib/tier</code> 下的节点身份、邮箱和币存储，<code>/var/lib/tier-agent</code>
+    下的代理数据，以及每个用户位于 <code>~/.tier</code> 中的 <code>tier</code> 密钥和钱包，都会保留在磁盘上。删除或迁移它们之前，请阅读<a href="/{{ lang }}/docs/identity/">身份模型</a>。
   </p>
 </section>

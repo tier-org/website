@@ -1,0 +1,99 @@
+---
+layout: docs.njk
+title: "Payments - Tier Docs"
+description: "How Tier payments work today: coins held by their owners, transfers confirmed by the genesis committee without blocks, parcels, keepers, and multisig."
+currentPage: "docs"
+docSlug: "payments"
+pageH1: "Payments"
+---
+
+<p>
+  Payments work today in their first stage: transparent coins, spent by the owner's signature and
+  confirmed by a validator committee named in the network's genesis. There are no blocks and no
+  global ledger. Hidden amounts and recipients are the next stage, described in
+  <a href="/{{ lang }}/docs/zk-payments/">Zero-knowledge payments</a>. To use payments, see
+  <a href="/{{ lang }}/docs/wallet/">Wallet</a>.
+</p>
+
+<section id="coins">
+  <h2>Coins</h2>
+  <ul>
+    <li>A coin is an object held by its owner: an amount, an asset, an owner, and the certified transfer that created it.</li>
+    <li>A balance is the set of unspent coins a wallet holds. The network keeps no table of balances.</li>
+    <li>The model is UTXO-like. A transfer consumes its input coins entirely and creates new ones, including the change back to the sender.</li>
+    <li>An owner is a key (the SHA-256 of an Ed25519 public key) or a module, such as a multisig.</li>
+  </ul>
+</section>
+
+<section id="committee">
+  <h2>Committee and finality</h2>
+  <ol>
+    <li>The sender's wallet builds and signs a transfer and submits it through its node.</li>
+    <li>Each member of the committee checks it and votes for the first transfer it sees that spends a given coin.</li>
+    <li>Votes from members holding more than two thirds of the committee's weight form a certificate. The transfer is final once the certificate exists.</li>
+    <li>The wallet delivers the parcel (the transfer and its certificate) to the recipient, whose wallet verifies it against the committee before it records the new coins.</li>
+  </ol>
+  <p>
+    The committee is committee 0 in the network's genesis file, shipped in the package as
+    <code>/usr/share/tier/genesis/mainnet.json</code>. On mainnet it has four members of equal
+    weight, run by the foundation; a network of <code>3f + 1</code> members tolerates
+    <code>f</code> faulty ones, so four tolerate one. Validators outside the committee keep the
+    network running but do not vote; see <a href="/{{ lang }}/docs/validator/">Run a validator</a>.
+  </p>
+  <p>
+    A validator role in a node's configuration grants no authority to sign transfers: only the
+    committee in genesis does.
+  </p>
+</section>
+
+<section id="parcels">
+  <h2>Parcels and offline recipients</h2>
+  <p>
+    A parcel travels like any sealed message. If the recipient's client is offline, the parcel
+    waits in the mailbox of the recipient's node, or with the recipient's keepers for up to 30 days,
+    and the recipient's wallet takes it in when it connects. <code>tier wallet pay --keep</code>
+    leaves a copy with keepers in any case.
+  </p>
+</section>
+
+<section id="keepers">
+  <h2>Keepers</h2>
+  <p>
+    Keepers are committee validators that store data for others: the coins of a multisig, the
+    payout parts it executed, parcels its signers leave, and messages for recipients that were
+    offline. Each record is kept by the 7 keepers ranked highest for its recipient by rendezvous
+    hashing, and keepers sync with each other. Records are signed objects, so a keeper can lose one
+    but cannot forge one; reads and deletes are signed by the recipient. Storage is free for now.
+  </p>
+</section>
+
+<section id="multisig">
+  <h2>Multisig</h2>
+  <p>
+    A multisig is a module that owns coins. Committee 0 runs the multisig registry: it records each
+    multisig's signers and votes, and once a threshold of signers approve a payout, the committee
+    certifies the transfers that spend the multisig's coins. No single key can spend them. Its address is
+    derived from the module, not from the signers, so it stays the same when the signer set changes.
+    The genesis defines the <code>foundation</code> multisig, 2 of 4, which holds the whole genesis
+    issuance. Usage: <a href="/{{ lang }}/docs/wallet/#multisig">Multisig wallets</a>.
+  </p>
+</section>
+
+<section id="issuance">
+  <h2>Issuance</h2>
+  <p>
+    The genesis file is public: it names the committee, the multisig modules, and the genesis
+    coins. On mainnet all genesis coins belong to the <code>foundation</code> multisig. Ordinary
+    wallets receive coins only by transfer.
+  </p>
+</section>
+
+<section id="not-yet">
+  <h2>Not yet implemented</h2>
+  <ul>
+    <li>Hidden amounts and recipients, nullifiers, and zero-knowledge proofs.</li>
+    <li>Committee changes beyond genesis, stake, and deposits for validators.</li>
+    <li>Block relay (the <code>transmitter</code> role).</li>
+  </ul>
+  <p>See <a href="/{{ lang }}/docs/zk-payments/#stages">Stages</a>.</p>
+</section>

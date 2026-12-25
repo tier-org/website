@@ -9,8 +9,8 @@ pageH1: "Установка"
 
 <p>
   Tier поставляется одним пакетом <code>.deb</code> с именем <code>tierd</code>. В него входят
-  <code>tierd</code>, <code>tierctl</code>, <code>tier-messenger</code> и <code>tier-agent</code>,
-  юниты systemd и конфигурация по умолчанию. Бинарники линкуют транспортные и криптографические
+  <code>tierd</code>, <code>tierctl</code>, клиент <code>tier</code> и <code>tier-agent</code>,
+  юниты systemd, конфигурация по умолчанию и генезис mainnet. Бинарники линкуют транспортные и криптографические
   библиотеки статически; единственная разделяемая зависимость - glibc. Источников пакета два:
   официальные релизы на GitHub и PPA Geek Foundation.
 </p>
@@ -30,9 +30,12 @@ pageH1: "Установка"
   <p>
     Скрипт установки скачивает релизный <code>.deb</code> из
     <a href="https://github.com/tier-org/tier-core/releases" target="_blank" rel="noopener noreferrer">релизов tier-core</a>,
-    ставит его через <code>apt</code>, чтобы подтянулись зависимости, и только при первой установке
-    копирует выбранный пресет конфигурации в <code>/etc/tier/tierd.toml</code>. Существующий конфиг
-    он никогда не перезаписывает. Повторный запуск безопасен: уже установленная версия пропускается.
+    ставит его через <code>apt</code>, чтобы подтянулись зависимости, и записывает выбранный пресет
+    конфигурации в <code>/etc/tier/tierd.toml</code>. Пакет устанавливает этот файл с
+    <code>preset = "client"</code>; скрипт заменяет его, только пока это неизменённая копия из пакета.
+    Отредактированный конфиг никогда не перезаписывается: если в нём выбран другой пресет, скрипт
+    останавливается и говорит, что поменять. Повторный запуск безопасен: уже установленная версия и уже
+    применённый пресет пропускаются.
   </p>
 
   <p>Клиентский узел (по умолчанию):</p>
@@ -42,10 +45,11 @@ pageH1: "Установка"
   <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --preset=validator</code></pre>
 
   <p>Конкретная версия (по умолчанию - последний релиз):</p>
-  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --version=v0.7.2</code></pre>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --version=v0.8.6</code></pre>
 
   <p>
-    После установки сервис включён в автозагрузку, но не запущен, чтобы вы могли сначала проверить конфиг:
+    После первой установки сервис включён в автозагрузку, но не запущен, чтобы вы могли сначала
+    проверить конфиг:
   </p>
   <pre><code>sudoedit /etc/tier/tierd.toml
 sudo systemctl start tierd</code></pre>
@@ -53,6 +57,12 @@ sudo systemctl start tierd</code></pre>
     При первом запуске узел создаёт свою идентичность Ed25519 в <code>/var/lib/tier</code> и входит в
     сеть через вкомпилированные в бинарник сиды; указывать сид не нужно. Дальнейшие шаги - в разделе
     <a href="/{{ lang }}/docs/first-run/">Первый запуск</a>.
+  </p>
+  <p>
+    Если <code>tierd</code> уже работает, например при повторном запуске скрипта с
+    <code>--preset=validator</code> на клиентском узле, скрипт сообщит об этом; чтобы применить новый
+    пресет, перезапустите его: <code>sudo systemctl restart tierd</code>. Для валидатора рекомендуемый путь -
+    PPA с автоматическими обновлениями; см. <a href="/{{ lang }}/docs/validator/">Запуск валидатора</a>.
   </p>
 
   <h3>Ручная установка</h3>
@@ -156,29 +166,39 @@ sudo systemctl restart tierd</code></pre>
 <section id="build-from-source">
   <h2>Сборка из исходников</h2>
   <p>
-    Нужны компилятор C++20, CMake 3.25 или новее, Ninja, Git, Perl и сабмодули репозитория. На Debian
-    или Ubuntu:
+    Нужны Linux на x86-64, компилятор C++20, CMake 3.25 или новее, Git, Perl и сабмодули репозитория;
+    Ninja необязателен. В Ubuntu 22.04 идёт CMake 3.22, это слишком старая версия: поставьте более новую
+    из pip (<code>pip3 install "cmake&gt;=3.25"</code>) или из APT-репозитория Kitware. На Debian или
+    Ubuntu:
   </p>
   <pre><code>sudo apt-get install build-essential cmake git ninja-build perl
 git clone --recurse-submodules https://github.com/tier-org/tier-core.git
 cd tier-core</code></pre>
 
   <p>Release-сборка с теми же флагами, что и у опубликованных пакетов:</p>
-  <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTIER_SANITIZE=OFF
-cmake --build build -j</code></pre>
+  <pre><code>cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DTIER_SANITIZE=OFF -DTIER_WERROR=OFF \
+  -DCMAKE_EXE_LINKER_FLAGS="-static-libgcc -static-libstdc++"
+cmake --build build-release -j4</code></pre>
 
   <p>
     Конфигурация по умолчанию - Debug-сборка с AddressSanitizer и UndefinedBehaviorSanitizer, где
     предупреждения считаются ошибками; она предназначена для разработки:
   </p>
   <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build -j
+cmake --build build -j4
 ctest --test-dir build --output-on-failure</code></pre>
+  <p>
+    Полная сборка требует много памяти; повышайте <code>-j</code> осторожно. Модульные тесты запускают
+    настоящие узлы только на loopback-интерфейсе и никогда не обращаются к публичной сети.
+  </p>
 
   <p>
-    Чтобы вычислить версию, сборке нужны метаданные Git с достижимым тегом <code>vX.Y.Z</code>. Без них
-    передайте версию явно: <code>-DTIER_VERSION_OVERRIDE=X.Y.Z</code>. Бинарники пишутся в
-    <code>build/apps/</code>; среди них есть <code>tier-vanity</code>, который в пакет не входит.
+    Сборки сообщают версию <code>0.0.0</code>; настоящую версию несут только релизные сборки, ей передают
+    <code>-DTIER_VERSION_OVERRIDE=X.Y.Z</code>. Бинарники пишутся в <code>build/apps/</code>; среди них есть
+    <code>tier-vanity</code>, который в пакет не входит. Проверки CI, сквозные тесты в Docker и сборка
+    при малом объёме памяти описаны в
+    <a href="https://github.com/tier-org/tier-core/blob/main/docs/build.md" target="_blank" rel="noopener noreferrer">docs/build.md</a>.
   </p>
 </section>
 
@@ -192,8 +212,9 @@ sudo rm -rf /etc/tier</code></pre>
   <p>Если вы ставили из PPA, удалите также репозиторий:</p>
   <pre><code>sudo add-apt-repository --remove ppa:geekfoundation/tier</code></pre>
   <p>
-    Ни одна из команд не удаляет состояние: идентичность узла в <code>/var/lib/tier</code> и данные
-    агента в <code>/var/lib/tier-agent</code> остаются на диске. Прежде чем удалять или переносить их,
+    Ни одна из команд не удаляет состояние: идентичность узла, почтовый ящик и хранилище монет в
+    <code>/var/lib/tier</code>, данные агента в <code>/var/lib/tier-agent</code>, а также ключи
+    <code>tier</code> и кошелёк каждого пользователя в <code>~/.tier</code> остаются на диске. Прежде чем удалять или переносить их,
     прочитайте <a href="/{{ lang }}/docs/identity/">Модель идентичности</a>.
   </p>
 </section>

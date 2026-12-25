@@ -1,7 +1,7 @@
 ---
 layout: docs.njk
 title: "身份模型 - Tier 文档"
-description: "Tier 身份如何运作：Ed25519 密钥、节点与用户身份、设备凭证、用户目录以及所用算法。"
+description: "Tier 身份如何运作：Ed25519 密钥、节点、客户端与托管用户身份、客户端密钥库、设备凭证、用户目录以及所用算法。"
 currentPage: "docs"
 docSlug: "identity"
 pageH1: "身份模型"
@@ -17,7 +17,7 @@ pageH1: "身份模型"
   <ul>
     <li><strong>自证明 ID。</strong>ID 是 Ed25519 公钥的 SHA-256 哈希。任何人都可以通过哈希来检查某个密钥是否属于某个 ID；无需第三方为这种绑定担保。</li>
     <li><strong>每个身份一个种子。</strong>一个 32 字节的秘密种子即可重建整个身份：签名密钥和两个长期加密密钥。</li>
-    <li><strong>两层结构。</strong><em>节点</em>身份属于设备，负责传输和加密。<em>用户</em>身份是人们通信的对象；节点托管用户身份，并用已签名的凭证证明自己可以代表其行事。</li>
+    <li><strong>密钥留在使用它的地方。</strong><em>节点</em>身份属于设备，负责传输。<code>tier</code> 即时通讯工具和钱包的<em>客户端</em>身份保存在客户端自己的密钥库中；节点从不持有它们。<code>tier-agent</code> 和 <code>tierctl</code> 使用的<em>托管用户</em>由节点保存，节点用已签名的凭证证明自己可以代表其行事。</li>
     <li><strong>网络绑定。</strong>每条已签名的声明都包含网络名称，因此无法在另一个网络中重放。</li>
     <li><strong>带外核验。</strong>网络中没有任何东西表明某个 ID 属于某个特定的人。请通过另一个可信渠道比对完整 ID。</li>
   </ul>
@@ -86,16 +86,30 @@ pageH1: "身份模型"
   </p>
 </section>
 
-<section id="users">
-  <h2>用户身份</h2>
+<section id="clients">
+  <h2>客户端身份</h2>
   <p>
-    用户身份是一对独立于任何设备的 Ed25519 密钥。即时通讯工具显示为“您的 id”的、联系人保存的，以及
-    <code>tier-agent</code> 收集器地址所指向的，都是它。其 ID 的计算方式相同：<code>SHA-256(用户公钥)</code>。
+    <code>tier</code> 客户端自行保存其身份：即时通讯身份位于 <code>~/.tier/messenger/keystore/</code>，钱包身份位于
+    <code>~/.tier/wallet/keystore/</code>（如果设置了 <code>$TIER_HOME</code>，则位于其下）。每个身份是一个 32 字节
+    种子，派生密钥与上文相同，并使用 ChaCha20-Poly1305 密封，密钥由您的口令经 PBKDF2-HMAC-SHA256（262,144 次迭代）
+    派生。
+  </p>
+  <ul>
+    <li>客户端地址是 Ed25519 公钥本身的地址形式，而不是其哈希（参见<a href="/{{ lang }}/docs/addresses/#kinds">地址</a>）。对于钱包，同一个密钥拥有币。</li>
+    <li>客户端自行密封并签名每条消息。它连接到其节点的网关套接字并证明自己持有该密钥；随后节点把发往该密钥的消息路由给它，并在客户端离开期间把消息保存在邮箱中。</li>
+    <li>客户端身份不与节点绑定：同一个密钥库可以与同一网络中的任何节点配合使用。</li>
+  </ul>
+</section>
+
+<section id="users">
+  <h2>托管用户身份</h2>
+  <p>
+    托管用户是节点为其管理套接字上的应用保存的一对 Ed25519 密钥。<code>tier-agent</code> 收集器地址所指向的就是它。
+    其 ID 的计算方式相同：<code>SHA-256(用户公钥)</code>。
   </p>
   <p>
     节点以种子文件形式托管用户身份，路径为 <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code>（权限
-    <code>0600</code>）。如果节点上没有用户身份，<code>tier-messenger</code> 会创建一个；
-    <code>tierctl user add [seed]</code> 创建或导入一个；<code>tierctl user rm</code> 停止托管。一个节点可以托管多个
+    <code>0600</code>）。<code>tierctl user add [seed]</code> 创建或导入一个；<code>tierctl user rm</code> 停止托管。一个节点可以托管多个
     用户，同一个用户也可以通过导入相同的种子托管在多个节点上。
   </p>
 
@@ -122,7 +136,7 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
 
   <h3 id="directory">用户目录</h3>
   <p>
-    为了以用户身份可被访问，节点会把每个有在线订阅者（例如已打开的即时通讯工具）的托管用户，登记到负责该用户 ID
+    为了以用户身份可被访问，节点会把每个有在线订阅者（例如正在运行的 <code>tier-agent</code> 收集器）的托管用户，登记到负责该用户 ID
     的通信节点上。适用与在线记录相同的 rendezvous hashing 和双副本放置（参见
     <a href="/{{ lang }}/docs/network/#discovery">发现</a>）。
   </p>
@@ -130,7 +144,7 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
     <li>登记信息包含用户公钥和设备凭证。设备 ID 不作为字段传递：通信节点从已认证的连接中获取它并据此验证凭证，因此节点无法登记不受其控制的设备。</li>
     <li>登记是短期租约：20 秒，在用户有在线订阅者期间每 7 秒续期一次。正常关闭时会发送显式的注销。如果节点宕机，用户最多在 20 秒内变为离线。</li>
     <li>查询返回该用户已登记的设备 ID，最多 64 个。发给用户的消息会分发到其所有在线设备。</li>
-    <li><code>tierctl status</code> 和即时通讯工具正是据此判断用户是 <code>online</code>、<code>offline</code> 还是 <code>unknown</code>。</li>
+    <li><code>tierctl status</code> 正是据此判断用户是 <code>online</code>、<code>offline</code> 还是 <code>unknown</code>。</li>
   </ul>
 </section>
 
@@ -142,9 +156,10 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
     </thead>
     <tbody>
       <tr><td><code>tierd</code></td><td>节点身份，<code>/var/lib/tier/node_key</code>。</td></tr>
-      <tr><td><code>tier-messenger</code></td><td>节点托管的用户，位于 <code>/var/lib/tier/users/</code>。用 <code>--as &lt;user-id&gt;</code> 选择。</td></tr>
+      <tr><td><code>tier messenger</code></td><td>客户端身份，位于 <code>~/.tier/messenger/keystore/</code>，按标签选择。</td></tr>
+      <tr><td><code>tier wallet</code></td><td>客户端身份，位于 <code>~/.tier/wallet/keystore/</code>，按标签选择；该密钥拥有币。</td></tr>
       <tr><td><code>tier-agent</code></td><td>自己的用户身份，来自其配置中的 <code>seed_file</code>（<code>/var/lib/tier-agent/agent-agent.seed</code> 或 <code>agent-collector.seed</code>）。<code>tier-agent id</code> 会打印它。</td></tr>
-      <tr><td><code>tier-vanity</code></td><td>离线生成新种子；用 <code>tierctl user add &lt;seed&gt;</code> 导入。</td></tr>
+      <tr><td><code>tier-vanity</code></td><td>离线生成种子，按 ID 地址匹配；用 <code>tierctl user add &lt;seed&gt;</code> 导入。</td></tr>
     </tbody>
   </table>
 </section>
@@ -153,8 +168,8 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
   <h2>备份与迁移身份</h2>
   <ul>
     <li>种子就是身份。副本即可充当该身份；丢失的种子无法恢复。</li>
-    <li>备份 <code>/var/lib/tier/node_key</code>、<code>/var/lib/tier/users/</code>，代理还需备份 <code>/var/lib/tier-agent/*.seed</code>。把备份当作秘密保管。</li>
-    <li>要把用户迁移到另一个节点，在那里用 <code>tierctl user add &lt;seed&gt;</code> 导入其种子。要迁移节点，请在首次启动前恢复 <code>node_key</code>；否则会创建新身份。</li>
+    <li><code>sudo tierctl backup</code> 把节点密钥、托管用户、代理密钥以及每个系统用户的 <code>tier</code> 密钥库和钱包数据库打包进一个加密文件（参见<a href="/{{ lang }}/docs/administration/#backups">备份</a>）。把备份当作秘密保管。</li>
+    <li>要迁移 <code>tier</code> 身份，在新机器上复制其密钥库（或恢复备份）。要迁移托管用户，用 <code>tierctl user add &lt;seed&gt;</code> 导入其种子。要迁移节点，请在首次启动前恢复 <code>node_key</code>；否则会创建新身份。</li>
     <li>身份层没有吊销机制。如果种子泄露，请停止使用该身份，并通过可信渠道把新 ID 告诉您的联系人。</li>
   </ul>
 </section>
@@ -169,12 +184,13 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
       <tr><td>签名</td><td>Ed25519</td></tr>
       <tr><td>标识符</td><td>Ed25519 公钥的 SHA-256</td></tr>
       <tr><td>密钥派生</td><td>HKDF-SHA256</td></tr>
+      <tr><td>客户端密钥库</td><td>PBKDF2-HMAC-SHA256（262,144 次迭代）和 ChaCha20-Poly1305</td></tr>
       <tr><td>密钥协商</td><td>X25519</td></tr>
       <tr><td>密钥封装</td><td>ML-KEM-768</td></tr>
       <tr><td>认证加密</td><td>ChaCha20-Poly1305</td></tr>
       <tr><td>传输</td><td>QUIC + TLS 1.3，密钥交换 <code>X25519MLKEM768</code>，回退到 <code>X25519</code></td></tr>
       <tr><td>传输证书</td><td>使用 Ed25519 的自签名 X.509 v3</td></tr>
-      <tr><td>地址编码</td><td>bech32m（BIP 350），隐式前缀 <code>tier</code></td></tr>
+      <tr><td>地址编码</td><td>bech32m（BIP 350），隐式前缀 <code>tier</code>，多签地址为 <code>tierm</code></td></tr>
       <tr><td>随机数</td><td>系统 CSPRNG</td></tr>
     </tbody>
   </table>

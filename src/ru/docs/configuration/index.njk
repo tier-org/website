@@ -32,7 +32,8 @@ pageH1: "Конфигурация"
   <h2>Формат файла</h2>
   <p>
     Поддерживается небольшое подмножество TOML: комментарии <code>#</code> (в том числе после значения),
-    скаляры <code>key = "value"</code> и строчные массивы строк <code>["a", "b"]</code>.
+    скаляры <code>key = "value"</code>, строчные массивы строк <code>["a", "b"]</code> и секции
+    <code>[table]</code> (см. <a href="#sections">Необязательные секции</a>).
   </p>
 </section>
 
@@ -46,12 +47,12 @@ pageH1: "Конфигурация"
       <tr>
         <td><code>preset</code></td>
         <td><code>TIER_PRESET</code></td>
-        <td>Именованный набор ролей: <code>client</code> (по умолчанию), <code>validator</code> или экспериментальный <code>ganesha</code>. Рекомендуемый способ задать роли. См. <a href="/{{ lang }}/docs/network/#presets">Пресеты</a>.</td>
+        <td>Именованный набор ролей: <code>client</code> (по умолчанию), <code>validator</code> или <code>ganesha</code> (только собственные узлы фонда). Рекомендуемый способ задать роли. См. <a href="/{{ lang }}/docs/network/#presets">Пресеты</a>.</td>
       </tr>
       <tr>
         <td><code>roles</code></td>
         <td><code>TIER_ROLES</code></td>
-        <td>Явный список ролей из <code>client</code>, <code>validator</code>, <code>keeper</code>, <code>transmitter</code>, <code>communicator</code>. Если не задан - обычный клиент. Если заданы и <code>preset</code>, и <code>roles</code>, побеждает пресет, а <code>roles</code> игнорируется с предупреждением в логе.</td>
+        <td>Явный список ролей из <code>client</code>, <code>validator</code>, <code>keeper</code>, <code>transmitter</code>, <code>communicator</code>, <code>witness</code>. Если не задан - обычный клиент. Если заданы и <code>preset</code>, и <code>roles</code>, побеждает пресет, а <code>roles</code> игнорируется с предупреждением в логе.</td>
       </tr>
       <tr>
         <td><code>network</code></td>
@@ -122,7 +123,7 @@ TIER_ARGS=run 7777 2001:db8::10 7777</code></pre>
   </p>
   <ul>
     <li><code>tierd.client.toml</code>: краевой узел, только исходящие подключения (по умолчанию).</li>
-    <li><code>tierd.validator.toml</code>: пресет валидатора.</li>
+    <li><code>tierd.validator.toml</code>: пресет валидатора, роли client, validator, keeper, transmitter и communicator. Роль хранителя хранит записи, только когда узел входит в комитет.</li>
   </ul>
   <p>
     Они перезаписываются при каждом обновлении, и демон их никогда не читает. Скопируйте нужный на место
@@ -140,7 +141,40 @@ sudo systemctl restart tierd</code></pre>
     </thead>
     <tbody>
       <tr><td><code>TIER_ID_FILE</code></td><td><code>tierd</code></td><td>Путь к seed идентичности узла. Юнит из пакета задаёт <code>/var/lib/tier/node_key</code>. Без неё используется <code>$XDG_STATE_HOME/tier/node_key</code> или <code>~/.local/state/tier/node_key</code>.</td></tr>
-      <tr><td><code>TIER_ADMIN_SOCK</code></td><td><code>tierctl</code></td><td>Путь к сокету администрирования; по умолчанию <code>/run/tierd/tierd.sock</code>.</td></tr>
+      <tr><td><code>TIER_ADMIN_SOCK</code></td><td><code>tierd</code>, <code>tierctl</code></td><td>Путь к сокету администрирования; по умолчанию <code>/run/tierd/tierd.sock</code>.</td></tr>
+      <tr><td><code>TIER_CLIENT_SOCK</code></td><td><code>tierd</code>, <code>tier</code></td><td>Путь к клиентскому сокету-шлюзу; по умолчанию <code>/run/tierd/client.sock</code>.</td></tr>
+      <tr><td><code>TIER_GENESIS</code></td><td><code>tierd</code>, <code>tier</code></td><td>Файл генезиса; по умолчанию <code>/usr/share/tier/genesis/&lt;network&gt;.json</code>.</td></tr>
+      <tr><td><code>TIER_WITNESSES</code></td><td><code>tierd</code></td><td>Список разрешённых свидетелей в частной сети: 64-hex ID узлов через запятую. В <code>mainnet</code> и <code>testnet</code> игнорируется.</td></tr>
     </tbody>
   </table>
+</section>
+
+<section id="sections">
+  <h2>Необязательные секции</h2>
+  <p>
+    Секции-таблицы должны идти в конце <code>tierd.toml</code>: каждый ключ после строки
+    <code>[table]</code> относится к этой таблице.
+  </p>
+  <h3 id="payments">Платежи и шард</h3>
+  <p>
+    Ничего задавать не нужно. С генезисом из пакета роль валидатора включает платёжный слой с хранилищем
+    монет в <code>/var/lib/tier/coins</code>, а узел, чей ключ входит в комитет 0, голосует и ведёт шард
+    реестра с журналом в <code>/var/lib/tier/shard.db</code>. Переопределяйте пути, только если это
+    необходимо:
+  </p>
+  <pre><code>[payments]
+store = "/var/lib/tier/coins"
+
+[shard]
+log = "/var/lib/tier/shard.db"</code></pre>
+  <h3 id="witness">Свидетель</h3>
+  <p>
+    Эндпоинт статуса свидетеля, только для узлов фонда из списка разрешённых. Он работает, только если эта
+    секция есть, у узла есть роль witness и его ID есть в списке разрешённых для сети; иначе секция
+    игнорируется. Он отдаёт JSON по адресу <code>http://&lt;listen&gt;:&lt;port&gt;/status</code> по
+    обычному HTTP без контроля доступа: закройте его файрволом и публикуйте через обратный прокси.
+  </p>
+  <pre><code>[witness]
+listen = "::"   # "::" or "0.0.0.0" for all interfaces, or one address
+port = 7776</code></pre>
 </section>

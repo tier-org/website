@@ -1,7 +1,7 @@
 ---
 layout: docs.njk
 title: "首次运行 - Tier 文档"
-description: "启动 Tier 节点，确认它已加入网络，并发送第一条消息。"
+description: "启动 Tier 节点，确认它已加入网络，创建客户端身份，并发送第一条消息。"
 currentPage: "docs"
 docSlug: "first-run"
 pageH1: "首次运行"
@@ -21,7 +21,7 @@ pageH1: "首次运行"
   </p>
   <pre><code>sudoedit /etc/tier/tierd.toml</code></pre>
   <p>
-    如需运行可访问的基础设施或加入私有网络，请先阅读<a href="/{{ lang }}/docs/network/">网络与角色</a>和
+    如需运行可访问的基础设施，参见<a href="/{{ lang }}/docs/validator/">运行验证者</a>；如需加入私有网络，参见
     <a href="/{{ lang }}/docs/configuration/">配置</a>。
   </p>
 </section>
@@ -29,58 +29,58 @@ pageH1: "首次运行"
 <section>
   <h2>2. 启动节点</h2>
   <pre><code>sudo systemctl start tierd
-systemctl status tierd</code></pre>
+systemctl status tierd
+journalctl -u tierd -f</code></pre>
   <p>
     首次启动时，<code>tierd</code> 生成其 Ed25519 身份，并把 32 字节的种子保存到
-    <code>/var/lib/tier/node_key</code>。这个种子是节点在网络中的永久名称，请备份它（参见
-    <a href="/{{ lang }}/docs/identity/#backups">身份模型</a>）。节点通过编译在二进制文件中的主网种子加入网络，
-    并通过 gossip 了解其余成员。
+    <code>/var/lib/tier/node_key</code>。节点通过编译在二进制文件中的主网种子加入网络，并通过 gossip 了解其余成员。
   </p>
-  <p>查看日志：</p>
-  <pre><code>journalctl -u tierd -f</code></pre>
 </section>
 
 <section>
   <h2>3. 检查节点</h2>
-  <p>
-    <code>tierctl</code> 通过本地管理套接字 <code>/run/tierd/tierd.sock</code> 与守护进程通信。在软件包安装
-    中，该套接字权限为 <code>0660</code>，属于服务的动态账户，因此请以 root 身份运行 <code>tierctl</code> 和
-    <code>tier-messenger</code>。
-  </p>
   <pre><code>sudo tierctl id
 sudo tierctl peers</code></pre>
   <p>
-    <code>tierctl id</code> 打印节点的对等体 ID：64 个十六进制字符，即其 Ed25519 公钥的 SHA-256 哈希。
-    <code>tierctl peers</code> 报告本节点本地成员视图中的计数，并列出基础设施对等体。只有
-    <code>client</code> 角色的对等体只做汇总、不逐一列出；这些计数是本地的，而不是全网统计。
+    <code>tierctl</code> 使用管理套接字 <code>/run/tierd/tierd.sock</code>，在软件包安装中只有 root 可以访问。
+    <code>tierctl id</code> 打印节点的对等体 ID；<code>tierctl peers</code> 报告本节点本地成员视图中的计数，并列出
+    基础设施对等体。只有客户端角色的对等体只计数、不逐一列出。
   </p>
 </section>
 
 <section>
-  <h2>4. 发送消息</h2>
-  <p>启动即时通讯工具：</p>
-  <pre><code>sudo tier-messenger</code></pre>
+  <h2>4. 创建身份</h2>
   <p>
-    如果节点上还没有用户身份，即时通讯工具会创建一个。用户身份与节点身份是分开的：人们与之通信的是用户身份，
-    节点只是托管它（参见<a href="/{{ lang }}/docs/identity/">身份模型</a>）。
+    <code>tier</code> 客户端自行保管密钥，用口令加密后保存在 <code>~/.tier</code> 中；节点从不持有它们。创建一次
+    即时通讯身份：
   </p>
+  <pre><code>tier messenger id new alice    # asks for a passphrase, prints your Tier address</code></pre>
+  <p>
+    把打印出的地址告诉您想联系的人。<code>tier messenger id show alice</code> 会再次打印它。请备份
+    <code>~/.tier</code>：丢失的身份无法恢复。
+  </p>
+</section>
+
+<section>
+  <h2>5. 发送消息</h2>
+  <pre><code>tier messenger alice           # asks for the passphrase once per session</code></pre>
   <ol>
-    <li>输入 <code>:profile</code> 查看您的用户 ID 及其地址形式。把其中任意一个告诉您想联系的人。</li>
-    <li>输入 <code>:contacts/add</code>，填写对方 64 位十六进制用户 ID 或 Tier 地址，然后填写可选的名称。</li>
-    <li>通过另一个可信渠道与对方核对完整 ID。应用内的“已验证”标记只是提醒，并不是身份核验。</li>
+    <li>输入 <code>:contacts/add</code>，填写对方的 Tier 地址，然后填写可选的名称。地址校验和会拒绝输错的地址。</li>
+    <li>通过另一个可信渠道与对方核对完整地址。应用内的“已验证”标记只是提醒，并不是身份核验。</li>
     <li>选择联系人，按 <code>i</code> 或 <code>Enter</code> 开始输入，按 <code>Enter</code> 发送。<code>Esc</code> 返回普通模式，<code>:q</code> 退出。</li>
   </ol>
   <p>
-    双方必须同时在线：网络不会为离线接收方保存消息。对勾表示接收方节点已将消息送达在线订阅者，并不是已读回执。
-    完整界面见<a href="/{{ lang }}/docs/messenger/">即时通讯</a>。
+    接收方不必在线：消息会在其节点的邮箱中或由存储者（keeper）保存，直到其客户端连接。<code>✓</code> 表示接收方的
+    客户端已收到并保存该消息，并不是已读回执。参见<a href="/{{ lang }}/docs/messenger/">即时通讯</a>。
   </p>
 </section>
 
 <section>
   <h2>下一步</h2>
   <ul>
+    <li><a href="/{{ lang }}/docs/wallet/">钱包</a>：持有和发送币。</li>
     <li><a href="/{{ lang }}/docs/agent/">代理</a>：从其他节点收集主机遥测数据。</li>
-    <li><a href="/{{ lang }}/docs/administration/">管理</a>：服务、管理套接字、托管用户、备份。</li>
+    <li><a href="/{{ lang }}/docs/administration/">管理</a>：服务、套接字、备份。</li>
     <li><a href="/{{ lang }}/docs/installation/#updating">更新</a>：保持节点为最新版本。</li>
   </ul>
 </section>

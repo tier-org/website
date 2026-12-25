@@ -1,32 +1,35 @@
 ---
 layout: base.njk
 title: "即时通讯 - Tier"
-description: "Tier Messenger 是一款通过 Tier 收发端对端加密消息的终端应用。"
+description: "Tier Messenger 是一款通过 Tier 收发端对端加密消息的终端应用，密钥保留在您这一侧，并可向离线接收方传递消息。"
 currentPage: "messenger"
 ---
 
 <h1>即时通讯</h1>
 <p class="project-description">
-  Tier Messenger 是一款由键盘操作的终端应用，用于 Tier 用户之间的端对端加密消息。
+  Tier Messenger 是一款由键盘操作的终端应用，用于 Tier 用户之间的端对端加密消息。它与钱包一起，是
+  <code>tier</code> 客户端的一部分。
 </p>
 
 <section>
-  <h2>连接与身份</h2>
+  <h2>身份在您这一侧</h2>
   <p>
-    Messenger 通过 Unix 管理套接字连接本地 <code>tierd</code> 进程。守护进程必须正在运行，并连接到与其他参与者相同的
-    Tier 网络。
+    您的密钥保留在客户端，保存在 <code>~/.tier</code> 中，并用口令加密。客户端自行密封和签名每条消息，并通过本地
+    <code>tierd</code> 网关套接字接入网络；节点只传送密封消息。
   </p>
   <p>
-    用户身份托管在节点上，由 64 位十六进制 ID 标识。如果节点上没有身份，Messenger 可以创建一个。要添加联系人，请输入
-    对方的完整 ID，并通过另一个可信渠道与对方核对。本地的“已验证”标记只是提醒，并不能独立核验身份。
+    您的 Tier 地址就是带校验和形式的公钥，因此输错的地址会被拒绝。请通过另一个可信渠道与联系人核对其完整地址。
+    本地的“已验证”标记只是提醒，并不能独立核验身份。
   </p>
+  <pre><code>tier messenger id new alice    # create an identity, print your address
+tier messenger alice           # start the messenger</code></pre>
 </section>
 
 <section>
   <h2>加密与认证</h2>
   <p>
-    发送前，Messenger 用接收方公布的加密密钥密封消息，并用发送方的 Ed25519 身份密钥签署信封。签名认证发送方，并防止
-    信封被篡改。中继消息的通信节点转发的是密文，而不是明文。
+    每条消息都针对接收方的密钥密封，并用发送方的 Ed25519 身份密钥签名。签名认证发送方，并防止消息被篡改。传送消息的
+    节点和通信节点看到的是密文，而不是明文。
   </p>
   <p>
     发送方为每条消息选择加密套件。默认是 <code>hybrid</code>。
@@ -50,27 +53,23 @@ currentPage: "messenger"
 <section>
   <h2>传递</h2>
   <p>
-    客户端借助通信节点查询在线状态来发现接收方。Messenger 首先尝试直接传递；如果失败，通信节点可以中继密封消息。
-    传递是尽力而为且仅在线的。接收方的 Messenger 或该用户的其他在线订阅者必须处于连接状态才能收到消息。
+    接收方不必在线。发给离线接收方的消息会在接收方节点的邮箱中等待，或由存储者（keeper）保存最多 30 天，并在接收方的
+    客户端连接时送达。双方都在线时，消息在可能时直接在节点之间传输，否则经由通信节点中继。
   </p>
   <p>
-    送达对勾表示在线订阅者已收到消息，并不是已读回执。网络不会为离线用户排队保存消息。
+    对勾表示接收方的客户端已收到并保存该消息，并不是已读回执。
   </p>
 </section>
 
 <section>
-  <h2>本地数据与使用</h2>
+  <h2>本地数据</h2>
   <p>
-    联系人、显示名称、设置和会话历史保存在本地 SQLite 数据库中。Messenger 不加密该数据库；请使用操作系统账户安全措施
-    或磁盘加密保护本地历史。数据库默认位于 <code>~/.local/share/tier-messenger/store.db</code>。
+    联系人、显示名称、设置和会话历史保存在本地 SQLite 数据库 <code>~/.tier/messenger/&lt;network&gt;.db</code> 中。
+    Messenger 不加密该数据库；请使用操作系统账户安全措施或磁盘加密保护本地历史。
   </p>
   <p>
     界面使用键盘导航。按 <code>?</code> 查看应用内帮助；<code>:</code> 打开命令行，<code>:q</code> 退出。用
-    <code>:contacts/add</code> 添加联系人，用 <code>:profile</code> 显示您的用户 ID。
-  </p>
-  <p>
-    用 <code>sudo tier-messenger</code> 启动客户端。要显式选择身份，请使用
-    <code>sudo tier-messenger --as &lt;64-hex-user-id&gt;</code>。
+    <code>:contacts/add</code> 添加联系人，用 <code>:profile</code> 显示您的地址。
   </p>
   <p>
     完整文档：<a href="/cn/docs/messenger/">即时通讯</a>、

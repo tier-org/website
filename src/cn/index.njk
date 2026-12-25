@@ -50,7 +50,8 @@ description: "用于端对端加密消息、零知识支付、遥测和数据传
     </div>
   </div>
   <p>
-    目前网络传递加密消息和遥测数据。零知识支付、付费角色和计算仍在设计中：参见
+    目前网络传递加密消息（也可送达离线接收方）和遥测数据。支付已进入第一阶段（透明阶段），并支持多签钱包：参见
+    <a href="/cn/docs/payments/">支付</a>。零知识支付、付费角色和计算仍在设计中：参见
     <a href="/cn/docs/philosophy/">理念</a>和<a href="/cn/docs/zk-payments/">零知识支付</a>。
   </p>
 </section>
@@ -87,14 +88,16 @@ description: "用于端对端加密消息、零知识支付、遥测和数据传
   <p class="footnote">* 开发中。请在 <a href="https://github.com/tier-org/tier-core/releases" target="_blank" rel="noopener noreferrer">GitHub</a> 上关注最新版本。</p>
   <p><a href="/cn/network/">网络架构、协议、安全性和角色</a></p>
   <p><a href="https://explorer.tier.org/" target="_blank" rel="noopener noreferrer">网络浏览器：验证者与节点在线时间</a></p>
+  <p><a href="/cn/docs/validator/">运行验证者</a></p>
 </section>
 
 <section>
   <h2>软件</h2>
   <ul>
     <li><a href="/cn/agent/">Tier Agent</a> 收集主机遥测数据并将其发送到网络上的收集器。</li>
-    <li><a href="/cn/messenger/">Tier Messenger</a> 为 Tier 用户提供端对端加密消息。</li>
-    <li><a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">Tier Core</a> 包含节点、CLI、协议和共享库。</li>
+    <li><a href="/cn/messenger/">Tier Messenger</a> 为 Tier 用户提供端对端加密消息，密钥保留在您这一侧。</li>
+    <li><a href="/cn/docs/wallet/">Tier Wallet</a> 持有和发送币，并运行多签钱包。</li>
+    <li><a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">Tier Core</a> 包含节点、<code>tier</code> 客户端、CLI、协议和共享库。</li>
   </ul>
 </section>
 

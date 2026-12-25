@@ -1,14 +1,14 @@
 ---
 layout: docs.njk
 title: "网络与角色 - Tier 文档"
-description: "Tier 节点、角色与预设、发现、NAT 穿透、中继和传递保证。"
+description: "Tier 节点、角色与预设、存储者、见证者、发现、NAT 穿透、中继、离线传递和网络隔离。"
 currentPage: "docs"
 docSlug: "network"
 pageH1: "网络与角色"
 ---
 
 <p>
-  本页描述目前已实现的网络，并非计划中的支付或存储服务的规范。
+  本页描述目前已实现的网络。支付见<a href="/{{ lang }}/docs/payments/">支付</a>。
 </p>
 
 <section>
@@ -36,10 +36,11 @@ pageH1: "网络与角色"
     </thead>
     <tbody>
       <tr><td><code>client</code></td><td>默认角色。主动连接基础设施，从不被连接。可在 NAT 后工作，不需要开放入站端口。</td></tr>
-      <tr><td><code>communicator</code></td><td>可访问的基础设施。保存短期在线记录以便客户端互相发现，协调 NAT 打洞，并在无法建立直接连接时中继密封消息。中继只转发密文，永远拿不到消息内容。它不是邮箱：发送方和接收方必须同时在线。</td></tr>
-      <tr><td><code>validator</code></td><td>仅作拓扑标记。支付验证尚未实现，自行声明的验证者角色不授予任何支付权限；该权限将来自另行批准的验证者集合。计划中的角色见<a href="/{{ lang }}/docs/zk-payments/#validators">零知识支付</a>。</td></tr>
-      <tr><td><code>keeper</code></td><td>为持久存储定义。该服务尚未实现。</td></tr>
+      <tr><td><code>communicator</code></td><td>可访问的基础设施。保存短期在线记录以便客户端互相发现，协调 NAT 打洞，并在无法建立直接连接时中继密封消息。中继只转发密文，永远拿不到消息内容。它不是邮箱：离线传递由接收方的节点和存储者（keeper）完成。</td></tr>
+      <tr><td><code>validator</code></td><td>骨干节点。只有当其密钥属于网络创世中指定的委员会时，才会对支付投票；角色本身不授予任何支付权限。参见<a href="/{{ lang }}/docs/payments/#committee">委员会与最终性</a>。</td></tr>
+      <tr><td><code>keeper</code></td><td>为他人存储数据：多签币和包裹，以及发给离线接收方的消息。只在委员会的验证者上起作用；在其他节点上该角色不做任何事。参见<a href="#keepers">存储者</a>。</td></tr>
       <tr><td><code>transmitter</code></td><td>为区块中继定义。该服务尚未实现。</td></tr>
+      <tr><td><code>witness</code></td><td>网络观察者，只在基金会白名单中的节点上运行。参见<a href="#witnesses">见证者</a>。</td></tr>
     </tbody>
   </table>
   <p>
@@ -60,13 +61,14 @@ pageH1: "网络与角色"
     </thead>
     <tbody>
       <tr><td><code>client</code></td><td>client</td><td>默认的边缘节点。</td></tr>
-      <tr><td><code>validator</code></td><td>client, validator, transmitter, communicator</td><td>骨干节点，同时服务客户端之间的消息：在线状态、打洞信令、中继兜底。</td></tr>
-      <tr><td><code>ganesha</code></td><td>所有角色</td><td>实验性，由项目方运营，用于在主网上试用新角色。普通节点请勿使用。</td></tr>
+      <tr><td><code>validator</code></td><td>client, validator, keeper, transmitter, communicator</td><td>骨干节点，同时服务客户端之间的消息：在线状态、打洞信令、中继兜底。加入委员会后成为存储者。</td></tr>
+      <tr><td><code>ganesha</code></td><td>所有角色</td><td>仅限基金会自己的节点：新角色先在这里运行，然后才进入 <code>validator</code>。请勿在您的节点上使用。</td></tr>
     </tbody>
   </table>
   <p>
     验证者必须可访问：可路由的地址和开放的 UDP 端口，不能在 NAT 后。保持其始终在线且低延迟。显式的
-    <code>roles</code> 是预设的高级替代方案；参见<a href="/{{ lang }}/docs/configuration/">配置</a>。
+    <code>roles</code> 是预设的高级替代方案；参见<a href="/{{ lang }}/docs/configuration/">配置</a>。要运行验证者，请按照
+    <a href="/{{ lang }}/docs/validator/">运行验证者</a>操作。
   </p>
   <p>
     骨干节点的可访问性和在线时间可在<a href="https://explorer.tier.org/" target="_blank" rel="noopener noreferrer">网络浏览器</a>中查看。
@@ -94,9 +96,52 @@ pageH1: "网络与角色"
       会中继端对端密封的消息。
     </li>
   </ul>
+</section>
+
+<section id="offline-delivery">
+  <h2>离线传递</h2>
   <p>
-    应用消息仅在线传递。消息到达时，接收方应用必须已连接并已订阅；网络不会为离线用户保留消息。即时通讯中的
-    送达回执表示已送达在线订阅者，而不表示对方已阅读。
+    <code>tier</code> 客户端通过网关套接字连接到它自己的节点，即其归属节点。来自 <code>tier</code> 客户端的消息
+    （即时通讯消息和钱包包裹）可以送达离线的接收方：
+  </p>
+  <ul>
+    <li>接收方的归属节点把消息保存在其邮箱中，直到接收方的客户端连接。</li>
+    <li>如果发送方节点无法在 20 秒内把消息交给接收方的归属节点（找不到归属节点，或其连接断开后未能及时恢复），消息会交给接收方的存储者。当发送方节点完全没有路由时，发送方客户端会自行把消息交给存储者。</li>
+    <li>存储者最多保存消息 30 天。接收方的客户端在连接时以及连接期间每分钟取回一次消息，然后将其从存储者处删除。</li>
+    <li>只有当归属节点的 QUIC 栈确认收到后，消息才算已交付。写入一个先断开的连接中的消息会被重新发送；如果再次失败，则由存储者保存。在收到 <code>SIGTERM</code> 或 <code>SIGINT</code> 而停止的节点会关闭其连接，因此其对等体会立即停止向它发送。</li>
+  </ul>
+  <p>
+    使用节点管理套接字的应用（例如 <code>tier-agent</code>）仅在线传递：消息到达时接收方必须已连接。即时通讯中的
+    回执表示接收方的客户端已保存该消息，而不表示有人已阅读。
+  </p>
+</section>
+
+<section id="keepers">
+  <h2>存储者</h2>
+  <p>
+    存储者（keeper）按需为他人存储数据：多签的币（支付给它的已认证转账）、它已执行的付款部分、其签名者留下的包裹、
+    发给曾离线的接收方的消息，以及客户端要求保存的其他记录。只有委员会的验证者才能成为存储者。
+    <code>validator</code> 预设包含该角色；在委员会之外的节点上它不做任何事，显式的 <code>roles</code> 列表需要包含
+    <code>keeper</code> 才能达到同样效果。
+  </p>
+  <p>
+    每条记录由按 rendezvous hashing 在存储者集合上对其接收方排名最高的 7 个存储者保存，存储者之间相互同步。
+    记录是已签名的对象，因此存储者可能丢失记录，但无法伪造记录；读取和删除由接收方签名。目前存储免费。
+  </p>
+</section>
+
+<section id="witnesses">
+  <h2>见证者</h2>
+  <p>
+    见证者（witness）是基金会在自己节点上运行的网络观察者。它每分钟通过每个基础设施节点公布的每个地址探测该节点：
+    建立一个短暂的 QUIC 连接，检查节点能否证明预期的身份，记录握手时间，然后关闭连接。结果用于公开状态页面
+    <a href="https://explorer.tier.org/" target="_blank" rel="noopener noreferrer">explorer.tier.org</a>。
+  </p>
+  <p>
+    只有网络编译内置白名单中的节点 ID 才能成为见证者；所有节点都会忽略其他节点上的该角色。白名单中的节点只有在
+    具备该角色且配置中有 <code>[witness]</code> 段时才运行见证者（参见<a href="/{{ lang }}/docs/configuration/#witness">配置</a>）。
+    在私有网络中，<code>TIER_WITNESSES</code>（以逗号分隔的 64 位十六进制节点 ID）替代白名单；在
+    <code>mainnet</code> 和 <code>testnet</code> 上它会被忽略。
   </p>
 </section>
 

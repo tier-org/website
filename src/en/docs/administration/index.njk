@@ -1,7 +1,7 @@
 ---
 layout: docs.njk
 title: "Administration - Tier Docs"
-description: "Operate a Tier node: systemd service, sandboxing, admin socket, tierctl, hosted users, and backups."
+description: "Operate a Tier node: systemd service, sandboxing, admin and client sockets, mailbox, tierctl, hosted users, and backup and restore."
 currentPage: "docs"
 docSlug: "administration"
 pageH1: "Administration"
@@ -31,25 +31,37 @@ journalctl -u tierd -f</code></pre>
   <ul>
     <li><code>DynamicUser=yes</code>: a transient service account allocated by systemd.</li>
     <li>Persistent state in <code>/var/lib/tier</code>, mode <code>0700</code>. With a dynamic user, systemd keeps it at <code>/var/lib/private/tier</code> and links it as <code>/var/lib/tier</code>.</li>
-    <li>Runtime directory <code>/run/tierd</code>, mode <code>0750</code>, for the admin socket.</li>
+    <li>Runtime directory <code>/run/tierd</code>, mode <code>0750</code>, for the admin and client sockets.</li>
     <li>No capabilities, <code>NoNewPrivileges</code>, read-only system (<code>ProtectSystem=strict</code>), no access to home directories, private <code>/tmp</code> and devices.</li>
     <li>Protected kernel tunables, modules, logs, control groups, clock, and hostname.</li>
     <li>Only <code>AF_INET</code>, <code>AF_INET6</code>, and <code>AF_UNIX</code> sockets; no new namespaces, no SUID/SGID, no writable-executable memory, native system calls only, filtered to <code>@system-service</code> without <code>@privileged</code> and <code>@resources</code>.</li>
   </ul>
 </section>
 
-<section id="admin-socket">
-  <h2>Admin socket</h2>
+<section id="sockets">
+  <h2>Sockets</h2>
+  <table>
+    <thead>
+      <tr><th>Socket</th><th>Mode</th><th>Used by</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/run/tierd/tierd.sock</code></td><td><code>0660</code>, owned by the service account</td><td>Admin socket: <code>tierctl</code> and <code>tier-agent</code>. On a packaged install they run as root.</td></tr>
+      <tr><td><code>/run/tierd/client.sock</code></td><td><code>0666</code></td><td>Client gateway: <code>tier messenger</code> and <code>tier wallet</code>. Any local user may connect; a client proves the keys it holds, so the socket mode is not the access control.</td></tr>
+    </tbody>
+  </table>
   <p>
-    The daemon exposes a local Unix socket, <code>/run/tierd/tierd.sock</code>, with mode
-    <code>0660</code>, owned by the service's dynamic account. <code>tierctl</code>,
-    <code>tier-messenger</code>, and <code>tier-agent</code> use it, so on a packaged install
-    they run as root.
+    Override the admin socket with <code>tierctl --sock &lt;path&gt;</code>, <code>TIER_ADMIN_SOCK</code>,
+    or <code>admin_socket</code> in the <code>tier-agent</code> config; override the gateway socket
+    with <code>TIER_CLIENT_SOCK</code> for both <code>tierd</code> and <code>tier</code>.
   </p>
+</section>
+
+<section id="mailbox">
+  <h2>Mailbox</h2>
   <p>
-    Override the path with <code>--sock &lt;path&gt;</code> (<code>tierctl</code>,
-    <code>tier-messenger</code>), <code>TIER_ADMIN_SOCK</code> (<code>tierctl</code>), or
-    <code>admin_socket</code> in the <code>tier-agent</code> config.
+    The node keeps messages for the <code>tier</code> clients it serves that are not connected, in
+    <code>/var/lib/tier/mailbox.db</code>, and delivers them when the client connects. See
+    <a href="/{{ lang }}/docs/network/#offline-delivery">Offline delivery</a>.
   </p>
 </section>
 
@@ -62,47 +74,63 @@ journalctl -u tierd -f</code></pre>
     <tbody>
       <tr><td><code>tierctl id</code></td><td>Print this node's peer ID (64 hex).</td></tr>
       <tr><td><code>tierctl peers</code></td><td>Counts from the node's local membership view and the list of infrastructure peers. Client-only peers are counted but not listed. This is the default command.</td></tr>
-      <tr><td><code>tierctl user add [seed]</code></td><td>Host a new user identity, or import one from a 64-hex Ed25519 seed. Prints the user ID.</td></tr>
-      <tr><td><code>tierctl user ls</code></td><td>List the user IDs hosted on this node.</td></tr>
-      <tr><td><code>tierctl user rm &lt;user-id&gt;</code></td><td>Stop hosting a user identity.</td></tr>
-      <tr><td><code>tierctl send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>Send an encrypted node-to-node message to a device.</td></tr>
-      <tr><td><code>tierctl send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>Send from a local user to a user; fans out to the recipient's online devices.</td></tr>
-      <tr><td><code>tierctl stream &lt;user-id&gt;</code></td><td>Subscribe as a local user and print its message and receipt stream.</td></tr>
-      <tr><td><code>tierctl status &lt;user-id&gt;</code></td><td>Print a user's online status: <code>online</code>, <code>offline</code>, or <code>unknown</code>.</td></tr>
-      <tr><td><code>tierctl inbox</code></td><td>Print and drain received node messages.</td></tr>
+      <tr><td><code>tierctl backup</code></td><td>Write an encrypted archive of keys, configs, and wallets. See <a href="#backups">Backups</a>.</td></tr>
+      <tr><td><code>tierctl restore &lt;file&gt;</code></td><td>Restore what the machine lacks from an archive.</td></tr>
+      <tr><td><code>tierctl validator-register</code></td><td>Sign this validator's registry entry and print a GitHub link to propose it. See <a href="/{{ lang }}/docs/validator/#register">Register the node</a>.</td></tr>
+      <tr><td><code>tierctl validator-verify &lt;path&gt;...</code></td><td>Check registry files or directories offline.</td></tr>
+      <tr><td><code>tierctl user add [seed]</code>, <code>user ls</code>, <code>user rm &lt;user-id&gt;</code></td><td>Manage user identities hosted on the node.</td></tr>
+      <tr><td><code>tierctl send</code>, <code>send-user</code>, <code>stream</code>, <code>status</code>, <code>inbox</code></td><td>Low-level messaging between nodes and hosted users, for testing.</td></tr>
     </tbody>
   </table>
-  <p>
-    Peer and user IDs are 64 hexadecimal characters. <code>suite</code> is <code>classical</code>,
-    <code>hybrid</code>, or <code>pq</code>, default <code>hybrid</code> (see
-    <a href="/{{ lang }}/docs/encryption/#suites">Encryption</a>).
-  </p>
+  <p>The full list, including offline payment tools, is in <a href="/{{ lang }}/docs/commands/#tierctl">Commands</a>.</p>
 </section>
 
 <section id="hosted-users">
   <h2>Hosted users</h2>
   <p>
-    A node can host several user identities. Each one is stored as
-    <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code> (the 32-byte Ed25519 seed, mode
-    <code>0600</code>) and reloaded on restart. They are managed only with <code>tierctl</code>
-    or created by applications, never through configuration. While a user has a live subscriber,
-    the node keeps it enrolled in the user directory; see
-    <a href="/{{ lang }}/docs/identity/#users">Identity model</a>.
+    A node can host user identities whose keys it holds itself: <code>tier-agent</code> and
+    <code>tierctl</code> use them. Each one is stored as
+    <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code> (mode <code>0600</code>) and reloaded on
+    restart. The <code>tier</code> client does not use hosted users: its keys stay in the client's
+    own keystore. See <a href="/{{ lang }}/docs/identity/">Identity model</a>.
   </p>
 </section>
 
 <section id="backups">
   <h2>Backups</h2>
   <p>
-    The node seed and the user seeds are the identities. Anyone with a copy can act as that node
-    or user; losing them loses the identity. Back them up with access controls appropriate for
-    secret keys:
+    Keys are identities. Anyone with a copy can act as that node, user, or wallet; losing them loses
+    the identity and, for a wallet, its coins. <code>tierctl backup</code> writes one encrypted archive
+    with the node key, hosted user keys, agent keys, the configs in <code>/etc/tier</code>, and every
+    system user's <code>tier</code> wallet and messenger keys and wallet database:
   </p>
-  <pre><code>sudo tar -C /var/lib/tier -czf tier-identity.tar.gz node_key users</code></pre>
+  <pre><code>sudo tierctl backup                           # asks for a passphrase, writes ./tier-backup-&lt;host&gt;-&lt;time&gt;.tbk
+sudo tierctl backup --full                    # also node state and messenger history
+sudo tierctl backup --include=node,config     # only some categories (or --exclude=...)
+sudo tierctl backup -o /root/tier.tbk</code></pre>
   <p>
-    <code>tierd</code> refuses to start if <code>node_key</code> is present but unreadable, the
-    wrong size, or corrupt: it never silently replaces an existing identity. A new key is generated
-    only when the file is absent.
+    The default categories are <code>node</code>, <code>agent</code>, <code>config</code>,
+    <code>wallet</code>, and <code>messenger</code>. <code>--full</code> adds <code>state</code> (mailbox,
+    coin store, shard log, keeper records) and <code>history</code> (messenger databases). Databases are
+    copied safely while <code>tierd</code> runs. The passphrase comes from
+    <code>TIER_BACKUP_PASSPHRASE</code> or the terminal. Copy the archive off the machine and keep
+    the passphrase separately.
+  </p>
+  <p>Restore puts back what is missing and never overwrites without being asked:</p>
+  <pre><code>sudo tierctl restore tier-backup-....tbk --dry-run    # show the plan only
+sudo systemctl stop tierd                             # node keys and state need tierd stopped
+sudo tierctl restore tier-backup-....tbk              # create missing files, keep existing ones
+sudo tierctl restore tier-backup-....tbk --override   # also replace differing files (old ones kept as .bak-&lt;time&gt;)
+sudo tierctl restore tier-backup-....tbk --full       # include state and history
+sudo systemctl start tierd</code></pre>
+  <p>
+    Files of users that do not exist on the target machine are skipped. On a fresh server, start and
+    stop <code>tierd</code> once before restoring, so that systemd creates its state directory.
+  </p>
+  <p>
+    <code>tierd</code> refuses to start if <code>node_key</code> is present but unreadable, the wrong
+    size, or corrupt: it never silently replaces an existing identity. A new key is generated only
+    when the file is absent. Never run two nodes with the same key on the network at once.
   </p>
 </section>
 

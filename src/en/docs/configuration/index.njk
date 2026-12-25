@@ -32,7 +32,7 @@ pageH1: "Configuration"
   <h2>File format</h2>
   <p>
     A small TOML subset is supported: <code>#</code> comments (also after a value),
-    <code>key = "value"</code> scalars, and inline string arrays <code>["a", "b"]</code>.
+    <code>key = "value"</code> scalars, inline string arrays <code>["a", "b"]</code>, and <code>[table]</code> sections (see <a href="#sections">Optional sections</a>).
   </p>
 </section>
 
@@ -46,12 +46,12 @@ pageH1: "Configuration"
       <tr>
         <td><code>preset</code></td>
         <td><code>TIER_PRESET</code></td>
-        <td>Named role set: <code>client</code> (default), <code>validator</code>, or the experimental <code>ganesha</code>. Recommended way to set roles. See <a href="/{{ lang }}/docs/network/#presets">Presets</a>.</td>
+        <td>Named role set: <code>client</code> (default), <code>validator</code>, or <code>ganesha</code> (the foundation's own nodes only). Recommended way to set roles. See <a href="/{{ lang }}/docs/network/#presets">Presets</a>.</td>
       </tr>
       <tr>
         <td><code>roles</code></td>
         <td><code>TIER_ROLES</code></td>
-        <td>Explicit role list from <code>client</code>, <code>validator</code>, <code>keeper</code>, <code>transmitter</code>, <code>communicator</code>. Unset means a plain client. If both <code>preset</code> and <code>roles</code> are set, the preset wins and <code>roles</code> is ignored with a logged warning.</td>
+        <td>Explicit role list from <code>client</code>, <code>validator</code>, <code>keeper</code>, <code>transmitter</code>, <code>communicator</code>, <code>witness</code>. Unset means a plain client. If both <code>preset</code> and <code>roles</code> are set, the preset wins and <code>roles</code> is ignored with a logged warning.</td>
       </tr>
       <tr>
         <td><code>network</code></td>
@@ -123,7 +123,7 @@ TIER_ARGS=run 7777 2001:db8::10 7777</code></pre>
   </p>
   <ul>
     <li><code>tierd.client.toml</code>: edge node, dial-out only (the default).</li>
-    <li><code>tierd.validator.toml</code>: validator preset.</li>
+    <li><code>tierd.validator.toml</code>: validator preset, the roles client, validator, keeper, transmitter, and communicator. The keeper role stores records only once the node is in the committee.</li>
   </ul>
   <p>
     They are overwritten on every upgrade and never read by the daemon. Copy the one you need into
@@ -141,7 +141,40 @@ sudo systemctl restart tierd</code></pre>
     </thead>
     <tbody>
       <tr><td><code>TIER_ID_FILE</code></td><td><code>tierd</code></td><td>Path of the node's identity seed. The packaged unit sets it to <code>/var/lib/tier/node_key</code>. Without it, <code>$XDG_STATE_HOME/tier/node_key</code> or <code>~/.local/state/tier/node_key</code> is used.</td></tr>
-      <tr><td><code>TIER_ADMIN_SOCK</code></td><td><code>tierctl</code></td><td>Admin socket path; default <code>/run/tierd/tierd.sock</code>.</td></tr>
+      <tr><td><code>TIER_ADMIN_SOCK</code></td><td><code>tierd</code>, <code>tierctl</code></td><td>Admin socket path; default <code>/run/tierd/tierd.sock</code>.</td></tr>
+      <tr><td><code>TIER_CLIENT_SOCK</code></td><td><code>tierd</code>, <code>tier</code></td><td>Client gateway socket path; default <code>/run/tierd/client.sock</code>.</td></tr>
+      <tr><td><code>TIER_GENESIS</code></td><td><code>tierd</code>, <code>tier</code></td><td>Genesis file; default <code>/usr/share/tier/genesis/&lt;network&gt;.json</code>.</td></tr>
+      <tr><td><code>TIER_WITNESSES</code></td><td><code>tierd</code></td><td>Witness allowlist on a private network: comma-separated 64-hex node IDs. Ignored on <code>mainnet</code> and <code>testnet</code>.</td></tr>
     </tbody>
   </table>
+</section>
+
+<section id="sections">
+  <h2>Optional sections</h2>
+  <p>
+    Table sections must come at the end of <code>tierd.toml</code>: every key after a
+    <code>[table]</code> line belongs to that table.
+  </p>
+  <h3 id="payments">Payments and shard</h3>
+  <p>
+    Nothing needs to be set. With the packaged genesis, the validator role turns the payment layer on
+    with its coin store at <code>/var/lib/tier/coins</code>, and a node whose key is in committee 0
+    votes and runs the registry shard, logged in <code>/var/lib/tier/shard.db</code>. Override the
+    paths only if you must:
+  </p>
+  <pre><code>[payments]
+store = "/var/lib/tier/coins"
+
+[shard]
+log = "/var/lib/tier/shard.db"</code></pre>
+  <h3 id="witness">Witness</h3>
+  <p>
+    The witness status endpoint, for the foundation's allowlisted nodes only. It runs only when this
+    section is present, the node holds the witness role, and its ID is on the network's allowlist;
+    otherwise the section is ignored. It serves JSON at <code>http://&lt;listen&gt;:&lt;port&gt;/status</code>
+    over plain HTTP with no access control: firewall it and publish it through a reverse proxy.
+  </p>
+  <pre><code>[witness]
+listen = "::"   # "::" or "0.0.0.0" for all interfaces, or one address
+port = 7776</code></pre>
 </section>

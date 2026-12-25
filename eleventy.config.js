@@ -100,6 +100,35 @@ export default function (eleventyConfig) {
     return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
   });
 
+  // Rendered page HTML -> plain text for llms-full.txt: headings become
+  // Markdown headings, list items "- ", table rows "a | b", inline <code> in
+  // backticks, <pre> blocks
+  // fenced code; other tags are dropped and entities decoded.
+  eleventyConfig.addFilter("htmlToText", (html) => {
+    const decode = (s) =>
+      s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+    const blocks = [];
+    let s = String(html || "").replace(/<pre[^>]*>([\s\S]*?)<\/pre>/g, (_, code) => {
+      blocks.push("```\n" + decode(code.replace(/<[^>]+>/g, "")).trim() + "\n```");
+      return `\n\n@@PRE${blocks.length - 1}@@\n\n`;
+    });
+        s = s
+      .replace(/<code[^>]*>([\s\S]*?)<\/code>/g, (_, c) => "`" + c.replace(/<[^>]+>/g, "") + "`")
+      .replace(/<h([1-4])[^>]*>([\s\S]*?)<\/h\1>/g, (_, n, t) => `\n\n${"#".repeat(Number(n) + 1)} ${t}\n\n`)
+      .replace(/<li[^>]*>/g, "\n- ")
+      .replace(/<\/t[dh]>\s*<t[dh][^>]*>/g, " | ")
+      .replace(/<tr[^>]*>/g, "\n")
+      .replace(/<\/(p|ul|ol|table|section|div)>/g, "\n\n")
+      .replace(/<br\s*\/?>/g, "\n")
+      .replace(/<[^>]+>/g, "");
+    s = decode(s)
+      .split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/@@PRE(\d+)@@/g, (_, i) => blocks[Number(i)]);
+    return s.trim();
+  });
+
   eleventyConfig.addPassthroughCopy("src/assets");
   eleventyConfig.addPassthroughCopy("src/styles.css");
 

@@ -1,7 +1,7 @@
 ---
 layout: docs.njk
 title: "Администрирование - Документация Tier"
-description: "Эксплуатация узла Tier: сервис systemd, песочница, сокет администрирования, tierctl, хостинг пользователей и резервные копии."
+description: "Эксплуатация узла Tier: сервис systemd, песочница, сокеты администрирования и клиентов, почтовый ящик, tierctl, хостинг пользователей, резервные копии и восстановление."
 currentPage: "docs"
 docSlug: "administration"
 pageH1: "Администрирование"
@@ -30,24 +30,37 @@ journalctl -u tierd -f</code></pre>
   <ul>
     <li><code>DynamicUser=yes</code>: временная служебная учётная запись, которую выделяет systemd.</li>
     <li>Постоянное состояние в <code>/var/lib/tier</code>, права <code>0700</code>. С динамическим пользователем systemd хранит его в <code>/var/lib/private/tier</code> и делает ссылку <code>/var/lib/tier</code>.</li>
-    <li>Каталог времени выполнения <code>/run/tierd</code>, права <code>0750</code>, для сокета администрирования.</li>
+    <li>Каталог времени выполнения <code>/run/tierd</code>, права <code>0750</code>, для сокетов администрирования и клиентов.</li>
     <li>Никаких capabilities, <code>NoNewPrivileges</code>, система только для чтения (<code>ProtectSystem=strict</code>), нет доступа к домашним каталогам, приватные <code>/tmp</code> и устройства.</li>
     <li>Защищены параметры ядра, модули, логи, control groups, часы и имя хоста.</li>
     <li>Только сокеты <code>AF_INET</code>, <code>AF_INET6</code> и <code>AF_UNIX</code>; нельзя создавать namespaces, нет SUID/SGID, нет памяти с правами на запись и исполнение одновременно, только нативные системные вызовы, отфильтрованные до <code>@system-service</code> без <code>@privileged</code> и <code>@resources</code>.</li>
   </ul>
 </section>
 
-<section id="admin-socket">
-  <h2>Сокет администрирования</h2>
+<section id="sockets">
+  <h2>Сокеты</h2>
+  <table>
+    <thead>
+      <tr><th>Сокет</th><th>Права</th><th>Кто использует</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/run/tierd/tierd.sock</code></td><td><code>0660</code>, владелец - служебная учётная запись</td><td>Сокет администрирования: <code>tierctl</code> и <code>tier-agent</code>. При установке из пакета они работают от root.</td></tr>
+      <tr><td><code>/run/tierd/client.sock</code></td><td><code>0666</code></td><td>Клиентский шлюз: <code>tier messenger</code> и <code>tier wallet</code>. Подключиться может любой локальный пользователь; клиент доказывает владение своими ключами, поэтому права на сокет не являются контролем доступа.</td></tr>
+    </tbody>
+  </table>
   <p>
-    Демон открывает локальный Unix-сокет <code>/run/tierd/tierd.sock</code> с правами <code>0660</code>,
-    принадлежащий динамической учётной записи сервиса. Его используют <code>tierctl</code>,
-    <code>tier-messenger</code> и <code>tier-agent</code>, поэтому при установке из пакета они работают от root.
+    Сокет администрирования переопределяется через <code>tierctl --sock &lt;path&gt;</code>,
+    <code>TIER_ADMIN_SOCK</code> или <code>admin_socket</code> в конфиге <code>tier-agent</code>; сокет-шлюз -
+    через <code>TIER_CLIENT_SOCK</code> и для <code>tierd</code>, и для <code>tier</code>.
   </p>
+</section>
+
+<section id="mailbox">
+  <h2>Почтовый ящик</h2>
   <p>
-    Путь переопределяется через <code>--sock &lt;path&gt;</code> (<code>tierctl</code>,
-    <code>tier-messenger</code>), <code>TIER_ADMIN_SOCK</code> (<code>tierctl</code>) или
-    <code>admin_socket</code> в конфиге <code>tier-agent</code>.
+    Узел хранит сообщения для обслуживаемых им клиентов <code>tier</code>, которые не подключены, в
+    <code>/var/lib/tier/mailbox.db</code> и доставляет их, когда клиент подключается. См.
+    <a href="/{{ lang }}/docs/network/#offline-delivery">Доставка офлайн</a>.
   </p>
 </section>
 
@@ -60,47 +73,66 @@ journalctl -u tierd -f</code></pre>
     <tbody>
       <tr><td><code>tierctl id</code></td><td>Печатает peer ID этого узла (64 hex).</td></tr>
       <tr><td><code>tierctl peers</code></td><td>Счётчики из локального представления узла о членстве и список инфраструктурных пиров. Пиры только с ролью client подсчитываются, но не перечисляются. Это команда по умолчанию.</td></tr>
-      <tr><td><code>tierctl user add [seed]</code></td><td>Захостить новую пользовательскую идентичность или импортировать её из 64-символьного hex seed Ed25519. Печатает user ID.</td></tr>
-      <tr><td><code>tierctl user ls</code></td><td>Список user ID, которые хостит этот узел.</td></tr>
-      <tr><td><code>tierctl user rm &lt;user-id&gt;</code></td><td>Перестать хостить пользовательскую идентичность.</td></tr>
-      <tr><td><code>tierctl send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>Отправить устройству зашифрованное сообщение «узел - узел».</td></tr>
-      <tr><td><code>tierctl send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>Отправить сообщение от локального пользователя пользователю; рассылается на все онлайн-устройства получателя.</td></tr>
-      <tr><td><code>tierctl stream &lt;user-id&gt;</code></td><td>Подписаться от имени локального пользователя и печатать поток его сообщений и квитанций.</td></tr>
-      <tr><td><code>tierctl status &lt;user-id&gt;</code></td><td>Печатает онлайн-статус пользователя: <code>online</code>, <code>offline</code> или <code>unknown</code>.</td></tr>
-      <tr><td><code>tierctl inbox</code></td><td>Печатает и очищает полученные сообщения узла.</td></tr>
+      <tr><td><code>tierctl backup</code></td><td>Записать зашифрованный архив ключей, конфигов и кошельков. См. <a href="#backups">Резервные копии</a>.</td></tr>
+      <tr><td><code>tierctl restore &lt;file&gt;</code></td><td>Восстановить из архива то, чего не хватает на машине.</td></tr>
+      <tr><td><code>tierctl validator-register</code></td><td>Подписать запись этого валидатора для реестра и напечатать ссылку на GitHub, чтобы её предложить. См. <a href="/{{ lang }}/docs/validator/#register">Регистрация узла</a>.</td></tr>
+      <tr><td><code>tierctl validator-verify &lt;path&gt;...</code></td><td>Проверить файлы или каталоги реестра офлайн.</td></tr>
+      <tr><td><code>tierctl user add [seed]</code>, <code>user ls</code>, <code>user rm &lt;user-id&gt;</code></td><td>Управление пользовательскими идентичностями, которые хостит узел.</td></tr>
+      <tr><td><code>tierctl send</code>, <code>send-user</code>, <code>stream</code>, <code>status</code>, <code>inbox</code></td><td>Низкоуровневый обмен сообщениями между узлами и захощенными пользователями, для тестирования.</td></tr>
     </tbody>
   </table>
-  <p>
-    Peer ID и user ID - 64 шестнадцатеричных символа. <code>suite</code> - <code>classical</code>,
-    <code>hybrid</code> или <code>pq</code>, по умолчанию <code>hybrid</code> (см.
-    <a href="/{{ lang }}/docs/encryption/#suites">Шифрование</a>).
-  </p>
+  <p>Полный список, включая офлайн-инструменты для платежей, - в разделе <a href="/{{ lang }}/docs/commands/#tierctl">Команды</a>.</p>
 </section>
 
 <section id="hosted-users">
   <h2>Хостинг пользователей</h2>
   <p>
-    Узел может хостить несколько пользовательских идентичностей. Каждая хранится в
-    <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code> (32-байтный seed Ed25519, права
-    <code>0600</code>) и загружается заново при перезапуске. Управляются они только через <code>tierctl</code>
-    или создаются приложениями, но никогда через конфигурацию. Пока у пользователя есть живой подписчик,
-    узел держит его зарегистрированным в каталоге пользователей; см.
-    <a href="/{{ lang }}/docs/identity/#users">Модель идентичности</a>.
+    Узел может хостить пользовательские идентичности, ключи которых держит сам: их используют
+    <code>tier-agent</code> и <code>tierctl</code>. Каждая хранится в
+    <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code> (права <code>0600</code>) и загружается заново
+    при перезапуске. Клиент <code>tier</code> захощенных пользователей не использует: его ключи остаются в
+    собственном хранилище ключей клиента. См. <a href="/{{ lang }}/docs/identity/">Модель идентичности</a>.
   </p>
 </section>
 
 <section id="backups">
   <h2>Резервные копии</h2>
   <p>
-    Seed узла и seed пользователей - это и есть идентичности. Любой, у кого есть копия, может действовать от
-    имени этого узла или пользователя; потеря означает потерю идентичности. Делайте резервные копии с
-    контролем доступа, подходящим для секретных ключей:
+    Ключи - это и есть идентичности. Любой, у кого есть копия, может действовать от имени этого узла,
+    пользователя или кошелька; потеря ключей означает потерю идентичности, а для кошелька - и его монет.
+    <code>tierctl backup</code> записывает один зашифрованный архив с ключом узла, ключами захощенных
+    пользователей, ключами агента, конфигами из <code>/etc/tier</code>, а также ключами кошелька и
+    мессенджера <code>tier</code> и базой кошелька каждого системного пользователя:
   </p>
-  <pre><code>sudo tar -C /var/lib/tier -czf tier-identity.tar.gz node_key users</code></pre>
+  <pre><code>sudo tierctl backup                           # asks for a passphrase, writes ./tier-backup-&lt;host&gt;-&lt;time&gt;.tbk
+sudo tierctl backup --full                    # also node state and messenger history
+sudo tierctl backup --include=node,config     # only some categories (or --exclude=...)
+sudo tierctl backup -o /root/tier.tbk</code></pre>
+  <p>
+    Категории по умолчанию: <code>node</code>, <code>agent</code>, <code>config</code>, <code>wallet</code>
+    и <code>messenger</code>. <code>--full</code> добавляет <code>state</code> (почтовый ящик, хранилище
+    монет, журнал шарда, записи хранителя) и <code>history</code> (базы мессенджера). Базы данных
+    безопасно копируются при работающем <code>tierd</code>. Парольная фраза берётся из
+    <code>TIER_BACKUP_PASSPHRASE</code> или с терминала. Скопируйте архив с машины и храните парольную
+    фразу отдельно.
+  </p>
+  <p>Восстановление возвращает недостающее и никогда не перезаписывает без явной просьбы:</p>
+  <pre><code>sudo tierctl restore tier-backup-....tbk --dry-run    # show the plan only
+sudo systemctl stop tierd                             # node keys and state need tierd stopped
+sudo tierctl restore tier-backup-....tbk              # create missing files, keep existing ones
+sudo tierctl restore tier-backup-....tbk --override   # also replace differing files (old ones kept as .bak-&lt;time&gt;)
+sudo tierctl restore tier-backup-....tbk --full       # include state and history
+sudo systemctl start tierd</code></pre>
+  <p>
+    Файлы пользователей, которых нет на целевой машине, пропускаются. На свежем сервере перед
+    восстановлением один раз запустите и остановите <code>tierd</code>, чтобы systemd создал каталог
+    состояния.
+  </p>
   <p>
     <code>tierd</code> отказывается запускаться, если <code>node_key</code> есть, но не читается, имеет
     неправильный размер или повреждён: он никогда молча не заменяет существующую идентичность. Новый ключ
-    генерируется, только когда файла нет.
+    генерируется, только когда файла нет. Никогда не запускайте в сети одновременно два узла с одним и тем
+    же ключом.
   </p>
 </section>
 

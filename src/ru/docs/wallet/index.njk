@@ -1,0 +1,173 @@
+---
+layout: docs.njk
+title: "Кошелёк - Документация Tier"
+description: "tier wallet: идентичности кошелька, баланс, платежи, приём, объединение монет, неподтверждённые траты и мультиподписные кошельки."
+currentPage: "docs"
+docSlug: "wallet"
+pageH1: "Кошелёк"
+---
+
+<p>
+  <code>tier wallet</code> - кошелёк в клиенте <code>tier</code>. Он хранит монеты, платит на другие
+  адреса, принимает платежи и управляет мультиподписными кошельками. Как и мессенджер, он держит ключи
+  на вашей стороне и выходит в сеть через клиентский сокет-шлюз локального <code>tierd</code>
+  (<code>/run/tierd/client.sock</code>). Как подтверждаются переводы, описано в разделе
+  <a href="/{{ lang }}/docs/payments/">Платежи</a>.
+</p>
+
+<section id="identities">
+  <h2>Идентичности кошелька</h2>
+  <p>
+    Идентичности кошелька живут в собственном хранилище ключей, <code>$TIER_HOME/wallet/keystore/</code>
+    (<code>$TIER_HOME</code> по умолчанию - <code>~/.tier</code>), отдельно от идентичностей мессенджера.
+    Каждая - это 32-байтный seed, зашифрованный парольной фразой. База монет -
+    <code>$TIER_HOME/wallet/&lt;network&gt;.db</code>.
+  </p>
+  <pre><code>tier wallet id new alice     # asks for a passphrase, prints the address
+tier wallet id show alice    # print the address again
+tier wallet id ls            # list wallet identities
+tier wallet id import alice ./seed   # store an existing 32-byte seed</code></pre>
+  <p>
+    Адрес - это публичный ключ Ed25519 идентичности в форме адреса Tier (см.
+    <a href="/{{ lang }}/docs/addresses/">Адреса</a>). Тот же ключ владеет монетами и получает посылки,
+    в которых они приходят.
+  </p>
+</section>
+
+<section id="balance">
+  <h2>Баланс и монеты</h2>
+  <pre><code>tier wallet balance alice    # spendable coins, by asset
+tier wallet list alice       # every coin the wallet knows, with its status</code></pre>
+  <p>
+    Баланс - не число, хранящееся в сети, а набор непотраченных монет, которые держит кошелёк, каждая с
+    доказательством, которое её создало. Держите резервные копии базы кошелька и его хранилища ключей
+    (см. <a href="/{{ lang }}/docs/administration/#backups">Резервные копии</a>).
+  </p>
+</section>
+
+<section id="pay">
+  <h2>Оплата</h2>
+  <pre><code>tier wallet pay alice &lt;address&gt; &lt;amount&gt;
+tier wallet pay alice &lt;address&gt; &lt;amount&gt; --fee &lt;n&gt; --keep</code></pre>
+  <p>
+    Кошелёк выбирает монеты, покрывающие сумму и комиссию, строит перевод, который платит получателю и
+    возвращает сдачу вам, и отправляет его через <code>tierd</code> комитету валидаторов. Как только его
+    подписали члены комитета с суммарным весом больше двух третей, перевод окончателен, и кошелёк
+    доставляет получателю посылку с новой монетой. <code>--keep</code> дополнительно оставляет посылку у
+    хранителей получателя.
+  </p>
+  <p>
+    Один перевод принимает ограниченное число входных монет. Если для платежа нужно больше, сначала
+    объедините мелкие монеты:
+  </p>
+  <pre><code>tier wallet consolidate alice   # merge up to 16 of the smallest coins into one</code></pre>
+  <p>
+    Оплата на адрес multisig пополняет этот multisig. У адреса multisig и личного адреса разные
+    контрольные суммы, поэтому их невозможно перепутать.
+  </p>
+</section>
+
+<section id="receive">
+  <h2>Приём</h2>
+  <pre><code>tier wallet receive alice              # take in what has arrived, then exit
+tier wallet receive alice --follow     # stay on and take in payments as they arrive</code></pre>
+  <p>
+    <code>receive</code> принимает посылки, адресованные этой идентичности: из почтового ящика вашего
+    узла, от ваших хранителей и в реальном времени, пока команда работает. Каждую посылку он проверяет по
+    комитету, указанному в генезисе сети, прежде чем записать монеты. Он также принимает предложения и
+    голоса multisig.
+  </p>
+</section>
+
+<section id="unconfirmed">
+  <h2>Неподтверждённые траты</h2>
+  <table>
+    <thead>
+      <tr><th>Команда</th><th>Назначение</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tier wallet resend alice</code></td><td>Повторно доставить посылки, которые не дошли до <code>tierd</code>.</td></tr>
+      <tr><td><code>tier wallet retry alice</code></td><td>Повторно отправить неподтверждённые траты, каждую ровно в прежнем виде. Трата, не набравшая кворум, держит свои монеты зарезервированными, пока не будет зафиксирована.</td></tr>
+      <tr><td><code>tier wallet abandon alice &lt;tx-hash&gt;</code></td><td>Отказаться от неподтверждённой траты и освободить её монеты. Небезопасно, если хоть один валидатор уже за неё проголосовал.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="multisig">
+  <h2>Мультиподписные кошельки</h2>
+  <p>
+    Multisig хранит монеты, которые выплачиваются только после одобрения порогового числа его
+    подписантов. Он зарегистрирован в сети, и его адрес не меняется при смене набора подписантов. Генезис
+    сети уже определяет один такой кошелёк, <code>foundation</code>: multisig «2 из 4», который хранит
+    эмиссию генезиса.
+  </p>
+  <pre><code># create one with you as a signer, 2 of 3
+tier wallet multisig create alice team --threshold 2 --member alice --member &lt;address&gt; --member &lt;address&gt;
+
+# or track an existing one
+tier wallet multisig add team &lt;multisig-address&gt;
+tier wallet multisig ls
+tier wallet multisig show team
+tier wallet multisig balance alice team</code></pre>
+
+  <h3>Предложения и голоса</h3>
+  <p>
+    Подписант предлагает платёж или список выплат любой длины из CSV-файла, по строке
+    <code>&lt;address&gt;,&lt;amount&gt;[,&lt;asset&gt;]</code> на выплату. Предложение несёт одобрение
+    предложившего и уходит другим подписантам, которые принимают его через
+    <code>tier wallet receive</code>.
+  </p>
+  <pre><code>tier wallet multisig propose alice team &lt;address&gt; &lt;amount&gt; --memo "invoice 42"
+tier wallet multisig propose alice team --csv payouts.csv
+tier wallet multisig proposal team &lt;id&gt;
+tier wallet multisig approve bob team &lt;id&gt;
+tier wallet multisig reject bob team &lt;id&gt;</code></pre>
+  <p>
+    <code>withdraw</code> отзывает ваше собственное предложение. <code>cancel</code> предлагает пустую
+    выплату в том же слоте; после её исполнения исходное предложение уже никогда не может быть оплачено.
+    <code>--keep</code> у любой из этих команд дополнительно оставляет сообщение у хранителей - для
+    подписантов, которые офлайн.
+  </p>
+
+  <h3>Исполнитель</h3>
+  <p>
+    В каждый момент один из подписантов - исполнитель: тот, кто отправляет переводы multisig. Когда
+    выплата набирает порог, исполнитель её проводит.
+  </p>
+  <pre><code>tier wallet multisig executor claim alice team
+tier wallet multisig execute alice team &lt;id&gt;        # pay out an approved payout; resumes if interrupted
+tier wallet multisig run alice team --every 10       # stay on and execute approved payouts</code></pre>
+  <p>
+    <code>executor release</code> снимает с себя роль; <code>executor assign</code> передаёт её другому
+    подписанту и требует порога. <code>multisig consolidate</code> позволяет исполнителю объединять мелкие
+    монеты.
+  </p>
+
+  <h3>Смена подписантов</h3>
+  <pre><code>tier wallet multisig set-config alice team --threshold 3 --member alice --member bob --member carol --member dave</code></pre>
+  <p>
+    Команда предлагает новый набор подписантов; он вступает в силу, когда текущие подписанты одобрят его
+    по текущему порогу. Адрес не меняется, а предложения, сделанные при старом наборе, устаревают.
+  </p>
+
+  <h3>Хранители</h3>
+  <p>
+    Хранители держат монеты multisig, исполненные им части выплат и посылки, которые оставляют его
+    подписанты, поэтому подписант может восстановить состояние multisig из сети:
+  </p>
+  <pre><code>tier wallet multisig sync alice team</code></pre>
+</section>
+
+<section id="environment">
+  <h2>Окружение</h2>
+  <table>
+    <tbody>
+      <tr><td><code>TIER_HOME</code></td><td>Каталог состояния клиента; по умолчанию <code>~/.tier</code>.</td></tr>
+      <tr><td><code>TIER_CLIENT_SOCK</code></td><td>Клиентский сокет-шлюз <code>tierd</code>; по умолчанию <code>/run/tierd/client.sock</code>.</td></tr>
+      <tr><td><code>TIER_NETWORK</code></td><td>Имя сети; должно совпадать с сетью узла. По умолчанию <code>mainnet</code>.</td></tr>
+      <tr><td><code>TIER_GENESIS</code></td><td>Файл генезиса; по умолчанию поставляемый в пакете <code>/usr/share/tier/genesis/&lt;network&gt;.json</code>.</td></tr>
+      <tr><td><code>TIER_PASSPHRASE</code></td><td>Используется вместо запроса парольной фразы - для скриптов и тестов.</td></tr>
+    </tbody>
+  </table>
+  <p>Полный список команд печатает <code>tier</code> без аргументов; он также приведён в разделе <a href="/{{ lang }}/docs/commands/#tier">Команды</a>.</p>
+</section>

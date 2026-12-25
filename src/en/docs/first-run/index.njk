@@ -1,7 +1,7 @@
 ---
 layout: docs.njk
 title: "First run - Tier Docs"
-description: "Start a Tier node, check that it joined the network, and send a first message."
+description: "Start a Tier node, check that it joined the network, create a client identity, and send a first message."
 currentPage: "docs"
 docSlug: "first-run"
 pageH1: "First run"
@@ -21,74 +21,69 @@ pageH1: "First run"
   </p>
   <pre><code>sudoedit /etc/tier/tierd.toml</code></pre>
   <p>
-    To run reachable infrastructure or join a private network, see
-    <a href="/{{ lang }}/docs/network/">Network and roles</a> and
-    <a href="/{{ lang }}/docs/configuration/">Configuration</a> first.
+    To run reachable infrastructure, see <a href="/{{ lang }}/docs/validator/">Run a validator</a>;
+    to join a private network, see <a href="/{{ lang }}/docs/configuration/">Configuration</a>.
   </p>
 </section>
 
 <section>
   <h2>2. Start the node</h2>
   <pre><code>sudo systemctl start tierd
-systemctl status tierd</code></pre>
+systemctl status tierd
+journalctl -u tierd -f</code></pre>
   <p>
     On first start <code>tierd</code> generates its Ed25519 identity and stores the 32-byte seed
-    in <code>/var/lib/tier/node_key</code>. This seed is the node's permanent network name;
-    back it up (see <a href="/{{ lang }}/docs/identity/#backups">Identity model</a>). The node
-    joins through the mainnet seeds compiled into the binary and learns the rest of the
-    membership by gossip.
+    in <code>/var/lib/tier/node_key</code>. The node joins through the mainnet seeds compiled into
+    the binary and learns the rest of the membership by gossip.
   </p>
-  <p>Follow the log:</p>
-  <pre><code>journalctl -u tierd -f</code></pre>
 </section>
 
 <section>
   <h2>3. Check the node</h2>
-  <p>
-    <code>tierctl</code> talks to the daemon over its local admin socket,
-    <code>/run/tierd/tierd.sock</code>. On a packaged install the socket has mode
-    <code>0660</code> and belongs to the service's dynamic account, so run <code>tierctl</code>
-    and <code>tier-messenger</code> as root.
-  </p>
   <pre><code>sudo tierctl id
 sudo tierctl peers</code></pre>
   <p>
-    <code>tierctl id</code> prints the node's peer ID: 64 hexadecimal characters, the SHA-256 hash
-    of its Ed25519 public key. <code>tierctl peers</code> reports counts from this node's local
-    membership view and lists infrastructure peers. Peers whose only role is
-    <code>client</code> are summarized and not listed; their counts are local, not a
-    network-wide census.
+    <code>tierctl</code> uses the admin socket <code>/run/tierd/tierd.sock</code>, which is
+    accessible to root only on a packaged install. <code>tierctl id</code> prints the node's peer ID;
+    <code>tierctl peers</code> reports counts from this node's local membership view and lists
+    infrastructure peers. Client-only peers are counted, not listed.
   </p>
 </section>
 
 <section>
-  <h2>4. Send a message</h2>
-  <p>Start the messenger:</p>
-  <pre><code>sudo tier-messenger</code></pre>
+  <h2>4. Create an identity</h2>
   <p>
-    If the node hosts no user identity yet, the messenger creates one. A user identity is
-    separate from the node identity: it is the identity people talk to, and the node only hosts
-    it (see <a href="/{{ lang }}/docs/identity/">Identity model</a>).
+    The <code>tier</code> client keeps its own keys, encrypted with a passphrase, in
+    <code>~/.tier</code>; the node never holds them. Create a messenger identity once:
   </p>
+  <pre><code>tier messenger id new alice    # asks for a passphrase, prints your Tier address</code></pre>
+  <p>
+    Give the printed address to the people you want to reach. <code>tier messenger id show alice</code>
+    prints it again. Back up <code>~/.tier</code>: a lost identity cannot be recovered.
+  </p>
+</section>
+
+<section>
+  <h2>5. Send a message</h2>
+  <pre><code>tier messenger alice           # asks for the passphrase once per session</code></pre>
   <ol>
-    <li>Type <code>:profile</code> to see your user ID and its address form. Give either one to the person you want to reach.</li>
-    <li>Type <code>:contacts/add</code> and enter their 64-hex user ID or Tier address, then an optional name.</li>
-    <li>Verify the full ID with that person over a separate trusted channel. The in-app verified marker is a reminder, not an identity check.</li>
+    <li>Type <code>:contacts/add</code> and enter the other person's Tier address, then an optional name. A typo is rejected by the address checksum.</li>
+    <li>Verify the full address with that person over a separate trusted channel. The in-app verified marker is a reminder, not an identity check.</li>
     <li>Select the contact, press <code>i</code> or <code>Enter</code> to compose, and <code>Enter</code> to send. <code>Esc</code> returns to normal mode, <code>:q</code> quits.</li>
   </ol>
   <p>
-    Both sides must be online at the same time: the network does not store messages for offline
-    recipients. A check mark means the recipient's node delivered the message to a live
-    subscriber; it is not a read receipt. See <a href="/{{ lang }}/docs/messenger/">Messenger</a>
-    for the full interface.
+    The recipient does not have to be online: the message waits in the mailbox of their node, or
+    with keepers, until their client connects. A <code>✓</code> means the recipient's client received
+    and stored the message; it is not a read receipt. See <a href="/{{ lang }}/docs/messenger/">Messenger</a>.
   </p>
 </section>
 
 <section>
   <h2>Next steps</h2>
   <ul>
+    <li><a href="/{{ lang }}/docs/wallet/">Wallet</a>: hold and send coins.</li>
     <li><a href="/{{ lang }}/docs/agent/">Agent</a>: collect host telemetry from other nodes.</li>
-    <li><a href="/{{ lang }}/docs/administration/">Administration</a>: service, admin socket, hosted users, backups.</li>
+    <li><a href="/{{ lang }}/docs/administration/">Administration</a>: service, sockets, backups.</li>
     <li><a href="/{{ lang }}/docs/installation/#updating">Updating</a>: keep the node current.</li>
   </ul>
 </section>

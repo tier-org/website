@@ -1,0 +1,171 @@
+---
+layout: docs.njk
+title: "Wallet - Tier Docs"
+description: "tier wallet: wallet identities, balances, payments, receiving, consolidation, unconfirmed spends, and multisig wallets."
+currentPage: "docs"
+docSlug: "wallet"
+pageH1: "Wallet"
+---
+
+<p>
+  <code>tier wallet</code> is the wallet in the <code>tier</code> client. It holds coins, pays
+  other addresses, takes in payments, and runs multisig wallets. Like the messenger, it keeps its
+  keys on your side and reaches the network through the local <code>tierd</code> gateway socket
+  (<code>/run/tierd/client.sock</code>). How transfers are confirmed is described in
+  <a href="/{{ lang }}/docs/payments/">Payments</a>.
+</p>
+
+<section id="identities">
+  <h2>Wallet identities</h2>
+  <p>
+    Wallet identities live in their own keystore, <code>$TIER_HOME/wallet/keystore/</code>
+    (<code>$TIER_HOME</code> defaults to <code>~/.tier</code>), separate from messenger identities.
+    Each one is a 32-byte seed encrypted with a passphrase. The coin database is
+    <code>$TIER_HOME/wallet/&lt;network&gt;.db</code>.
+  </p>
+  <pre><code>tier wallet id new alice     # asks for a passphrase, prints the address
+tier wallet id show alice    # print the address again
+tier wallet id ls            # list wallet identities
+tier wallet id import alice ./seed   # store an existing 32-byte seed</code></pre>
+  <p>
+    The address is the identity's Ed25519 public key in Tier address form (see
+    <a href="/{{ lang }}/docs/addresses/">Addresses</a>). The same key owns the coins and receives
+    the parcels that carry them.
+  </p>
+</section>
+
+<section id="balance">
+  <h2>Balance and coins</h2>
+  <pre><code>tier wallet balance alice    # spendable coins, by asset
+tier wallet list alice       # every coin the wallet knows, with its status</code></pre>
+  <p>
+    A balance is not a number stored in the network: it is the set of unspent coins the wallet
+    holds, each with the proof that created it. Keep the wallet database and its keystore backed
+    up (see <a href="/{{ lang }}/docs/administration/#backups">Backups</a>).
+  </p>
+</section>
+
+<section id="pay">
+  <h2>Paying</h2>
+  <pre><code>tier wallet pay alice &lt;address&gt; &lt;amount&gt;
+tier wallet pay alice &lt;address&gt; &lt;amount&gt; --fee &lt;n&gt; --keep</code></pre>
+  <p>
+    The wallet selects coins that cover the amount and the fee, builds a transfer that pays the
+    recipient and returns the change to you, and submits it through <code>tierd</code> to the
+    validator committee. Once more than two thirds of the committee's weight have signed it, the
+    transfer is final, and the wallet delivers the parcel with the new coin to the recipient.
+    <code>--keep</code> also leaves the parcel with the recipient's keepers.
+  </p>
+  <p>
+    One transfer takes a limited number of input coins. If a payment needs more, merge small coins
+    first:
+  </p>
+  <pre><code>tier wallet consolidate alice   # merge up to 16 of the smallest coins into one</code></pre>
+  <p>
+    Paying a multisig address funds that multisig. A multisig address and a personal address use
+    different checksums, so one cannot be mistaken for the other.
+  </p>
+</section>
+
+<section id="receive">
+  <h2>Receiving</h2>
+  <pre><code>tier wallet receive alice              # take in what has arrived, then exit
+tier wallet receive alice --follow     # stay on and take in payments as they arrive</code></pre>
+  <p>
+    <code>receive</code> takes in parcels addressed to this identity: from the mailbox of your node,
+    from your keepers, and live while it runs. It verifies each parcel against the committee named
+    in the network's genesis before it records the coins. It also takes in multisig proposals and
+    votes.
+  </p>
+</section>
+
+<section id="unconfirmed">
+  <h2>Unconfirmed spends</h2>
+  <table>
+    <thead>
+      <tr><th>Command</th><th>Use</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tier wallet resend alice</code></td><td>Deliver again parcels that did not reach <code>tierd</code>.</td></tr>
+      <tr><td><code>tier wallet retry alice</code></td><td>Send unconfirmed spends again, each exactly as it was. A spend that missed the quorum keeps its coins reserved until it commits.</td></tr>
+      <tr><td><code>tier wallet abandon alice &lt;tx-hash&gt;</code></td><td>Give up an unconfirmed spend and free its coins. Unsafe if any validator already voted for it.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="multisig">
+  <h2>Multisig wallets</h2>
+  <p>
+    A multisig holds coins that are paid out only after a threshold of its signers approve. It is
+    registered in the network, and its address stays the same when the signer set changes. The
+    network's genesis already defines one, <code>foundation</code>: the 2-of-4 multisig that holds
+    the genesis issuance.
+  </p>
+  <pre><code># create one with you as a signer, 2 of 3
+tier wallet multisig create alice team --threshold 2 --member alice --member &lt;address&gt; --member &lt;address&gt;
+
+# or track an existing one
+tier wallet multisig add team &lt;multisig-address&gt;
+tier wallet multisig ls
+tier wallet multisig show team
+tier wallet multisig balance alice team</code></pre>
+
+  <h3>Proposals and votes</h3>
+  <p>
+    A signer proposes a payment, or a payout list of any length from a CSV file with
+    <code>&lt;address&gt;,&lt;amount&gt;[,&lt;asset&gt;]</code> per line. The proposal carries the
+    proposer's approval and goes to the other signers, who take it in with
+    <code>tier wallet receive</code>.
+  </p>
+  <pre><code>tier wallet multisig propose alice team &lt;address&gt; &lt;amount&gt; --memo "invoice 42"
+tier wallet multisig propose alice team --csv payouts.csv
+tier wallet multisig proposal team &lt;id&gt;
+tier wallet multisig approve bob team &lt;id&gt;
+tier wallet multisig reject bob team &lt;id&gt;</code></pre>
+  <p>
+    <code>withdraw</code> takes back your own proposal. <code>cancel</code> proposes an empty payout in
+    the same slot; once it is executed, the original can never be paid. <code>--keep</code> on any of
+    these also leaves the message with keepers, for signers who are offline.
+  </p>
+
+  <h3>Executor</h3>
+  <p>
+    One signer at a time is the executor: the signer that submits the multisig's transfers. When a
+    payout reaches the threshold, the executor pays it out.
+  </p>
+  <pre><code>tier wallet multisig executor claim alice team
+tier wallet multisig execute alice team &lt;id&gt;        # pay out an approved payout; resumes if interrupted
+tier wallet multisig run alice team --every 10       # stay on and execute approved payouts</code></pre>
+  <p>
+    <code>executor release</code> gives the role up; <code>executor assign</code> hands it to another
+    signer and needs the threshold. <code>multisig consolidate</code> lets the executor merge small coins.
+  </p>
+
+  <h3>Changing signers</h3>
+  <pre><code>tier wallet multisig set-config alice team --threshold 3 --member alice --member bob --member carol --member dave</code></pre>
+  <p>
+    This proposes a new signer set; it applies once the current signers approve it at the current
+    threshold. The address does not change, and proposals made under the old set become stale.
+  </p>
+
+  <h3>Keepers</h3>
+  <p>
+    Keepers hold the multisig's coins, the payout parts it executed, and the parcels its signers
+    leave, so a signer can recover the multisig's state from the network:
+  </p>
+  <pre><code>tier wallet multisig sync alice team</code></pre>
+</section>
+
+<section id="environment">
+  <h2>Environment</h2>
+  <table>
+    <tbody>
+      <tr><td><code>TIER_HOME</code></td><td>Client state directory; default <code>~/.tier</code>.</td></tr>
+      <tr><td><code>TIER_CLIENT_SOCK</code></td><td>Gateway socket of <code>tierd</code>; default <code>/run/tierd/client.sock</code>.</td></tr>
+      <tr><td><code>TIER_NETWORK</code></td><td>Network name; must match the node's. Default <code>mainnet</code>.</td></tr>
+      <tr><td><code>TIER_GENESIS</code></td><td>Genesis file; default the packaged <code>/usr/share/tier/genesis/&lt;network&gt;.json</code>.</td></tr>
+      <tr><td><code>TIER_PASSPHRASE</code></td><td>Used instead of the passphrase prompt, for scripts and tests.</td></tr>
+    </tbody>
+  </table>
+  <p>The full command list is printed by <code>tier</code> without arguments and in <a href="/{{ lang }}/docs/commands/#tier">Commands</a>.</p>
+</section>

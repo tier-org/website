@@ -1,19 +1,40 @@
 ---
 layout: docs.njk
 title: "Адреса - Документация Tier"
-description: "Формат адресов Tier: кодирование 32-байтных ID в bech32m, обе печатные формы, правила проверки, тест-вектор и эталонная реализация."
+description: "Формат адресов Tier: кодирование 32-байтных ключей и ID в bech32m, адреса ключей и мультиподписи, обе печатные формы, правила проверки, тест-вектор и эталонная реализация."
 currentPage: "docs"
 docSlug: "addresses"
 pageH1: "Адреса"
 ---
 
 <p>
-  Адрес Tier - текстовая форма 32-байтного ID (см. <a href="/{{ lang }}/docs/identity/#ids">ID</a>),
-  закодированная в bech32m (<a href="https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki" target="_blank" rel="noopener noreferrer">BIP 350</a>)
-  с человекочитаемым префиксом <code>tier</code>. Он несёт ровно те же байты, что и 64-символьный
-  шестнадцатеричный ID, добавляет контрольную сумму, которая ловит опечатки, и избегает символов, которые
-  легко перепутать.
+  Адрес Tier - текстовая форма 32-байтного значения, закодированная в bech32m
+  (<a href="https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki" target="_blank" rel="noopener noreferrer">BIP 350</a>)
+  с неявным человекочитаемым префиксом. Он несёт ровно те же байты, что и 64-символьная
+  шестнадцатеричная форма, добавляет контрольную сумму, которая ловит опечатки, и избегает символов,
+  которые легко перепутать.
 </p>
+
+<section id="kinds">
+  <h2>Что кодирует адрес</h2>
+  <table>
+    <thead>
+      <tr><th>Адрес</th><th>32 байта</th><th>Префикс</th><th>Где используется</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Адрес клиента</td><td>Сам открытый ключ Ed25519</td><td><code>tier</code></td><td>Идентичности <code>tier messenger</code> и <code>tier wallet</code>: то, чем вы делитесь, чтобы получать сообщения и платежи.</td></tr>
+      <tr><td>Адрес ID</td><td>SHA-256 открытого ключа Ed25519 (см. <a href="/{{ lang }}/docs/identity/#ids">ID</a>)</td><td><code>tier</code></td><td>ID узлов и захощенных пользователей: <code>tier-agent</code>, <code>tier-vanity</code>.</td></tr>
+      <tr><td>Адрес мультиподписи</td><td>Адрес модуля мультиподписи</td><td><code>tierm</code></td><td><code>tier wallet multisig</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Адреса клиента и ID имеют общий префикс и выглядят одинаково, но кодируют разные байты: ключ и его
+    хеш. Контрольная сумма адреса мультиподписи считается под префиксом <code>tierm</code>, поэтому он
+    никогда не пройдёт проверку как личный адрес и наоборот, и платёж на мультиподписной кошелёк нельзя
+    спутать с платежом человеку. Как и остальные, он печатается без видимого префикса, поэтому любой адрес
+    состоит из 58 символов; форма с префиксом <code>tierm1</code> тоже принимается.
+  </p>
+</section>
 
 <section id="forms">
   <h2>Две печатные формы</h2>
@@ -117,7 +138,8 @@ pageH1: "Адреса"
       <tr><th>Программа</th><th>Показывает</th><th>Принимает</th></tr>
     </thead>
     <tbody>
-      <tr><td><code>tier-messenger</code></td><td>Hex ID и адрес без префикса в <code>:profile</code>.</td><td><code>:contacts/add</code> принимает 64-символьный hex ID или любую форму адреса и сохраняет hex ID.</td></tr>
+      <tr><td><code>tier messenger</code></td><td>Адрес клиента в выводе <code>id new</code>, <code>id show</code> и в <code>:profile</code>.</td><td><code>:contacts/add</code> и <code>send</code>: адрес клиента в любой форме или 64-символьный hex открытого ключа.</td></tr>
+      <tr><td><code>tier wallet</code></td><td>Адрес клиента в выводе <code>id new</code> и <code>id show</code>; адреса мультиподписи в выводе <code>multisig ls</code> и <code>show</code>.</td><td><code>pay</code>: адрес клиента или адрес мультиподписи.</td></tr>
       <tr><td><code>tier-agent</code></td><td>Hex ID и адрес без префикса в логе при запуске; адрес с префиксом в выводе <code>bootstrap collector</code>.</td><td><code>collector</code> и <code>accept_from</code> в конфиге, <code>--collector=</code> в bootstrap: адрес в любой форме.</td></tr>
       <tr><td><code>tier-vanity</code></td><td>Seed, hex ID, адрес без префикса и с префиксом для каждого совпадения.</td><td><code>--prefix</code> и <code>--suffix</code> в алфавите bech32.</td></tr>
       <tr><td><code>tierctl</code></td><td>Только hex ID.</td><td>Только hex ID.</td></tr>
@@ -128,8 +150,9 @@ pageH1: "Адреса"
 <section id="vanity">
   <h2>Красивые адреса</h2>
   <p>
-    <code>tier-vanity</code> ищет идентичность, адрес которой начинается и/или заканчивается выбранными
-    символами. Каждая попытка - новая пара ключей с полной энтропией из системного CSPRNG, поэтому
+    <code>tier-vanity</code> ищет идентичность, адрес ID которой начинается и/или заканчивается выбранными
+    символами. Он подбирает адрес SHA-256 ID, поэтому найденный seed даёт этот адрес узлу или захощенному
+    пользователю (<code>tierctl user add</code>), а не клиентской идентичности <code>tier</code>. Каждая попытка - новая пара ключей с полной энтропией из системного CSPRNG, поэтому
     найденная идентичность так же стойка, как любая другая; цена - только отброшенные пары ключей.
     Ожидаемая работа - около 32<sup>n</sup> попыток для <code>n</code> выбранных символов: 3–6 реально, для
     7 и больше нужно серьёзное железо. Суффикс приходится на контрольную сумму, которая так же случайна,

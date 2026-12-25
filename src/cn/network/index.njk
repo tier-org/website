@@ -7,7 +7,7 @@ currentPage: "network"
 
 <h1>网络</h1>
 <p class="project-description">
-  Tier 是由独立运营的节点组成的网络。应用利用它进行对等体发现和加密传递；网络本身并不是中心化的消息存储。
+  Tier 是由独立运营的节点组成的网络。应用利用它进行对等体发现、加密传递和支付；网络只保存消息直到其被送达。
 </p>
 
 <section id="node-identity-and-transport">
@@ -37,7 +37,11 @@ currentPage: "network"
   </p>
   <p>
     客户端首先尝试直接的 QUIC 连接。通信节点可以协调 NAT 打洞；如果没有直接路由成功，通信节点可以中继密封的应用消息。
-    用户停止刷新后，在线状态会过期。消息仅在线传递：通信节点不会为离线接收方排队保存消息。
+    用户停止刷新后，在线状态会过期。
+  </p>
+  <p>
+    来自 <code>tier</code> 客户端的消息可以送达离线接收方：接收方的节点把消息保存在其邮箱中，或由存储者（keeper）保存最多
+    30 天，直到接收方的客户端连接。来自 <code>tier-agent</code> 的遥测仅在线传递。
   </p>
 </section>
 
@@ -52,10 +56,11 @@ currentPage: "network"
       它能看到连接和在线元数据，但看不到所中继消息的明文。
     </li>
     <li>
-      <strong>Validator</strong> 是为支付共识定义的角色位。当前网络软件尚未实现支付验证。验证者和骨干节点的在线时间可在<a href="https://explorer.tier.org/" target="_blank" rel="noopener noreferrer">网络浏览器</a>中查看。
+      <strong>Validator</strong> 是骨干节点。支付由网络创世中指定的验证者委员会确认，目前由基金会运营；其他验证者维持网络运行，之后再加入委员会。验证者和骨干节点的在线时间可在<a href="https://explorer.tier.org/" target="_blank" rel="noopener noreferrer">网络浏览器</a>中查看。
+      要运行验证者，参见<a href="/cn/docs/validator/">运行验证者</a>。
     </li>
     <li>
-      <strong>Keeper</strong> 是为持久存储服务定义的角色位。存储者服务目前尚未接入。
+      <strong>Keeper</strong>（存储者）为他人存储数据：多签币和包裹，以及发给离线接收方的消息。只有委员会的验证者才是存储者；每条记录由其中七个保存。
     </li>
     <li>
       <strong>Transmitter</strong> 是为区块中继定义的角色位。区块中继服务尚未实现。
@@ -87,10 +92,10 @@ seeds = ["10.0.0.10:7777", "10.0.0.11:7777"]</code></pre>
   </p>
   <pre><code>sudo tierctl id
 sudo tierctl peers
-sudo tierctl user ls</code></pre>
+sudo tierctl backup</code></pre>
   <p>
-    <code>tierctl peers</code> 报告的是本节点本地成员视图中的计数，而不是全网统计。节点和托管用户的身份保存在本地；
-    请保护并备份它们的种子文件。
+    <code>tierctl peers</code> 报告的是本节点本地成员视图中的计数，而不是全网统计。<code>tierctl backup</code>
+    会写入一个加密归档，包含节点密钥、配置，以及本机上的 <code>tier</code> 密钥和钱包。
   </p>
 </section>
 
@@ -98,5 +103,6 @@ sudo tierctl user ls</code></pre>
   完整文档：<a href="/cn/docs/network/">网络与角色</a>、
   <a href="/cn/docs/configuration/">配置</a>、
   <a href="/cn/docs/identity/">身份模型</a>、
-  <a href="/cn/docs/encryption/">加密</a>。
+  <a href="/cn/docs/encryption/">加密</a>、
+  <a href="/cn/docs/payments/">支付</a>。
 </p>

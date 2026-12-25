@@ -1,0 +1,153 @@
+---
+layout: docs.njk
+title: "钱包 - Tier 文档"
+description: "tier wallet：钱包身份、余额、付款、收款、合并零钱、未确认的花费以及多签钱包。"
+currentPage: "docs"
+docSlug: "wallet"
+pageH1: "钱包"
+---
+
+<p>
+  <code>tier wallet</code> 是 <code>tier</code> 客户端中的钱包。它持有币、向其他地址付款、接收付款，并运行多签钱包。
+  与即时通讯工具一样，它把密钥保存在您这一侧，并通过本地 <code>tierd</code> 网关套接字
+  （<code>/run/tierd/client.sock</code>）访问网络。转账如何被确认，参见<a href="/{{ lang }}/docs/payments/">支付</a>。
+</p>
+
+<section id="identities">
+  <h2>钱包身份</h2>
+  <p>
+    钱包身份保存在独立的密钥库 <code>$TIER_HOME/wallet/keystore/</code> 中（<code>$TIER_HOME</code> 默认为
+    <code>~/.tier</code>），与即时通讯身份分开。每个身份是一个用口令加密的 32 字节种子。币数据库为
+    <code>$TIER_HOME/wallet/&lt;network&gt;.db</code>。
+  </p>
+  <pre><code>tier wallet id new alice     # asks for a passphrase, prints the address
+tier wallet id show alice    # print the address again
+tier wallet id ls            # list wallet identities
+tier wallet id import alice ./seed   # store an existing 32-byte seed</code></pre>
+  <p>
+    地址就是该身份的 Ed25519 公钥的 Tier 地址形式（参见<a href="/{{ lang }}/docs/addresses/">地址</a>）。同一个密钥既拥有币，
+    也接收承载这些币的包裹。
+  </p>
+</section>
+
+<section id="balance">
+  <h2>余额与币</h2>
+  <pre><code>tier wallet balance alice    # spendable coins, by asset
+tier wallet list alice       # every coin the wallet knows, with its status</code></pre>
+  <p>
+    余额不是存储在网络中的一个数字，而是钱包持有的未花费币的集合，每枚币都附带创建它的证明。请备份钱包数据库及其
+    密钥库（参见<a href="/{{ lang }}/docs/administration/#backups">备份</a>）。
+  </p>
+</section>
+
+<section id="pay">
+  <h2>付款</h2>
+  <pre><code>tier wallet pay alice &lt;address&gt; &lt;amount&gt;
+tier wallet pay alice &lt;address&gt; &lt;amount&gt; --fee &lt;n&gt; --keep</code></pre>
+  <p>
+    钱包选取足以覆盖金额和手续费的币，构建一笔向收款人付款并把找零退回给您的转账，再通过 <code>tierd</code>
+    提交给验证者委员会。一旦委员会中权重合计超过三分之二的成员签署，转账即为最终，钱包随后把包含新币的包裹送达收款人。
+    <code>--keep</code> 还会把包裹留给收款人的存储者（keeper）。
+  </p>
+  <p>
+    一笔转账可接受的输入币数量有限。如果一笔付款需要更多输入币，请先合并小额币：
+  </p>
+  <pre><code>tier wallet consolidate alice   # merge up to 16 of the smallest coins into one</code></pre>
+  <p>
+    向多签地址付款即为该多签注资。多签地址与个人地址使用不同的校验和，因此两者不会被混淆。
+  </p>
+</section>
+
+<section id="receive">
+  <h2>收款</h2>
+  <pre><code>tier wallet receive alice              # take in what has arrived, then exit
+tier wallet receive alice --follow     # stay on and take in payments as they arrive</code></pre>
+  <p>
+    <code>receive</code> 接收发给该身份的包裹：来自您节点的邮箱、来自您的存储者，以及运行期间实时到达的包裹。在记录币之前，
+    它会根据网络创世文件中指定的委员会核验每个包裹。它也接收多签提案和投票。
+  </p>
+</section>
+
+<section id="unconfirmed">
+  <h2>未确认的花费</h2>
+  <table>
+    <thead>
+      <tr><th>命令</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>tier wallet resend alice</code></td><td>重新投递未到达 <code>tierd</code> 的包裹。</td></tr>
+      <tr><td><code>tier wallet retry alice</code></td><td>重新发送未确认的花费，每笔都与原来完全相同。未达到法定人数的花费会一直保留其币，直到提交成功。</td></tr>
+      <tr><td><code>tier wallet abandon alice &lt;tx-hash&gt;</code></td><td>放弃一笔未确认的花费并释放其币。如果已有验证者为它投票，则不安全。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="multisig">
+  <h2>多签钱包</h2>
+  <p>
+    多签持有的币只有在达到阈值数量的签名者批准后才会付出。它在网络中注册，签名者集合变化时其地址保持不变。网络的
+    创世文件已经定义了一个多签 <code>foundation</code>：持有创世发行量的 2-of-4 多签。
+  </p>
+  <pre><code># create one with you as a signer, 2 of 3
+tier wallet multisig create alice team --threshold 2 --member alice --member &lt;address&gt; --member &lt;address&gt;
+
+# or track an existing one
+tier wallet multisig add team &lt;multisig-address&gt;
+tier wallet multisig ls
+tier wallet multisig show team
+tier wallet multisig balance alice team</code></pre>
+
+  <h3>提案与投票</h3>
+  <p>
+    签名者可以提议一笔付款，或从 CSV 文件提议任意长度的付款清单，每行格式为
+    <code>&lt;address&gt;,&lt;amount&gt;[,&lt;asset&gt;]</code>。提案附带提议者的批准，并发送给其他签名者，他们用
+    <code>tier wallet receive</code> 接收。
+  </p>
+  <pre><code>tier wallet multisig propose alice team &lt;address&gt; &lt;amount&gt; --memo "invoice 42"
+tier wallet multisig propose alice team --csv payouts.csv
+tier wallet multisig proposal team &lt;id&gt;
+tier wallet multisig approve bob team &lt;id&gt;
+tier wallet multisig reject bob team &lt;id&gt;</code></pre>
+  <p>
+    <code>withdraw</code> 撤回您自己的提案。<code>cancel</code> 在同一槽位提议一个空付款；它一旦执行，原提案就永远无法付出。
+    在以上任一命令上加 <code>--keep</code>，还会把消息留给存储者，供离线的签名者获取。
+  </p>
+
+  <h3>执行者</h3>
+  <p>
+    同一时间只有一个签名者担任执行者，即提交该多签转账的签名者。当某笔付款达到阈值时，由执行者付出。
+  </p>
+  <pre><code>tier wallet multisig executor claim alice team
+tier wallet multisig execute alice team &lt;id&gt;        # pay out an approved payout; resumes if interrupted
+tier wallet multisig run alice team --every 10       # stay on and execute approved payouts</code></pre>
+  <p>
+    <code>executor release</code> 放弃该角色；<code>executor assign</code> 把它交给另一个签名者，需要达到阈值。
+    <code>multisig consolidate</code> 让执行者合并小额币。
+  </p>
+
+  <h3>更换签名者</h3>
+  <pre><code>tier wallet multisig set-config alice team --threshold 3 --member alice --member bob --member carol --member dave</code></pre>
+  <p>
+    该命令提议新的签名者集合；当前签名者按当前阈值批准后生效。地址不变，在旧集合下提出的提案将失效。
+  </p>
+
+  <h3>存储者</h3>
+  <p>
+    存储者保存多签的币、它已执行的付款部分以及签名者留下的包裹，因此签名者可以从网络恢复多签的状态：
+  </p>
+  <pre><code>tier wallet multisig sync alice team</code></pre>
+</section>
+
+<section id="environment">
+  <h2>环境变量</h2>
+  <table>
+    <tbody>
+      <tr><td><code>TIER_HOME</code></td><td>客户端状态目录；默认 <code>~/.tier</code>。</td></tr>
+      <tr><td><code>TIER_CLIENT_SOCK</code></td><td><code>tierd</code> 的网关套接字；默认 <code>/run/tierd/client.sock</code>。</td></tr>
+      <tr><td><code>TIER_NETWORK</code></td><td>网络名称；必须与节点一致。默认 <code>mainnet</code>。</td></tr>
+      <tr><td><code>TIER_GENESIS</code></td><td>创世文件；默认使用软件包自带的 <code>/usr/share/tier/genesis/&lt;network&gt;.json</code>。</td></tr>
+      <tr><td><code>TIER_PASSPHRASE</code></td><td>代替口令提示使用，适用于脚本和测试。</td></tr>
+    </tbody>
+  </table>
+  <p>不带参数运行 <code>tier</code> 会打印完整的命令列表，也可参见<a href="/{{ lang }}/docs/commands/#tier">命令</a>。</p>
+</section>

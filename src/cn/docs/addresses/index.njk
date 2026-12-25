@@ -1,18 +1,38 @@
 ---
 layout: docs.njk
 title: "地址 - Tier 文档"
-description: "Tier 地址格式：32 字节 ID 的 bech32m 编码、两种书写形式、校验规则、测试向量和参考实现。"
+description: "Tier 地址格式：32 字节密钥和 ID 的 bech32m 编码、密钥地址与多签地址、两种书写形式、校验规则、测试向量和参考实现。"
 currentPage: "docs"
 docSlug: "addresses"
 pageH1: "地址"
 ---
 
 <p>
-  Tier 地址是 32 字节 ID（参见<a href="/{{ lang }}/docs/identity/#ids">ID</a>）的文本形式，使用 bech32m
+  Tier 地址是 32 字节值的文本形式，使用 bech32m
   （<a href="https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki" target="_blank" rel="noopener noreferrer">BIP 350</a>）
-  编码，人类可读前缀为 <code>tier</code>。它与 64 字符的十六进制 ID 携带完全相同的字节，增加了能发现输入错误的
+  编码，带有隐式的人类可读前缀。它与 64 字符的十六进制形式携带完全相同的字节，增加了能发现输入错误的
   校验和，并避开了容易混淆的字符。
 </p>
+
+<section id="kinds">
+  <h2>地址编码的内容</h2>
+  <table>
+    <thead>
+      <tr><th>地址</th><th>32 字节</th><th>前缀</th><th>使用者</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>客户端地址</td><td>Ed25519 公钥本身</td><td><code>tier</code></td><td><code>tier messenger</code> 和 <code>tier wallet</code> 身份：您分享出去用于接收消息和付款的地址。</td></tr>
+      <tr><td>ID 地址</td><td>Ed25519 公钥的 SHA-256（参见<a href="/{{ lang }}/docs/identity/#ids">ID</a>）</td><td><code>tier</code></td><td>节点和托管用户的 ID：<code>tier-agent</code>、<code>tier-vanity</code>。</td></tr>
+      <tr><td>多签地址</td><td>多签模块的地址</td><td><code>tierm</code></td><td><code>tier wallet multisig</code>。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    客户端地址和 ID 地址使用相同的前缀，看起来相似，但编码的是不同的字节：一个是密钥，一个是其哈希。多签地址的
+    校验和基于 <code>tierm</code> 计算，因此它永远不会被验证为个人地址，反之亦然，向多签付款也不会与向个人付款
+    混淆。它与其他地址一样以不带可见前缀的形式打印，因此每个地址都是 58 个字符；也接受带 <code>tierm1</code>
+    前缀的形式。
+  </p>
+</section>
 
 <section id="forms">
   <h2>两种书写形式</h2>
@@ -112,7 +132,8 @@ pageH1: "地址"
       <tr><th>程序</th><th>显示</th><th>接受</th></tr>
     </thead>
     <tbody>
-      <tr><td><code>tier-messenger</code></td><td><code>:profile</code> 中显示十六进制 ID 和省略形式地址。</td><td><code>:contacts/add</code> 接受 64 位十六进制 ID 或任一地址形式，并保存十六进制 ID。</td></tr>
+      <tr><td><code>tier messenger</code></td><td><code>id new</code>、<code>id show</code> 和 <code>:profile</code> 显示客户端地址。</td><td><code>:contacts/add</code> 和 <code>send</code>：任一形式的客户端地址，或 64 位十六进制公钥。</td></tr>
+      <tr><td><code>tier wallet</code></td><td><code>id new</code> 和 <code>id show</code> 显示客户端地址；<code>multisig ls</code> 和 <code>show</code> 显示多签地址。</td><td><code>pay</code>：客户端地址或多签地址。</td></tr>
       <tr><td><code>tier-agent</code></td><td>启动时在日志中显示十六进制 ID 和省略形式地址；<code>bootstrap collector</code> 输出中显示带前缀地址。</td><td>配置中的 <code>collector</code> 和 <code>accept_from</code>，bootstrap 中的 <code>--collector=</code>：任一形式的地址。</td></tr>
       <tr><td><code>tier-vanity</code></td><td>每个匹配结果的种子、十六进制 ID、省略形式和带前缀地址。</td><td>bech32 字母表中的 <code>--prefix</code> 和 <code>--suffix</code>。</td></tr>
       <tr><td><code>tierctl</code></td><td>仅十六进制 ID。</td><td>仅十六进制 ID。</td></tr>
@@ -123,7 +144,8 @@ pageH1: "地址"
 <section id="vanity">
   <h2>靓号地址</h2>
   <p>
-    <code>tier-vanity</code> 搜索地址以指定字符开头和/或结尾的身份。每次尝试都是来自系统 CSPRNG 的全新、全熵密钥对，
+    <code>tier-vanity</code> 搜索 ID 地址以指定字符开头和/或结尾的身份。它匹配的是 SHA-256 ID 的地址，因此找到的
+    种子只能作为节点或托管用户（<code>tierctl user add</code>）得到该地址，而不能作为 <code>tier</code> 客户端身份。每次尝试都是来自系统 CSPRNG 的全新、全熵密钥对，
     因此找到的身份与其他身份一样安全；唯一的代价是被丢弃的密钥对。对于 <code>n</code> 个指定字符，期望工作量约为
     32<sup>n</sup> 次尝试：3 到 6 个可行，7 个或更多需要真正的硬件。后缀落在校验和上，而校验和与数据一样随机。
   </p>

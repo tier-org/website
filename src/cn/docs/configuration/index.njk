@@ -30,8 +30,8 @@ pageH1: "配置"
 <section id="format">
   <h2>文件格式</h2>
   <p>
-    支持 TOML 的一个小子集：<code>#</code> 注释（也可以写在值后面）、<code>key = "value"</code> 标量，以及内联字符串
-    数组 <code>["a", "b"]</code>。
+    支持 TOML 的一个小子集：<code>#</code> 注释（也可以写在值后面）、<code>key = "value"</code> 标量、内联字符串
+    数组 <code>["a", "b"]</code>，以及 <code>[table]</code> 段（参见<a href="#sections">可选段</a>）。
   </p>
 </section>
 
@@ -45,12 +45,12 @@ pageH1: "配置"
       <tr>
         <td><code>preset</code></td>
         <td><code>TIER_PRESET</code></td>
-        <td>命名角色集合：<code>client</code>（默认）、<code>validator</code> 或实验性的 <code>ganesha</code>。设置角色的推荐方式。参见<a href="/{{ lang }}/docs/network/#presets">预设</a>。</td>
+        <td>命名角色集合：<code>client</code>（默认）、<code>validator</code> 或 <code>ganesha</code>（仅限基金会自己的节点）。设置角色的推荐方式。参见<a href="/{{ lang }}/docs/network/#presets">预设</a>。</td>
       </tr>
       <tr>
         <td><code>roles</code></td>
         <td><code>TIER_ROLES</code></td>
-        <td>显式角色列表，可选 <code>client</code>、<code>validator</code>、<code>keeper</code>、<code>transmitter</code>、<code>communicator</code>。未设置即普通客户端。如果同时设置了 <code>preset</code> 和 <code>roles</code>，以预设为准，<code>roles</code> 被忽略并在日志中记录警告。</td>
+        <td>显式角色列表，可选 <code>client</code>、<code>validator</code>、<code>keeper</code>、<code>transmitter</code>、<code>communicator</code>、<code>witness</code>。未设置即普通客户端。如果同时设置了 <code>preset</code> 和 <code>roles</code>，以预设为准，<code>roles</code> 被忽略并在日志中记录警告。</td>
       </tr>
       <tr>
         <td><code>network</code></td>
@@ -117,7 +117,7 @@ TIER_ARGS=run 7777 2001:db8::10 7777</code></pre>
   </p>
   <ul>
     <li><code>tierd.client.toml</code>：边缘节点，仅主动向外连接（默认）。</li>
-    <li><code>tierd.validator.toml</code>：验证者预设。</li>
+    <li><code>tierd.validator.toml</code>：验证者预设，包含角色 client、validator、keeper、transmitter 和 communicator。只有在节点进入委员会后，keeper 角色才会存储记录。</li>
   </ul>
   <p>
     它们在每次升级时都会被覆盖，守护进程从不读取它们。把需要的那个复制到位，或直接编辑当前配置：
@@ -134,7 +134,36 @@ sudo systemctl restart tierd</code></pre>
     </thead>
     <tbody>
       <tr><td><code>TIER_ID_FILE</code></td><td><code>tierd</code></td><td>节点身份种子的路径。软件包中的单元将其设为 <code>/var/lib/tier/node_key</code>。未设置时使用 <code>$XDG_STATE_HOME/tier/node_key</code> 或 <code>~/.local/state/tier/node_key</code>。</td></tr>
-      <tr><td><code>TIER_ADMIN_SOCK</code></td><td><code>tierctl</code></td><td>管理套接字路径；默认 <code>/run/tierd/tierd.sock</code>。</td></tr>
+      <tr><td><code>TIER_ADMIN_SOCK</code></td><td><code>tierd</code>、<code>tierctl</code></td><td>管理套接字路径；默认 <code>/run/tierd/tierd.sock</code>。</td></tr>
+      <tr><td><code>TIER_CLIENT_SOCK</code></td><td><code>tierd</code>、<code>tier</code></td><td>客户端网关套接字路径；默认 <code>/run/tierd/client.sock</code>。</td></tr>
+      <tr><td><code>TIER_GENESIS</code></td><td><code>tierd</code>、<code>tier</code></td><td>创世文件；默认 <code>/usr/share/tier/genesis/&lt;network&gt;.json</code>。</td></tr>
+      <tr><td><code>TIER_WITNESSES</code></td><td><code>tierd</code></td><td>私有网络上的见证者白名单：以逗号分隔的 64 位十六进制节点 ID。在 <code>mainnet</code> 和 <code>testnet</code> 上被忽略。</td></tr>
     </tbody>
   </table>
+</section>
+
+<section id="sections">
+  <h2>可选段</h2>
+  <p>
+    表段必须放在 <code>tierd.toml</code> 的末尾：<code>[table]</code> 行之后的每个键都属于该表。
+  </p>
+  <h3 id="payments">支付与分片</h3>
+  <p>
+    无需任何设置。使用随包提供的创世文件时，validator 角色会启用支付层，其币存储位于 <code>/var/lib/tier/coins</code>；
+    密钥在委员会 0 中的节点会投票并运行注册表分片，日志记录在 <code>/var/lib/tier/shard.db</code>。仅在必要时才覆盖这些路径：
+  </p>
+  <pre><code>[payments]
+store = "/var/lib/tier/coins"
+
+[shard]
+log = "/var/lib/tier/shard.db"</code></pre>
+  <h3 id="witness">见证者</h3>
+  <p>
+    见证者状态端点，仅供基金会白名单中的节点使用。只有当此段存在、节点持有 witness 角色且其 ID 在该网络的白名单中时，
+    它才会运行；否则该段被忽略。它通过不带访问控制的明文 HTTP 在 <code>http://&lt;listen&gt;:&lt;port&gt;/status</code>
+    提供 JSON：请用防火墙保护它，并通过反向代理对外发布。
+  </p>
+  <pre><code>[witness]
+listen = "::"   # "::" or "0.0.0.0" for all interfaces, or one address
+port = 7776</code></pre>
 </section>

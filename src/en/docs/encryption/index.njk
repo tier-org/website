@@ -89,6 +89,7 @@ pageH1: "Encryption"
   <ul>
     <li><strong>On the wire:</strong> QUIC/TLS traffic between nodes: addresses, ports, timing, and sizes.</li>
     <li><strong>A relaying communicator:</strong> the sender and recipient IDs from the sealed header, the suite, sizes, and timing; never the plaintext. Communicators also see presence and enrollment metadata: which IDs are online and from which addresses.</li>
+    <li><strong>The recipient's node and keepers:</strong> for an offline recipient, the sealed message, its size, its recipient, and when it was kept and taken; never the plaintext.</li>
     <li><strong>The recipient:</strong> the plaintext and the authenticated sender.</li>
   </ul>
   <p>
@@ -102,8 +103,11 @@ pageH1: "Encryption"
 <section id="local-data">
   <h2>Local data</h2>
   <p>
-    Encryption covers data in transit. Data at rest is not encrypted by Tier: identity seeds are
-    files with mode <code>0600</code>, the messenger history is an unencrypted SQLite database, and the
-    collector store is plain files. Use operating-system account security or disk encryption.
+    The <code>tier</code> client's keystores are encrypted with your passphrase (PBKDF2-HMAC-SHA256
+    and ChaCha20-Poly1305), and backup archives from <code>tierctl backup</code> are encrypted by
+    default. Other data at rest is not encrypted by Tier: node and hosted-user seeds are files with
+    mode <code>0600</code>; the messenger history, the wallet database, and the node mailbox are SQLite
+    databases; and the collector store is plain files. Use operating-system account security or disk
+    encryption.
   </p>
 </section>

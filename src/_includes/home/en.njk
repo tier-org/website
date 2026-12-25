@@ -56,8 +56,10 @@
     </div>
   </div>
   <p>
-    Today the network delivers encrypted messages and telemetry. Zero-knowledge payments, paid
-    roles, and computing are in design: see <a href="/en/docs/philosophy/">Philosophy</a> and
+    Today the network delivers encrypted messages, also to offline recipients, and telemetry.
+    Payments work in their first, transparent stage, with multisig wallets: see
+    <a href="/en/docs/payments/">Payments</a>. Zero-knowledge payments, paid roles, and computing
+    are in design: see <a href="/en/docs/philosophy/">Philosophy</a> and
     <a href="/en/docs/zk-payments/">Zero-knowledge payments</a>.
   </p>
 </section>
@@ -101,14 +103,16 @@
   <p class="footnote">* Work in progress. Follow the current releases on <a href="https://github.com/tier-org/tier-core/releases" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
   <p><a href="/en/network/">Network architecture, protocols, security, and roles</a></p>
   <p><a href="https://explorer.tier.org/" target="_blank" rel="noopener noreferrer">Network explorer: validators and node uptime</a></p>
+  <p><a href="/en/docs/validator/">Run a validator</a></p>
 </section>
 
 <section>
   <h2>Software</h2>
   <ul>
     <li><a href="/en/agent/">Tier Agent</a> collects host telemetry and sends it to a collector on the network.</li>
-    <li><a href="/en/messenger/">Tier Messenger</a> provides end-to-end encrypted messaging between Tier users.</li>
-    <li><a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">Tier Core</a> contains the node, CLI, protocols, and shared libraries.</li>
+    <li><a href="/en/messenger/">Tier Messenger</a> provides end-to-end encrypted messaging between Tier users, with keys kept on your side.</li>
+    <li><a href="/en/docs/wallet/">Tier Wallet</a> holds and sends coins and runs multisig wallets.</li>
+    <li><a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">Tier Core</a> contains the node, the <code>tier</code> client, the CLI, protocols, and shared libraries.</li>
   </ul>
 </section>
 

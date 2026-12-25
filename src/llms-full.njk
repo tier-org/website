@@ -1,0 +1,24 @@
+---
+permalink: /llms-full.txt
+eleventyExcludeFromCollections: true
+---
+{#- The whole English documentation as one plain-text file for AI agents, in
+    the order of the docs navigation. Generated from the pages themselves, so
+    it never drifts from the site. The summary lives in llms.txt. -#}
+# Tier documentation
+
+> Full English documentation of Tier, an open-source peer-to-peer network for end-to-end encrypted messaging and payments. Summary and key facts: {{ site.url }}/llms.txt. Source code: https://github.com/tier-org/tier-core.
+{% for section in docs_nav.en %}{% for item in section.items %}
+{%- set url = "/en/docs/" + (item.slug + "/" if item.slug else "") %}
+{%- set p = collections.all | pageByUrl(url) %}
+{%- if p %}
+
+---
+
+# {{ section.section }}: {{ item.title }}
+
+URL: {{ site.url }}{{ url }}
+
+{{ p.content | htmlToText | safe }}
+{%- endif %}
+{%- endfor %}{% endfor %}

@@ -9,8 +9,8 @@ pageH1: "Installation"
 
 <p>
   Tier ships as a single <code>.deb</code> package named <code>tierd</code>. It contains
-  <code>tierd</code>, <code>tierctl</code>, <code>tier-messenger</code>, and
-  <code>tier-agent</code>, the systemd units, and the default configuration. The binaries
+  <code>tierd</code>, <code>tierctl</code>, the <code>tier</code> client, and
+  <code>tier-agent</code>, the systemd units, the default configuration, and the mainnet genesis. The binaries
   link their transport and crypto libraries statically; the only shared dependency is glibc.
   There are two package sources: the official GitHub releases, and the Geek Foundation PPA.
 </p>
@@ -30,9 +30,12 @@ pageH1: "Installation"
   <p>
     The install script downloads the release <code>.deb</code> from
     <a href="https://github.com/tier-org/tier-core/releases" target="_blank" rel="noopener noreferrer">tier-core releases</a>,
-    installs it with <code>apt</code> so dependencies resolve, and copies the chosen
-    config preset to <code>/etc/tier/tierd.toml</code> on first install only. It never
-    overwrites an existing config. Re-running is safe: an already-installed version is skipped.
+    installs it with <code>apt</code> so dependencies resolve, and puts the chosen config preset
+    into <code>/etc/tier/tierd.toml</code>. The package installs that file with
+    <code>preset = "client"</code>; the script replaces it only while it is still the package's
+    unedited copy. An edited config is never overwritten: if it selects another preset, the script
+    stops and tells you what to change. Re-running is safe: an already-installed version and an
+    already-applied preset are skipped.
   </p>
 
   <p>Client node (default):</p>
@@ -42,11 +45,11 @@ pageH1: "Installation"
   <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --preset=validator</code></pre>
 
   <p>Exact version (the default is the latest release):</p>
-  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --version=v0.7.2</code></pre>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash -s -- --version=v0.8.6</code></pre>
 
   <p>
-    After installation the service is enabled for boot but not started, so you can review
-    the config first:
+    After a first installation the service is enabled for boot but not started, so you can
+    review the config first:
   </p>
   <pre><code>sudoedit /etc/tier/tierd.toml
 sudo systemctl start tierd</code></pre>
@@ -54,6 +57,12 @@ sudo systemctl start tierd</code></pre>
     On first start the node creates its Ed25519 identity under <code>/var/lib/tier</code> and
     joins through the seeds compiled into the binary; no seed argument is required. See
     <a href="/{{ lang }}/docs/first-run/">First run</a> for the next steps.
+  </p>
+  <p>
+    If <code>tierd</code> is already running, for example when you rerun the script with
+    <code>--preset=validator</code> on a client node, the script says so; restart it to apply the new
+    preset: <code>sudo systemctl restart tierd</code>. For a validator, the PPA with automatic
+    updates is the recommended path; see <a href="/{{ lang }}/docs/validator/">Run a validator</a>.
   </p>
 
   <h3>Manual install</h3>
@@ -159,30 +168,39 @@ sudo systemctl restart tierd</code></pre>
 <section id="build-from-source">
   <h2>Build from source</h2>
   <p>
-    Requires a C++20 compiler, CMake 3.25 or newer, Ninja, Git, Perl, and the repository
-    submodules. On Debian or Ubuntu:
+    Requires Linux on x86-64, a C++20 compiler, CMake 3.25 or newer, Git, Perl, and the repository
+    submodules; Ninja is optional. Ubuntu 22.04 ships CMake 3.22, which is too old: install a newer
+    one from pip (<code>pip3 install "cmake&gt;=3.25"</code>) or Kitware's APT repository. On Debian
+    or Ubuntu:
   </p>
   <pre><code>sudo apt-get install build-essential cmake git ninja-build perl
 git clone --recurse-submodules https://github.com/tier-org/tier-core.git
 cd tier-core</code></pre>
 
   <p>Release build, with the same flags the published packages use:</p>
-  <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTIER_SANITIZE=OFF
-cmake --build build -j</code></pre>
+  <pre><code>cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DTIER_SANITIZE=OFF -DTIER_WERROR=OFF \
+  -DCMAKE_EXE_LINKER_FLAGS="-static-libgcc -static-libstdc++"
+cmake --build build-release -j4</code></pre>
 
   <p>
     The default configuration is a Debug build with AddressSanitizer and
     UndefinedBehaviorSanitizer enabled and warnings treated as errors, intended for development:
   </p>
   <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build -j
+cmake --build build -j4
 ctest --test-dir build --output-on-failure</code></pre>
+  <p>
+    A full build needs a lot of memory; raise <code>-j</code> with care. Unit tests run real nodes on
+    the loopback interface only and never contact the public network.
+  </p>
 
   <p>
-    A build needs Git metadata with a reachable <code>vX.Y.Z</code> tag to derive its version.
-    Without it, pass the version explicitly with <code>-DTIER_VERSION_OVERRIDE=X.Y.Z</code>.
-    Binaries are written under <code>build/apps/</code>; this includes <code>tier-vanity</code>,
-    which the package does not ship.
+    Builds report version <code>0.0.0</code>; only release builds carry a real version, passed as
+    <code>-DTIER_VERSION_OVERRIDE=X.Y.Z</code>. Binaries are written under <code>build/apps/</code>;
+    this includes <code>tier-vanity</code>, which the package does not ship. CI gates, end-to-end
+    tests in Docker, and low-memory builds are covered in
+    <a href="https://github.com/tier-org/tier-core/blob/main/docs/build.md" target="_blank" rel="noopener noreferrer">docs/build.md</a>.
   </p>
 </section>
 
@@ -196,8 +214,9 @@ sudo rm -rf /etc/tier</code></pre>
   <p>If you installed from the PPA, also remove the repository:</p>
   <pre><code>sudo add-apt-repository --remove ppa:geekfoundation/tier</code></pre>
   <p>
-    Neither command removes state: the node identity under <code>/var/lib/tier</code> and the
-    agent data under <code>/var/lib/tier-agent</code> stay on disk. See
+    Neither command removes state: the node identity, mailbox, and coin store under
+    <code>/var/lib/tier</code>, the agent data under <code>/var/lib/tier-agent</code>, and every
+    user's <code>tier</code> keys and wallet in <code>~/.tier</code> stay on disk. See
     <a href="/{{ lang }}/docs/identity/">Identity model</a> before you delete or move them.
   </p>
 </section>

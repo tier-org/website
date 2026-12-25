@@ -1,19 +1,40 @@
 ---
 layout: docs.njk
 title: "Addresses - Tier Docs"
-description: "The Tier address format: bech32m encoding of 32-byte IDs, both printed forms, validation rules, a test vector, and a reference implementation."
+description: "The Tier address format: bech32m encoding of 32-byte keys and IDs, key and multisig addresses, both printed forms, validation rules, a test vector, and a reference implementation."
 currentPage: "docs"
 docSlug: "addresses"
 pageH1: "Addresses"
 ---
 
 <p>
-  A Tier address is the text form of a 32-byte ID (see <a href="/{{ lang }}/docs/identity/#ids">IDs</a>),
-  encoded with bech32m (<a href="https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki" target="_blank" rel="noopener noreferrer">BIP 350</a>)
-  under the human-readable prefix <code>tier</code>. It carries exactly the same bytes as the
-  64-character hexadecimal ID, adds a checksum that catches typos, and avoids characters that are
-  easy to confuse.
+  A Tier address is the text form of a 32-byte value, encoded with bech32m
+  (<a href="https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki" target="_blank" rel="noopener noreferrer">BIP 350</a>)
+  under an implicit human-readable prefix. It carries exactly the same bytes as the 64-character
+  hexadecimal form, adds a checksum that catches typos, and avoids characters that are easy to
+  confuse.
 </p>
+
+<section id="kinds">
+  <h2>What an address encodes</h2>
+  <table>
+    <thead>
+      <tr><th>Address</th><th>32 bytes</th><th>Prefix</th><th>Used by</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Client address</td><td>The Ed25519 public key itself</td><td><code>tier</code></td><td><code>tier messenger</code> and <code>tier wallet</code> identities: what you share to receive messages and payments.</td></tr>
+      <tr><td>ID address</td><td>The SHA-256 of an Ed25519 public key (see <a href="/{{ lang }}/docs/identity/#ids">IDs</a>)</td><td><code>tier</code></td><td>Node and hosted-user IDs: <code>tier-agent</code>, <code>tier-vanity</code>.</td></tr>
+      <tr><td>Multisig address</td><td>The multisig module's address</td><td><code>tierm</code></td><td><code>tier wallet multisig</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Client and ID addresses share the prefix and look alike, but they encode different bytes: a key
+    and its hash. A multisig address is checksummed under <code>tierm</code>, so it never verifies as
+    a personal address or the other way round, and paying a multisig cannot be confused with paying
+    a person. It is printed without a visible prefix, like the others, so every address has 58
+    characters; the <code>tierm1</code>-prefixed form is also accepted.
+  </p>
+</section>
 
 <section id="forms">
   <h2>Two printed forms</h2>
@@ -119,7 +140,8 @@ pageH1: "Addresses"
       <tr><th>Program</th><th>Shows</th><th>Accepts</th></tr>
     </thead>
     <tbody>
-      <tr><td><code>tier-messenger</code></td><td>Hex ID and elided address in <code>:profile</code>.</td><td><code>:contacts/add</code> takes a 64-hex ID or either address form and stores the hex ID.</td></tr>
+      <tr><td><code>tier messenger</code></td><td>Client address from <code>id new</code>, <code>id show</code>, and <code>:profile</code>.</td><td><code>:contacts/add</code> and <code>send</code>: a client address in either form, or the 64-hex public key.</td></tr>
+      <tr><td><code>tier wallet</code></td><td>Client address from <code>id new</code> and <code>id show</code>; multisig addresses from <code>multisig ls</code> and <code>show</code>.</td><td><code>pay</code>: a client address or a multisig address.</td></tr>
       <tr><td><code>tier-agent</code></td><td>Hex ID and elided address in its log on start; prefixed address in the <code>bootstrap collector</code> output.</td><td><code>collector</code> and <code>accept_from</code> in the config, <code>--collector=</code> in bootstrap: address in either form.</td></tr>
       <tr><td><code>tier-vanity</code></td><td>Seed, hex ID, elided and prefixed address of each match.</td><td><code>--prefix</code> and <code>--suffix</code> in the bech32 alphabet.</td></tr>
       <tr><td><code>tierctl</code></td><td>Hex IDs only.</td><td>Hex IDs only.</td></tr>
@@ -130,8 +152,9 @@ pageH1: "Addresses"
 <section id="vanity">
   <h2>Vanity addresses</h2>
   <p>
-    <code>tier-vanity</code> searches for an identity whose address starts and/or ends with chosen
-    characters. Every attempt is a fresh, full-entropy key pair from the system CSPRNG, so a found
+    <code>tier-vanity</code> searches for an identity whose ID address starts and/or ends with chosen
+    characters. It matches the address of the SHA-256 ID, so a found seed gives that address as a
+    node or hosted user (<code>tierctl user add</code>), not as a <code>tier</code> client identity. Every attempt is a fresh, full-entropy key pair from the system CSPRNG, so a found
     identity is as strong as any other; the only cost is the discarded key pairs. Expected work is
     about 32<sup>n</sup> attempts for <code>n</code> chosen characters: 3 to 6 are practical, 7 or
     more needs real hardware. A suffix falls on the checksum, which is just as random as the data.

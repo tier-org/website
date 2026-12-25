@@ -1,7 +1,7 @@
 ---
 layout: docs.njk
 title: "Identity model - Tier Docs"
-description: "How Tier identities work: Ed25519 keys, node and user identities, device credentials, the user directory, and the algorithms involved."
+description: "How Tier identities work: Ed25519 keys, node, client, and hosted-user identities, the client keystore, device credentials, the user directory, and the algorithms involved."
 currentPage: "docs"
 docSlug: "identity"
 pageH1: "Identity model"
@@ -18,7 +18,7 @@ pageH1: "Identity model"
   <ul>
     <li><strong>Self-certifying IDs.</strong> An ID is the SHA-256 hash of an Ed25519 public key. Anyone can check that a key belongs to an ID by hashing it; no third party vouches for the binding.</li>
     <li><strong>One seed per identity.</strong> A single 32-byte secret seed reproduces the whole identity: the signing key and both long-term encryption keys.</li>
-    <li><strong>Two layers.</strong> <em>Node</em> identities belong to devices and do transport and encryption. <em>User</em> identities are what people address; a node hosts them and proves, with a signed credential, that it may act for them.</li>
+    <li><strong>Keys where they are used.</strong> <em>Node</em> identities belong to devices and do transport. <em>Client</em> identities of the <code>tier</code> messenger and wallet stay in the client's own keystore; the node never holds them. <em>Hosted users</em>, used by <code>tier-agent</code> and <code>tierctl</code>, are kept by a node, which proves with a signed credential that it may act for them.</li>
     <li><strong>Network binding.</strong> Every signed statement includes the network name, so it cannot be replayed into another network.</li>
     <li><strong>Verify out of band.</strong> Nothing in the network says that an ID belongs to a particular person. Compare full IDs over a separate trusted channel.</li>
   </ul>
@@ -97,18 +97,33 @@ pageH1: "Identity model"
   </p>
 </section>
 
-<section id="users">
-  <h2>User identity</h2>
+<section id="clients">
+  <h2>Client identity</h2>
   <p>
-    A user identity is an Ed25519 key pair independent of any device. It is what the messenger shows
-    as "your id", what a contact stores, and what a <code>tier-agent</code> collector address points
-    to. Its ID is computed the same way: <code>SHA-256(user public key)</code>.
+    The <code>tier</code> client keeps its own identities: messenger identities in
+    <code>~/.tier/messenger/keystore/</code> and wallet identities in
+    <code>~/.tier/wallet/keystore/</code> (under <code>$TIER_HOME</code> if set). Each is a 32-byte
+    seed with the same derived keys as above, sealed with ChaCha20-Poly1305 under a key derived from
+    your passphrase with PBKDF2-HMAC-SHA256 (262,144 iterations).
+  </p>
+  <ul>
+    <li>The client address is the Ed25519 public key itself in address form, not its hash (see <a href="/{{ lang }}/docs/addresses/#kinds">Addresses</a>). For a wallet, the same key owns the coins.</li>
+    <li>The client seals and signs every message itself. It connects to its node's gateway socket and proves that it holds the key; the node then routes messages for that key to it and keeps them in its mailbox while the client is away.</li>
+    <li>A client identity is not tied to a node: the same keystore works with any node on the same network.</li>
+  </ul>
+</section>
+
+<section id="users">
+  <h2>Hosted user identity</h2>
+  <p>
+    A hosted user is an Ed25519 key pair that a node keeps for applications on its admin socket. It
+    is what a <code>tier-agent</code> collector address points to. Its ID is computed the same way:
+    <code>SHA-256(user public key)</code>.
   </p>
   <p>
     A node hosts user identities as seed files in <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code>
-    (mode <code>0600</code>). <code>tier-messenger</code> creates one if the node has none;
-    <code>tierctl user add [seed]</code> creates or imports one; <code>tierctl user rm</code> stops
-    hosting it. A node can host many users, and the same user can be hosted on several nodes by
+    (mode <code>0600</code>). <code>tierctl user add [seed]</code> creates or imports one;
+    <code>tierctl user rm</code> stops hosting it. A node can host many users, and the same user can be hosted on several nodes by
     importing the same seed.
   </p>
 
@@ -142,7 +157,7 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
   <h3 id="directory">User directory</h3>
   <p>
     To be reachable as a user, a node enrolls each hosted user that has a live subscriber (for
-    example, an open messenger) with the communicators responsible for that user ID. The same
+    example, a running <code>tier-agent</code> collector) with the communicators responsible for that user ID. The same
     rendezvous hashing and two-replica placement as presence records apply (see
     <a href="/{{ lang }}/docs/network/#discovery">Discovery</a>).
   </p>
@@ -150,7 +165,7 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
     <li>An enrollment carries the user public key and the device credential. The device ID is not a field: the communicator takes it from the authenticated connection and verifies the credential against it, so a node cannot enroll a device it does not control.</li>
     <li>An enrollment is a short lease: 20 seconds, refreshed every 7 seconds while the user has a live subscriber. A clean shutdown sends an explicit de-enrollment. If the node dies, the user drops offline within at most 20 seconds.</li>
     <li>A lookup returns the user's enrolled device IDs, up to 64. A message to a user fans out to all of its online devices.</li>
-    <li>This is how <code>tierctl status</code> and the messenger decide whether a user is <code>online</code>, <code>offline</code>, or <code>unknown</code>.</li>
+    <li>This is how <code>tierctl status</code> decides whether a user is <code>online</code>, <code>offline</code>, or <code>unknown</code>.</li>
   </ul>
 </section>
 
@@ -162,9 +177,10 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
     </thead>
     <tbody>
       <tr><td><code>tierd</code></td><td>Node identity, <code>/var/lib/tier/node_key</code>.</td></tr>
-      <tr><td><code>tier-messenger</code></td><td>A user hosted on the node, in <code>/var/lib/tier/users/</code>. Select one with <code>--as &lt;user-id&gt;</code>.</td></tr>
+      <tr><td><code>tier messenger</code></td><td>Client identities in <code>~/.tier/messenger/keystore/</code>, selected by label.</td></tr>
+      <tr><td><code>tier wallet</code></td><td>Client identities in <code>~/.tier/wallet/keystore/</code>, selected by label; the key owns the coins.</td></tr>
       <tr><td><code>tier-agent</code></td><td>Its own user identity, from <code>seed_file</code> in its config (<code>/var/lib/tier-agent/agent-agent.seed</code> or <code>agent-collector.seed</code>). <code>tier-agent id</code> prints it.</td></tr>
-      <tr><td><code>tier-vanity</code></td><td>Generates new seeds offline; import one with <code>tierctl user add &lt;seed&gt;</code>.</td></tr>
+      <tr><td><code>tier-vanity</code></td><td>Generates seeds offline, matched on the ID address; import one with <code>tierctl user add &lt;seed&gt;</code>.</td></tr>
     </tbody>
   </table>
 </section>
@@ -173,8 +189,8 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
   <h2>Backups and moving identities</h2>
   <ul>
     <li>The seed is the identity. A copy acts as the identity; a lost seed cannot be recovered.</li>
-    <li>Back up <code>/var/lib/tier/node_key</code>, <code>/var/lib/tier/users/</code>, and for agents <code>/var/lib/tier-agent/*.seed</code>. Store backups as secrets.</li>
-    <li>To move a user to another node, import its seed there with <code>tierctl user add &lt;seed&gt;</code>. To move a node, restore <code>node_key</code> before the first start; otherwise a new identity is created.</li>
+    <li><code>sudo tierctl backup</code> archives the node key, hosted users, agent keys, and every system user's <code>tier</code> keystores and wallet database in one encrypted file (see <a href="/{{ lang }}/docs/administration/#backups">Backups</a>). Store backups as secrets.</li>
+    <li>To move a <code>tier</code> identity, copy its keystore (or restore a backup) on the new machine. To move a hosted user, import its seed with <code>tierctl user add &lt;seed&gt;</code>. To move a node, restore <code>node_key</code> before the first start; otherwise a new identity is created.</li>
     <li>There is no revocation mechanism in the identity layer. If a seed leaks, stop using that identity and tell your contacts the new ID over a trusted channel.</li>
   </ul>
 </section>
@@ -189,12 +205,13 @@ credential   = expiry (8 bytes) || signature length (2 bytes) || Ed25519 signatu
       <tr><td>Signatures</td><td>Ed25519</td></tr>
       <tr><td>Identifiers</td><td>SHA-256 of the Ed25519 public key</td></tr>
       <tr><td>Key derivation</td><td>HKDF-SHA256</td></tr>
+      <tr><td>Client keystore</td><td>PBKDF2-HMAC-SHA256 (262,144 iterations) and ChaCha20-Poly1305</td></tr>
       <tr><td>Key agreement</td><td>X25519</td></tr>
       <tr><td>Key encapsulation</td><td>ML-KEM-768</td></tr>
       <tr><td>Authenticated encryption</td><td>ChaCha20-Poly1305</td></tr>
       <tr><td>Transport</td><td>QUIC with TLS 1.3, key exchange <code>X25519MLKEM768</code> with <code>X25519</code> fallback</td></tr>
       <tr><td>Transport certificates</td><td>Self-signed X.509 v3 with Ed25519</td></tr>
-      <tr><td>Address encoding</td><td>bech32m (BIP 350), implicit prefix <code>tier</code></td></tr>
+      <tr><td>Address encoding</td><td>bech32m (BIP 350), implicit prefix <code>tier</code>, or <code>tierm</code> for multisig addresses</td></tr>
       <tr><td>Randomness</td><td>System CSPRNG</td></tr>
     </tbody>
   </table>

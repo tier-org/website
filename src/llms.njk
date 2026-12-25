@@ -4,11 +4,80 @@ eleventyExcludeFromCollections: true
 ---
 # Tier
 
-> Tier is an open-source peer-to-peer network written in C++ for end-to-end encrypted messaging, telemetry, and data transfer. Zero-knowledge payments, paid network roles, and decentralized computing are in design and not implemented yet.
+> Tier is an open-source peer-to-peer network, written in C++, for end-to-end encrypted messaging and payments, with telemetry and data transfer as further applications. It has no blockchain and no global ledger: nodes deliver sealed messages, and payments are final when a validator committee certifies them. Messaging (also to offline recipients), transparent payments, multisig wallets, and telemetry work today on mainnet. Zero-knowledge payments, paid network roles, and decentralized computing are designed but not implemented yet.
 
-Tier is a network of independently operated nodes running `tierd`. Nodes use QUIC over UDP with TLS 1.3 (hybrid X25519 + ML-KEM-768). Application messages are sealed end to end, so relaying communicators never see plaintext. Delivery is online-only: the network does not store messages. There is no blockchain and no global ledger by default.
+The full English documentation as one plain-text file: {{ site.url }}/llms-full.txt. Source code: https://github.com/tier-org/tier-core (Apache License 2.0). Current release line: tierd 0.8. Contact: hello@tier.org.
 
-Source code: https://github.com/tier-org/tier-core (Apache 2.0). Network explorer (validators, backbone node uptime): https://explorer.tier.org/. Contact: hello@tier.org. The site is also available in Russian ({{ site.url }}/ru/) and Chinese ({{ site.url }}/cn/).
+## What works today
+
+- `tierd`, the node daemon, joins a network (default `mainnet`) and maintains peer discovery over QUIC with TLS 1.3, using hybrid post-quantum key exchange (X25519 + ML-KEM-768).
+- End-to-end encrypted messages. Communicators help clients find each other, coordinate NAT hole punching, and relay sealed messages when no direct path works; they never see plaintext.
+- `tier`, the user client: `tier messenger` (keyboard-driven terminal messenger) and `tier wallet` (coins and multisig wallets). Keys stay with the client in `~/.tier`, encrypted with a passphrase; the node never holds them.
+- Offline delivery: a message for an offline recipient waits in the mailbox of the recipient's node, or with keepers for up to 30 days, until the recipient's client connects.
+- Payments, first stage: transparent coins held by their owners, confirmed by the validator committee named in the network's genesis, without blocks. Multisig wallets pay out after a threshold of signer approvals.
+- Keepers (committee validators) store multisig coins, parcels, and messages for offline recipients; each record is kept by 7 keepers.
+- `tier-agent`: best-effort host telemetry from agents to a collector, with an optional local web dashboard.
+- Public validator registry and witnesses that check validator reachability once a minute, shown on https://explorer.tier.org/.
+
+## Not implemented yet
+
+- Zero-knowledge payments: hidden amounts and recipients, nullifiers, recursive proofs. Today amounts are visible to whoever sees a transfer.
+- Committee changes beyond genesis, stake, validator deposits, and payouts to validators. The mainnet committee is fixed at genesis and run by the foundation.
+- Block relay (the `transmitter` role), paid network roles, decentralized computing, the planned general-purpose blockchain, and the SDK.
+- Telemetry is online-only: samples sent while the collector is unavailable are lost.
+- No graphical or mobile client: `tier` is a terminal application for Linux.
+
+## Key facts
+
+- Platform: Ubuntu 22.04 or 24.04 on amd64. One `.deb` package, `tierd`, contains `tierd`, `tierctl`, `tier`, `tier-agent`, the systemd unit, and the mainnet genesis. Sources: GitHub releases of tier-core, or `ppa:geekfoundation/tier` (Ubuntu 24.04, optional automatic updates).
+- Node identity: an Ed25519 key in `/var/lib/tier/node_key`; the node (peer) ID is the SHA-256 of the public key, 64 hex characters.
+- Client address: the Ed25519 public key of a `tier` identity in bech32m form, 58 characters, with the implicit prefix `tier` folded into the checksum (`tier1...` is the same address with a visible prefix). Multisig addresses use the implicit prefix `tierm`, so they cannot be confused with personal addresses.
+- Message encryption suites: `classical` (X25519), `hybrid` (X25519 + ML-KEM-768, default), `pq` (ML-KEM-768); each with HKDF-SHA256 and ChaCha20-Poly1305, signed with Ed25519. No ratchet: messages are sealed to long-term keys.
+- Finality: a transfer is final once committee members holding more than two thirds of the committee's weight have signed it. On mainnet the committee has 4 members of equal weight and tolerates 1 faulty member. All genesis coins belong to the 2-of-4 `foundation` multisig.
+- Roles: `client` (default edge node, works behind NAT, no open port), `communicator`, `validator`, `keeper`, `transmitter`, `witness`. Presets: `client`, `validator` (client + validator + keeper + transmitter + communicator). A role in configuration grants no payment authority; only the genesis committee signs transfers.
+- Ports and sockets: UDP 7777 (must be reachable only for infrastructure roles); admin socket `/run/tierd/tierd.sock` for `tierctl` and `tier-agent`; client gateway `/run/tierd/client.sock` for `tier`.
+- Networks are isolated: the network name is part of the TLS handshake and of every signed record.
+
+## Quick start
+
+```sh
+# install a client node and start it
+curl -fsSL https://raw.githubusercontent.com/tier-org/tier-core/main/scripts/install.sh | sudo bash
+sudo systemctl start tierd
+sudo tierctl peers
+
+# messenger
+tier messenger id new alice      # prints your Tier address
+tier messenger alice             # :contacts/add <address>, i to write, :q to quit
+
+# wallet
+tier wallet id new alice
+tier wallet balance alice
+tier wallet pay alice <address> <amount>
+tier wallet receive alice --follow
+
+# back up keys, configs, and wallets
+sudo tierctl backup
+```
+
+Validators: Ubuntu 24.04, public IP without NAT, UDP 7777 open, automatic updates on. Install with the PPA script and `--preset=validator --unattended-upgrade`, then register with `sudo tierctl validator-register`. Running an early validator is free; new validators join the network before they join the committee. Guide: {{ site.url }}/en/docs/validator/.
+
+## Common misconceptions
+
+- Tier is not a blockchain and has no global ledger or blocks. A balance is the set of coins a wallet holds, not a number stored by the network.
+- Payments are not private yet: zero-knowledge payments are the next stage, not the current one.
+- Setting `preset = "validator"` does not make a node a payment validator; only membership in the genesis committee does.
+- The network does not store messages permanently: a node mailbox or keepers hold a sealed message only until it is delivered, at most 30 days.
+- A valid Tier address only means a well-formed key; it does not prove who owns it. Verify addresses over a separate trusted channel.
+- The client socket and the admin socket are different: `tier` needs no admin access to the node.
+
+## Links
+
+- Network explorer (validators, uptime): https://explorer.tier.org/
+- Validator registry: https://github.com/tier-org/tier-core/tree/main/validators
+- Releases: https://github.com/tier-org/tier-core/releases
+- Website source: https://github.com/tier-org/website
+- The site in Russian: {{ site.url }}/ru/ and Chinese: {{ site.url }}/cn/
 
 ## Overview
 

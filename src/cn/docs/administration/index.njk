@@ -1,7 +1,7 @@
 ---
 layout: docs.njk
 title: "管理 - Tier 文档"
-description: "运维 Tier 节点：systemd 服务、沙箱、管理套接字、tierctl、托管用户和备份。"
+description: "运维 Tier 节点：systemd 服务、沙箱、管理套接字与客户端套接字、邮箱、tierctl、托管用户以及备份与恢复。"
 currentPage: "docs"
 docSlug: "administration"
 pageH1: "管理"
@@ -30,24 +30,36 @@ journalctl -u tierd -f</code></pre>
   <ul>
     <li><code>DynamicUser=yes</code>：由 systemd 分配的临时服务账户。</li>
     <li>持久状态位于 <code>/var/lib/tier</code>，权限 <code>0700</code>。使用动态用户时，systemd 实际将其存放在 <code>/var/lib/private/tier</code>，并链接为 <code>/var/lib/tier</code>。</li>
-    <li>运行时目录 <code>/run/tierd</code>，权限 <code>0750</code>，用于管理套接字。</li>
+    <li>运行时目录 <code>/run/tierd</code>，权限 <code>0750</code>，用于管理套接字和客户端套接字。</li>
     <li>无任何 capability，<code>NoNewPrivileges</code>，系统只读（<code>ProtectSystem=strict</code>），无法访问主目录，私有的 <code>/tmp</code> 和设备。</li>
     <li>保护内核参数、模块、日志、控制组、时钟和主机名。</li>
     <li>仅允许 <code>AF_INET</code>、<code>AF_INET6</code> 和 <code>AF_UNIX</code> 套接字；不能创建新的命名空间，无 SUID/SGID，无可写可执行内存，仅允许原生系统调用，并过滤为 <code>@system-service</code>，排除 <code>@privileged</code> 和 <code>@resources</code>。</li>
   </ul>
 </section>
 
-<section id="admin-socket">
-  <h2>管理套接字</h2>
+<section id="sockets">
+  <h2>套接字</h2>
+  <table>
+    <thead>
+      <tr><th>套接字</th><th>权限</th><th>使用者</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/run/tierd/tierd.sock</code></td><td><code>0660</code>，属于服务账户</td><td>管理套接字：<code>tierctl</code> 和 <code>tier-agent</code>。在软件包安装中它们以 root 身份运行。</td></tr>
+      <tr><td><code>/run/tierd/client.sock</code></td><td><code>0666</code></td><td>客户端网关：<code>tier messenger</code> 和 <code>tier wallet</code>。任何本地用户都可以连接；客户端要证明自己持有的密钥，因此套接字权限并不是访问控制手段。</td></tr>
+    </tbody>
+  </table>
   <p>
-    守护进程提供本地 Unix 套接字 <code>/run/tierd/tierd.sock</code>，权限 <code>0660</code>，属于服务的动态账户。
-    <code>tierctl</code>、<code>tier-messenger</code> 和 <code>tier-agent</code> 都使用它，因此在软件包安装中它们需要以
-    root 身份运行。
+    可通过 <code>tierctl --sock &lt;path&gt;</code>、<code>TIER_ADMIN_SOCK</code> 或 <code>tier-agent</code> 配置中的
+    <code>admin_socket</code> 覆盖管理套接字路径；网关套接字可通过 <code>TIER_CLIENT_SOCK</code> 覆盖，对
+    <code>tierd</code> 和 <code>tier</code> 都有效。
   </p>
+</section>
+
+<section id="mailbox">
+  <h2>邮箱</h2>
   <p>
-    可通过 <code>--sock &lt;path&gt;</code>（<code>tierctl</code>、<code>tier-messenger</code>）、
-    <code>TIER_ADMIN_SOCK</code>（<code>tierctl</code>）或 <code>tier-agent</code> 配置中的 <code>admin_socket</code>
-    覆盖路径。
+    节点会为其服务的、当前未连接的 <code>tier</code> 客户端保存消息，存放在 <code>/var/lib/tier/mailbox.db</code> 中，
+    并在客户端连接时投递。参见<a href="/{{ lang }}/docs/network/#offline-delivery">离线传递</a>。
   </p>
 </section>
 
@@ -60,42 +72,58 @@ journalctl -u tierd -f</code></pre>
     <tbody>
       <tr><td><code>tierctl id</code></td><td>打印本节点的对等体 ID（64 位十六进制）。</td></tr>
       <tr><td><code>tierctl peers</code></td><td>本节点本地成员视图中的计数以及基础设施对等体列表。仅客户端角色的对等体只计数、不列出。这是默认命令。</td></tr>
-      <tr><td><code>tierctl user add [seed]</code></td><td>托管一个新的用户身份，或从 64 位十六进制的 Ed25519 种子导入。打印用户 ID。</td></tr>
-      <tr><td><code>tierctl user ls</code></td><td>列出本节点托管的用户 ID。</td></tr>
-      <tr><td><code>tierctl user rm &lt;user-id&gt;</code></td><td>停止托管某个用户身份。</td></tr>
-      <tr><td><code>tierctl send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>向某个设备发送加密的节点到节点消息。</td></tr>
-      <tr><td><code>tierctl send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>从本地用户向某用户发送消息；会分发到接收方的所有在线设备。</td></tr>
-      <tr><td><code>tierctl stream &lt;user-id&gt;</code></td><td>以本地用户身份订阅，并打印其消息和回执流。</td></tr>
-      <tr><td><code>tierctl status &lt;user-id&gt;</code></td><td>打印用户的在线状态：<code>online</code>、<code>offline</code> 或 <code>unknown</code>。</td></tr>
-      <tr><td><code>tierctl inbox</code></td><td>打印并清空收到的节点消息。</td></tr>
+      <tr><td><code>tierctl backup</code></td><td>写出包含密钥、配置和钱包的加密归档。参见<a href="#backups">备份</a>。</td></tr>
+      <tr><td><code>tierctl restore &lt;file&gt;</code></td><td>从归档中恢复本机缺少的内容。</td></tr>
+      <tr><td><code>tierctl validator-register</code></td><td>签署本验证者的注册表条目，并打印用于提交提案的 GitHub 链接。参见<a href="/{{ lang }}/docs/validator/#register">注册节点</a>。</td></tr>
+      <tr><td><code>tierctl validator-verify &lt;path&gt;...</code></td><td>离线检查注册表文件或目录。</td></tr>
+      <tr><td><code>tierctl user add [seed]</code>、<code>user ls</code>、<code>user rm &lt;user-id&gt;</code></td><td>管理节点托管的用户身份。</td></tr>
+      <tr><td><code>tierctl send</code>、<code>send-user</code>、<code>stream</code>、<code>status</code>、<code>inbox</code></td><td>节点与托管用户之间的底层消息收发，用于测试。</td></tr>
     </tbody>
   </table>
-  <p>
-    对等体 ID 和用户 ID 都是 64 个十六进制字符。<code>suite</code> 可为 <code>classical</code>、<code>hybrid</code> 或
-    <code>pq</code>，默认 <code>hybrid</code>（参见<a href="/{{ lang }}/docs/encryption/#suites">加密</a>）。
-  </p>
+  <p>完整列表（包括离线支付工具）见<a href="/{{ lang }}/docs/commands/#tierctl">命令</a>。</p>
 </section>
 
 <section id="hosted-users">
   <h2>托管用户</h2>
   <p>
-    一个节点可以托管多个用户身份。每个身份保存为 <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code>
-    （32 字节 Ed25519 种子，权限 <code>0600</code>），并在重启时重新加载。它们只能通过 <code>tierctl</code> 管理或由
-    应用创建，从不通过配置文件管理。只要某用户有在线订阅者，节点就会让它保持在用户目录中登记；参见
-    <a href="/{{ lang }}/docs/identity/#users">身份模型</a>。
+    节点可以托管由它自己持有密钥的用户身份：<code>tier-agent</code> 和 <code>tierctl</code> 使用这些身份。每个身份保存为
+    <code>/var/lib/tier/users/&lt;user-id-hex&gt;.seed</code>（权限 <code>0600</code>），并在重启时重新加载。
+    <code>tier</code> 客户端不使用托管用户：它的密钥保存在客户端自己的密钥库中。参见
+    <a href="/{{ lang }}/docs/identity/">身份模型</a>。
   </p>
 </section>
 
 <section id="backups">
   <h2>备份</h2>
   <p>
-    节点种子和用户种子就是身份本身。任何持有副本的人都可以冒充该节点或用户；丢失它们就意味着丢失身份。请以适合
-    密钥的访问控制方式备份它们：
+    密钥就是身份。任何持有副本的人都可以冒充该节点、用户或钱包；丢失密钥就意味着丢失身份，对钱包而言还会丢失其中的币。
+    <code>tierctl backup</code> 会写出一个加密归档，其中包含节点密钥、托管用户密钥、代理密钥、<code>/etc/tier</code>
+    中的配置，以及每个系统用户的 <code>tier</code> 钱包和即时通讯密钥与钱包数据库：
   </p>
-  <pre><code>sudo tar -C /var/lib/tier -czf tier-identity.tar.gz node_key users</code></pre>
+  <pre><code>sudo tierctl backup                           # asks for a passphrase, writes ./tier-backup-&lt;host&gt;-&lt;time&gt;.tbk
+sudo tierctl backup --full                    # also node state and messenger history
+sudo tierctl backup --include=node,config     # only some categories (or --exclude=...)
+sudo tierctl backup -o /root/tier.tbk</code></pre>
+  <p>
+    默认类别为 <code>node</code>、<code>agent</code>、<code>config</code>、<code>wallet</code> 和 <code>messenger</code>。
+    <code>--full</code> 额外加入 <code>state</code>（邮箱、币存储、分片日志、存储者记录）和 <code>history</code>
+    （即时通讯数据库）。在 <code>tierd</code> 运行期间也能安全复制数据库。口令来自
+    <code>TIER_BACKUP_PASSPHRASE</code> 或终端输入。请把归档复制到本机之外，并单独保管口令。
+  </p>
+  <p>恢复只放回缺失的内容，未经要求绝不覆盖：</p>
+  <pre><code>sudo tierctl restore tier-backup-....tbk --dry-run    # show the plan only
+sudo systemctl stop tierd                             # node keys and state need tierd stopped
+sudo tierctl restore tier-backup-....tbk              # create missing files, keep existing ones
+sudo tierctl restore tier-backup-....tbk --override   # also replace differing files (old ones kept as .bak-&lt;time&gt;)
+sudo tierctl restore tier-backup-....tbk --full       # include state and history
+sudo systemctl start tierd</code></pre>
+  <p>
+    目标机器上不存在的用户的文件会被跳过。在全新服务器上，恢复前请先启动并停止一次 <code>tierd</code>，以便 systemd
+    创建其状态目录。
+  </p>
   <p>
     如果 <code>node_key</code> 存在但不可读、大小错误或已损坏，<code>tierd</code> 会拒绝启动：它从不悄悄替换已有身份。
-    只有在文件不存在时才会生成新密钥。
+    只有在文件不存在时才会生成新密钥。切勿让使用同一密钥的两个节点同时在网络上运行。
   </p>
 </section>
 

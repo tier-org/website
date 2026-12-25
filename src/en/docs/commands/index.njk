@@ -1,16 +1,16 @@
 ---
 layout: docs.njk
 title: "Commands - Tier Docs"
-description: "Command-line reference for tierd, tierctl, tier-messenger, tier-agent, and tier-vanity."
+description: "Command-line reference for tierd, tierctl, tier, tier-agent, and tier-vanity."
 currentPage: "docs"
 docSlug: "commands"
 pageH1: "Commands"
 ---
 
 <p>
-  Every program prints its version with <code>--version</code>. On a packaged install, programs that
-  use the <code>tierd</code> admin socket run as root (see
-  <a href="/{{ lang }}/docs/administration/#admin-socket">Admin socket</a>).
+  Every program prints its version with <code>--version</code>. On a packaged install,
+  <code>tierctl</code> and <code>tier-agent</code>, which use the <code>tierd</code> admin socket, run as root (see
+  <a href="/{{ lang }}/docs/administration/#sockets">Sockets</a>).
 </p>
 
 <section id="tierd">
@@ -39,31 +39,69 @@ tierd networks</code></pre>
     <tbody>
       <tr><td><code>id</code></td><td>Print this node's peer ID (64 hex).</td></tr>
       <tr><td><code>peers</code></td><td>The node's local view of the mesh. Default command.</td></tr>
-      <tr><td><code>send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>Send an encrypted node message to a device.</td></tr>
+      <tr><td><code>backup [-o &lt;file&gt;] [--full] [--include=&lt;c,..&gt;] [--exclude=&lt;c,..&gt;] [--no-encrypt]</code></td><td>Archive keys, configs, and wallets, encrypted with a passphrase from <code>TIER_BACKUP_PASSPHRASE</code> or the terminal. See <a href="/{{ lang }}/docs/administration/#backups">Backups</a>.</td></tr>
+      <tr><td><code>restore &lt;file&gt; [--full] [--include=..] [--exclude=..] [--override] [--dry-run]</code></td><td>Restore what the machine lacks. <code>--override</code> replaces differing files and keeps the old ones as <code>.bak-&lt;time&gt;</code>. Node keys and state need <code>tierd</code> stopped.</td></tr>
+      <tr><td><code>validator-register</code></td><td>Sign this validator's registry entry and print a GitHub link to propose it.</td></tr>
+      <tr><td><code>validator-verify &lt;path&gt;...</code></td><td>Check registry files or directories. Offline; no <code>tierd</code> needed.</td></tr>
       <tr><td><code>user add [seed]</code></td><td>Host a new user identity, optionally importing a 64-hex Ed25519 seed. Prints the user ID.</td></tr>
       <tr><td><code>user ls</code></td><td>List hosted user IDs.</td></tr>
       <tr><td><code>user rm &lt;user-id&gt;</code></td><td>Stop hosting a user identity.</td></tr>
-      <tr><td><code>send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>Send from a local user to a user; fans out to its online devices.</td></tr>
-      <tr><td><code>stream &lt;user-id&gt;</code></td><td>Subscribe as a local user and print its message and receipt stream.</td></tr>
+      <tr><td><code>send &lt;peer-id&gt; [suite] &lt;message&gt;</code></td><td>Send an encrypted node message to a device.</td></tr>
+      <tr><td><code>send-user &lt;from-user&gt; &lt;to-user&gt; [suite] &lt;message&gt;</code></td><td>Send from a hosted user to a user; fans out to its online devices.</td></tr>
+      <tr><td><code>stream &lt;user-id&gt;</code></td><td>Subscribe as a hosted user and print its message and receipt stream.</td></tr>
       <tr><td><code>status &lt;user-id&gt;</code></td><td>Print a user's online status: <code>online</code>, <code>offline</code>, <code>unknown</code>.</td></tr>
       <tr><td><code>inbox</code></td><td>Print and drain received node messages.</td></tr>
+      <tr><td><code>keygen &lt;seed-out&gt;</code></td><td>Write a fresh 32-byte Ed25519 seed (mode <code>0600</code>) and print its public key. Offline.</td></tr>
+      <tr><td><code>genesis show &lt;file&gt; [--network &lt;name&gt;]</code></td><td>Parse a genesis file and print its network ID, committee hash, and coin IDs. Offline.</td></tr>
+      <tr><td><code>pay</code>, <code>wallet ...</code></td><td>Low-level payment tools that talk to validators directly, for testing and genesis coins. For everyday payments use <code>tier wallet</code>.</td></tr>
     </tbody>
   </table>
   <p>
     IDs are 64 hexadecimal characters. <code>suite</code> is <code>classical</code>,
     <code>hybrid</code>, or <code>pq</code>; default <code>hybrid</code>. The socket defaults to
-    <code>/run/tierd/tierd.sock</code>, or <code>$TIER_ADMIN_SOCK</code>.
+    <code>/run/tierd/tierd.sock</code>, or <code>$TIER_ADMIN_SOCK</code>. <code>tierctl</code> without
+    arguments prints the full usage.
   </p>
 </section>
 
-<section id="tier-messenger">
-  <h2>tier-messenger</h2>
-  <pre><code>tier-messenger [--sock &lt;path&gt;] [--db &lt;path&gt;] [--as &lt;user-id&gt;]</code></pre>
+<section id="tier">
+  <h2>tier</h2>
   <p>
-    Connects to the local admin socket and opens the interactive messenger. <code>--as</code> selects
-    the hosted user identity; without it the only identity is used, or one is created if none exist.
-    The interface is modal: <code>?</code> for help, <code>:q</code> to quit. See
-    <a href="/{{ lang }}/docs/messenger/">Messenger</a>.
+    The user client. It needs no root: it keeps its keys in <code>$TIER_HOME</code> (default
+    <code>~/.tier</code>) and connects to the node's gateway socket. <code>tier</code> without
+    arguments prints the full usage.
+  </p>
+  <h3>tier messenger</h3>
+  <table>
+    <tbody>
+      <tr><td><code>messenger id new &lt;label&gt;</code></td><td>Create an identity; asks for a passphrase.</td></tr>
+      <tr><td><code>messenger id import &lt;label&gt; &lt;seed-file&gt;</code></td><td>Store an existing 32-byte seed as an identity.</td></tr>
+      <tr><td><code>messenger id ls</code></td><td>List identities.</td></tr>
+      <tr><td><code>messenger id show &lt;label&gt;</code></td><td>Print an identity's Tier address.</td></tr>
+      <tr><td><code>messenger &lt;label&gt; [--db &lt;path&gt;]</code></td><td>Interactive messenger; <code>?</code> for help.</td></tr>
+      <tr><td><code>messenger send &lt;label&gt; &lt;address&gt; [--suite classical|hybrid|pq] &lt;text...&gt;</code></td><td>Send an end-to-end encrypted text message.</td></tr>
+      <tr><td><code>messenger recv &lt;label&gt; [--follow] [--wait &lt;seconds&gt;]</code></td><td>Print received and queued messages.</td></tr>
+    </tbody>
+  </table>
+  <h3>tier wallet</h3>
+  <table>
+    <tbody>
+      <tr><td><code>wallet id new|import|ls|show ...</code></td><td>Wallet identities, in a separate keystore.</td></tr>
+      <tr><td><code>wallet balance &lt;label&gt;</code></td><td>Spendable coins by asset.</td></tr>
+      <tr><td><code>wallet list &lt;label&gt;</code></td><td>Every coin the wallet knows, with its status.</td></tr>
+      <tr><td><code>wallet pay &lt;label&gt; &lt;address&gt; &lt;amount&gt; [--fee &lt;n&gt;] [--keep]</code></td><td>Pay; <code>--keep</code> also leaves the parcel with the recipient's keepers.</td></tr>
+      <tr><td><code>wallet receive &lt;label&gt; [--follow] [--wait &lt;seconds&gt;]</code></td><td>Take in payments and multisig parcels.</td></tr>
+      <tr><td><code>wallet resend &lt;label&gt;</code></td><td>Deliver again parcels that did not reach <code>tierd</code>.</td></tr>
+      <tr><td><code>wallet consolidate &lt;label&gt; [--fee &lt;n&gt;]</code></td><td>Merge up to 16 of the smallest coins into one.</td></tr>
+      <tr><td><code>wallet retry &lt;label&gt;</code></td><td>Send unconfirmed spends again, unchanged.</td></tr>
+      <tr><td><code>wallet abandon &lt;label&gt; &lt;tx-hash&gt; [--yes]</code></td><td>Give up an unconfirmed spend and free its coins. Unsafe if any validator voted for it.</td></tr>
+      <tr><td><code>wallet multisig ...</code></td><td><code>create</code>, <code>add</code>, <code>ls</code>, <code>show</code>, <code>proposal</code>, <code>sync</code>, <code>balance</code>, <code>propose</code>, <code>approve</code>, <code>reject</code>, <code>withdraw</code>, <code>cancel</code>, <code>execute</code>, <code>run</code>, <code>consolidate</code>, <code>set-config</code>, <code>executor claim|release|assign</code>. See <a href="/{{ lang }}/docs/wallet/#multisig">Multisig wallets</a>.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Environment: <code>TIER_HOME</code>, <code>TIER_CLIENT_SOCK</code> (default
+    <code>/run/tierd/client.sock</code>), <code>TIER_NETWORK</code> (must match the node's),
+    <code>TIER_GENESIS</code>, and <code>TIER_PASSPHRASE</code> for scripts.
   </p>
 </section>
 
@@ -101,6 +139,6 @@ tier-agent bootstrap client --collector=&lt;address&gt;</code></pre>
   <p>
     Patterns use the bech32 alphabet, which excludes <code>1</code>, <code>b</code>, <code>i</code>,
     and <code>o</code>. Each match prints the seed, the hex ID, and both address forms. Runs offline;
-    built from source only. See <a href="/{{ lang }}/docs/addresses/#vanity">Vanity addresses</a>.
+    built from source only. The address is derived from the SHA-256 ID, as for nodes and hosted users (<code>tierctl user add &lt;seed&gt;</code>); it does not apply to <code>tier</code> client addresses, which encode the public key itself. See <a href="/{{ lang }}/docs/addresses/#vanity">Vanity addresses</a>.
   </p>
 </section>

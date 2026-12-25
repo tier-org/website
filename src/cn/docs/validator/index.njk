@@ -1,0 +1,159 @@
+---
+layout: docs.njk
+title: "运行验证者 - Tier 文档"
+description: "运行早期 Tier 验证者：硬件要求、带自动更新的安装、检查、密钥备份、在验证者注册表中注册以及日常运维。"
+currentPage: "docs"
+docSlug: "validator"
+pageH1: "运行验证者"
+---
+
+<p>
+  早期验证者维持网络运行：客户端节点连接到它们，其中的通信节点帮助客户端互相发现，在无法建立直接连接时它们中继流量。
+  支付由网络创世文件中指定的委员会确认，数据也由该委员会中的存储者（keeper）保存；该委员会目前由基金会运营。早期验证者在
+  加入委员会之前不参与支付投票，也不存储记录。其 <code>validator</code> 预设已经包含 keeper 角色，因此届时无需修改配置。
+</p>
+
+<section id="before">
+  <h2>开始之前</h2>
+  <ul>
+    <li><strong>早期阶段运行验证者是免费的。</strong>以后，留在验证者集合中将需要缴纳保证金；参见<a href="#next">接下来</a>。</li>
+    <li><strong>必须启用自动更新。</strong>新的网络功能通过软件包更新到达验证者，过时的节点可能会被网络拒绝。</li>
+    <li><strong>部分信息是公开的。</strong>节点的 IP 地址和节点 ID 在网络上以及<a href="https://github.com/tier-org/tier-core/tree/main/validators" target="_blank" rel="noopener noreferrer">验证者注册表</a>中公开，可选的运营者和联系方式字段也一样。</li>
+    <li><strong>节点密钥很重要。</strong>它是节点的身份，将来向该节点的付款将与它绑定。</li>
+  </ul>
+</section>
+
+<section id="requirements">
+  <h2>要求</h2>
+  <p>
+    这些要求按网络的增长目标确定：约 100,000 个持续收发消息的客户端，外加节点加入委员会后的支付和存储者存储。
+  </p>
+  <table>
+    <thead>
+      <tr><th>资源</th><th>要求</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>CPU</td><td>8 个独占的 x86-64 核心，3 GHz 或更快。单核速度比核心数量更重要。</td></tr>
+      <tr><td>内存</td><td>32 GB</td></tr>
+      <tr><td>磁盘</td><td>2 TB NVMe SSD，最好留有扩容空间。不要使用网络挂载的 HDD。</td></tr>
+      <tr><td>网络</td><td>1 Gbit/s，不限流量或每月至少 20 TB 流量</td></tr>
+      <tr><td>IP 地址</td><td>静态公网 IPv4 或 IPv6，强烈建议两者都有。服务器前面不能有 NAT 或运营商级 NAT。</td></tr>
+      <tr><td>防火墙</td><td>在您拥有的每种 IP 版本上开放入站 UDP 端口 7777</td></tr>
+      <tr><td>操作系统</td><td>运行在 KVM 或裸机上的 Ubuntu 24.04 LTS。不支持 OpenVZ、LXC 及类似的容器平台。</td></tr>
+      <tr><td>时钟</td><td>通过 NTP 同步（chrony 或 systemd-timesyncd）</td></tr>
+    </tbody>
+  </table>
+  <p>
+    只有 IPv4 的客户端无法直接访问仅有 IPv6 的节点，会改用其他验证者；同时拥有 IPv4 和 IPv6 时，节点对所有客户端都有用。
+  </p>
+</section>
+
+<section id="prepare">
+  <h2>1. 准备服务器</h2>
+  <pre><code>sudo apt update &amp;&amp; sudo apt full-upgrade -y
+timedatectl                    # must show "System clock synchronized: yes"
+sudo timedatectl set-ntp true  # if it does not</code></pre>
+</section>
+
+<section id="port">
+  <h2>2. 开放端口</h2>
+  <pre><code>sudo ufw allow OpenSSH
+sudo ufw allow 7777/udp
+sudo ufw enable</code></pre>
+  <p>如果您的服务商在控制面板中提供防火墙，也要在那里为 IPv4 和 IPv6 放行入站 UDP 7777。</p>
+</section>
+
+<section id="install">
+  <h2>3. 安装并启用自动更新</h2>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh \
+  | sudo bash -s -- --preset=validator --unattended-upgrade</code></pre>
+  <p>
+    该脚本添加 <code>ppa:geekfoundation/tier</code>，安装 <code>tierd</code>，写入带有 <code>preset = "validator"</code> 的
+    <code>/etc/tier/tierd.toml</code>，并为新的 <code>tierd</code> 版本配置 <code>unattended-upgrades</code>。它会打印
+    <code>Automatic updates: enabled (unattended-upgrades)</code>；请检查配置是否存在：
+  </p>
+  <pre><code>ls /etc/apt/apt.conf.d/ | grep -i geekfoundation</code></pre>
+  <p>
+    保持安装时的配置。不要切换到其他预设或显式的 <code>roles</code> 列表：新的验证者功能正是通过 validator 预设到达节点的。
+  </p>
+</section>
+
+<section id="start">
+  <h2>4. 启动节点</h2>
+  <pre><code>sudo systemctl start tierd
+sudo systemctl status tierd
+sudo journalctl -u tierd -f</code></pre>
+</section>
+
+<section id="check">
+  <h2>5. 检查节点</h2>
+  <pre><code>sudo tierctl id       # node ID, 64 hex characters: write it down
+sudo tierctl peers    # within a minute: other infrastructure nodes, some connected
+sudo journalctl -u tierd | grep advertising</code></pre>
+  <p>
+    日志中应出现类似 <code>advertising addr=203.0.113.10:7777,[2001:db8::10]:7777</code> 的一行，其中是服务器的真实地址。
+    如果地址缺失或不正确，请检查防火墙，并确认服务器前面没有 NAT。
+  </p>
+</section>
+
+<section id="backup">
+  <h2>6. 备份节点密钥</h2>
+  <p>
+    节点密钥 <code>/var/lib/tier/node_key</code>（物理路径为 <code>/var/lib/private/tier/node_key</code>）是节点的身份。
+    如果丢失，就无法以相同 ID 恢复节点；如果被复制，他人就能冒充该节点。<code>tierctl backup</code> 会写出一个加密归档，
+    其中包含节点密钥、配置文件以及主机上的其他密钥；参见<a href="/{{ lang }}/docs/administration/#backups">备份</a>。
+  </p>
+  <pre><code>sudo tierctl backup      # asks for a passphrase, writes ./tier-backup-&lt;host&gt;-&lt;time&gt;.tbk</code></pre>
+  <p>
+    把归档复制到服务器之外，在不同地点至少保存两份，并单独保管口令。永远不要把密钥发给任何人，包括 Tier 团队：注册过程
+    无需透露密钥即可证明所有权。
+  </p>
+  <p>
+    要把节点迁移到新服务器，请在新服务器上执行步骤 1 到 3，启动并停止一次 <code>tierd</code>，让 systemd 创建其状态目录，
+    在 <code>tierd</code> 停止的状态下恢复归档，然后检查 <code>sudo tierctl id</code> 是否打印旧 ID。请先关闭旧服务器：网络上
+    两个使用相同密钥的节点会发生冲突。如果地址发生变化，请重新注册。
+  </p>
+</section>
+
+<section id="register">
+  <h2>7. 注册节点</h2>
+  <p>
+    注册通过 GitHub issue 把节点加入公开的验证者注册表。在步骤 5 显示出节点的公网地址后，运行：
+  </p>
+  <pre><code>sudo tierctl validator-register</code></pre>
+  <p>
+    节点用其密钥签署一条注册表条目（网络、密钥和公网地址），并连同一个链接一起打印出来。在已登录 GitHub 的浏览器中打开该链接：
+    它会打开已填好条目的<a href="https://github.com/tier-org/tier-core/issues/new?template=register-validator.yml" target="_blank" rel="noopener noreferrer">注册表单</a>。
+    可选地填写 Operator 和 Contact（均公开），然后提交。如果链接无法打开，请把条目原样粘贴到表单中：条目是签名过的，任何修改
+    都会使其失效。
+  </p>
+  <p>
+    一个机器人用 <code>tierctl validator-verify</code> 检查签名和格式，在 issue 中回复，并发起一个把条目加入注册表的 pull request。
+    当网络的见证者确认可以通过注册地址访问该节点后，维护者会合并它；您可以在
+    <a href="https://explorer.tier.org/" target="_blank" rel="noopener noreferrer">explorer.tier.org</a> 上跟踪进度。
+    地址变化后，请再次运行 <code>validator-register</code>；新条目会替换旧条目。
+  </p>
+</section>
+
+<section id="operate">
+  <h2>8. 运维节点</h2>
+  <ul>
+    <li><strong>保持自动更新开启。</strong>更新会在发布后一天内安装并重启 <code>tierd</code>；短暂的重启不会影响网络。</li>
+    <li><strong>保持节点在线。</strong>见证者每分钟通过每个注册地址检查一次每个验证者，并记录其在线时间，这是进入下一阶段的主要标准。可达性和在线时间可在浏览器（explorer）上查看。</li>
+    <li><strong>关注磁盘和内存。</strong>目前占用很低；节点加入委员会并保存币存储和存储者记录后会增长。</li>
+    <li><strong>规划维护。</strong>重启和升级没有问题；如需长时间停机，最好通过您的联系渠道告知。</li>
+  </ul>
+  <pre><code>sudo systemctl status tierd
+sudo journalctl -u tierd -f
+sudo tierctl peers
+apt policy tierd</code></pre>
+</section>
+
+<section id="next">
+  <h2>接下来</h2>
+  <p>
+    早期阶段是免费的。当委员会向基金会以外的验证者开放时，留在验证者集合中将需要缴纳保证金，没有保证金的验证者将不再被接受。
+    预计在早期阶段在线时间良好的验证者将有资格获得用于该保证金的币，发往由节点密钥派生的地址。具体标准和时间表将另行公布；
+    此处内容不构成任何付款承诺。
+  </p>
+</section>

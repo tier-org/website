@@ -1,37 +1,43 @@
 ---
 layout: docs.njk
 title: "文档 - Tier"
-description: "Tier 文档：安装、节点运维、身份、加密和应用。"
+description: "Tier 文档：安装、节点运维、验证者、身份、加密、即时通讯、钱包、支付和遥测。"
 currentPage: "docs"
 docSlug: ""
 pageH1: "概述"
 ---
 
 <p>
-  Tier 是一个处于早期阶段、面向加密应用的点对点网络。
+  Tier 是一个处于早期阶段、面向加密应用和支付的点对点网络。
   <a href="https://github.com/tier-org/tier-core" target="_blank" rel="noopener noreferrer">tier-core</a>
-  仓库包含节点守护进程、命令行工具，以及 <code>tier-messenger</code> 和 <code>tier-agent</code> 应用。
+  仓库包含节点守护进程 <code>tierd</code>、管理工具 <code>tierctl</code>、<code>tier</code> 客户端、
+  <code>tier-agent</code> 应用以及 <code>tier-vanity</code>。
 </p>
 
 <section id="status">
   <h2>当前可用功能</h2>
   <ul>
     <li><code>tierd</code> 加入 Tier 网络，并通过 QUIC 维护对等体发现。</li>
-    <li>用户消息经过端对端加密。通信节点帮助客户端互相发现，并在无法直连时中继密封消息。</li>
-    <li><code>tier-messenger</code> 提供交互式终端客户端。</li>
+    <li>消息经过端对端加密。通信节点帮助客户端互相发现，并在无法直连时中继密封消息。</li>
+    <li><code>tier</code> 是用户客户端：终端即时通讯工具（<code>tier messenger</code>）和钱包（<code>tier wallet</code>），各自拥有自己的身份。密钥保留在客户端；节点只传送密封消息。</li>
+    <li>发给离线接收方的消息会在接收方节点的邮箱中等待，或由存储者（keeper）保存最多 30 天，直到接收方的客户端连接。</li>
+    <li>支付：转账由网络创世中指定的验证者委员会确认，无需区块。钱包可以付款、收款和保存币；多签钱包在达到签名者批准阈值后付款。</li>
+    <li>存储者（即委员会的验证者）为他人存储数据：多签币和包裹，以及发给离线接收方的消息。</li>
     <li><code>tier-agent</code> 以尽力而为的方式发送和收集主机遥测数据。</li>
   </ul>
 </section>
 
-<section>
+<section id="not-implemented">
   <h2>尚未实现</h2>
   <ul>
-    <li>消息和遥测仅在线传递：网络不会为离线接收方保存消息。</li>
-    <li>支付、验证者、存储者和区块中继服务尚未实现。配置中的角色名称并不代表这些服务可用。</li>
+    <li>遥测仅在线传递：收集器不可用期间发送的样本会丢失。</li>
+    <li>支付是透明的：零知识证明、隐藏金额和隐藏收款人属于下一阶段。</li>
+    <li>委员会在创世时确定，由基金会运营。新的验证者先加入网络，之后才加入委员会。</li>
+    <li>区块中继（<code>transmitter</code> 角色）尚未实现。配置中的角色名称并不代表该服务可用。</li>
   </ul>
   <p>
     网络为何如此构建以及发展方向：<a href="/{{ lang }}/docs/philosophy/">理念</a>。
-    计划中的支付设计：<a href="/{{ lang }}/docs/zk-payments/">零知识支付</a>。
+    目前支付如何运作：<a href="/{{ lang }}/docs/payments/">支付</a>。
   </p>
 </section>
 
@@ -42,9 +48,9 @@ pageH1: "概述"
       <tr><th>程序</th><th>用途</th></tr>
     </thead>
     <tbody>
-      <tr><td><code>tierd</code></td><td>节点守护进程。加入一个网络，维护成员关系、发现和加密传递。</td></tr>
-      <tr><td><code>tierctl</code></td><td>通过本地 Unix 管理套接字管理本机节点的工具。</td></tr>
-      <tr><td><code>tier-messenger</code></td><td>交互式终端即时通讯工具。</td></tr>
+      <tr><td><code>tierd</code></td><td>节点守护进程。加入一个网络，维护成员关系、发现、加密传递、客户端网关和邮箱；在委员会验证者上还负责支付和存储者存储。</td></tr>
+      <tr><td><code>tierctl</code></td><td>通过管理套接字管理本机节点的工具：对等体、托管用户、备份与恢复、验证者注册。</td></tr>
+      <tr><td><code>tier</code></td><td>用户客户端：<code>tier messenger</code> 和 <code>tier wallet</code>。把密钥保存在 <code>~/.tier</code> 中，并连接节点的网关套接字。</td></tr>
       <tr><td><code>tier-agent</code></td><td>遥测代理与收集器，带可选的网页仪表盘。</td></tr>
       <tr><td><code>tier-vanity</code></td><td>离线生成地址以指定字符开头或结尾的身份。仅能从源码构建，不包含在软件包中。</td></tr>
     </tbody>
@@ -57,7 +63,8 @@ pageH1: "概述"
     <li>在 Ubuntu 22.04 或 24.04 上<a href="/{{ lang }}/docs/installation/">安装</a>软件包。</li>
     <li>按照<a href="/{{ lang }}/docs/first-run/">首次运行</a>启动节点并发送第一条消息。</li>
     <li>阅读<a href="/{{ lang }}/docs/network/">网络与角色</a>，了解节点做什么、不做什么。</li>
-    <li>在备份、迁移或共享身份之前，阅读<a href="/{{ lang }}/docs/identity/">身份模型</a>。</li>
+    <li>如需运行基础设施，请按照<a href="/{{ lang }}/docs/validator/">运行验证者</a>操作。</li>
+    <li>在备份、迁移或共享密钥之前，阅读<a href="/{{ lang }}/docs/identity/">身份模型</a>。</li>
   </ol>
 </section>
 

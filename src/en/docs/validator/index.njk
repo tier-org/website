@@ -1,0 +1,177 @@
+---
+layout: docs.njk
+title: "Run a validator - Tier Docs"
+description: "Run an early Tier validator: requirements, installation with automatic updates, checks, key backup, registration in the validator registry, and operation."
+currentPage: "docs"
+docSlug: "validator"
+pageH1: "Run a validator"
+---
+
+<p>
+  Early validators keep the network running: client nodes connect to them, communicators among
+  them help clients find each other, and they relay traffic when a direct connection is impossible.
+  Payments are confirmed, and keeper data is stored, by the committee named in the network's
+  genesis, which today the foundation runs. An early validator does not vote on payments or
+  store records until it joins the committee. Its <code>validator</code> preset already includes the
+  keeper role, so no config change is needed then.
+</p>
+
+<section id="before">
+  <h2>Before you start</h2>
+  <ul>
+    <li><strong>Running a validator is free during the early phase.</strong> Later, staying in the validator set will require a deposit; see <a href="#next">What comes next</a>.</li>
+    <li><strong>Automatic updates are required.</strong> New network features reach validators through package updates, and an outdated node may be refused by the network.</li>
+    <li><strong>Some information is public.</strong> The node's IP addresses and node ID are public on the network and in the <a href="https://github.com/tier-org/tier-core/tree/main/validators" target="_blank" rel="noopener noreferrer">validator registry</a>, and so are the optional operator and contact fields.</li>
+    <li><strong>The node key is valuable.</strong> It is the node's identity, and future payouts to the node will be tied to it.</li>
+  </ul>
+</section>
+
+<section id="requirements">
+  <h2>Requirements</h2>
+  <p>
+    The requirements are sized for the network's growth target, around 100,000 clients messaging
+    continuously, plus payments and keeper storage once the node joins the committee.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Resource</th><th>Requirement</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>CPU</td><td>8 dedicated x86-64 cores, 3 GHz or faster. Per-core speed matters more than the number of cores.</td></tr>
+      <tr><td>Memory</td><td>32 GB</td></tr>
+      <tr><td>Disk</td><td>2 TB NVMe SSD, ideally with room to grow. No network-attached HDD.</td></tr>
+      <tr><td>Network</td><td>1 Gbit/s, unmetered or at least 20 TB of traffic per month</td></tr>
+      <tr><td>IP address</td><td>Static public IPv4 or IPv6, both strongly recommended. No NAT or carrier-grade NAT in front of the server.</td></tr>
+      <tr><td>Firewall</td><td>UDP port 7777 open inbound, over every IP version you have</td></tr>
+      <tr><td>OS</td><td>Ubuntu 24.04 LTS on KVM or bare metal. OpenVZ, LXC, and similar container platforms are not supported.</td></tr>
+      <tr><td>Clock</td><td>Synchronized by NTP (chrony or systemd-timesyncd)</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Clients that only have IPv4 cannot reach an IPv6-only node directly and use other validators
+    instead; with both IPv4 and IPv6 the node is useful to every client.
+  </p>
+</section>
+
+<section id="prepare">
+  <h2>1. Prepare the server</h2>
+  <pre><code>sudo apt update &amp;&amp; sudo apt full-upgrade -y
+timedatectl                    # must show "System clock synchronized: yes"
+sudo timedatectl set-ntp true  # if it does not</code></pre>
+</section>
+
+<section id="port">
+  <h2>2. Open the port</h2>
+  <pre><code>sudo ufw allow OpenSSH
+sudo ufw allow 7777/udp
+sudo ufw enable</code></pre>
+  <p>If your provider has a firewall in its control panel, allow inbound UDP 7777 there too, for IPv4 and IPv6.</p>
+</section>
+
+<section id="install">
+  <h2>3. Install with automatic updates</h2>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/GeekFoundation/tier-ppa/main/scripts/install.sh \
+  | sudo bash -s -- --preset=validator --unattended-upgrade</code></pre>
+  <p>
+    The script adds <code>ppa:geekfoundation/tier</code>, installs <code>tierd</code>, writes
+    <code>/etc/tier/tierd.toml</code> with <code>preset = "validator"</code>, and configures
+    <code>unattended-upgrades</code> for new <code>tierd</code> versions. It prints
+    <code>Automatic updates: enabled (unattended-upgrades)</code>; check that the configuration exists:
+  </p>
+  <pre><code>ls /etc/apt/apt.conf.d/ | grep -i geekfoundation</code></pre>
+  <p>
+    Leave the configuration as installed. Do not switch to another preset or to an explicit
+    <code>roles</code> list: the validator preset is how new validator features reach the node.
+  </p>
+</section>
+
+<section id="start">
+  <h2>4. Start the node</h2>
+  <pre><code>sudo systemctl start tierd
+sudo systemctl status tierd
+sudo journalctl -u tierd -f</code></pre>
+</section>
+
+<section id="check">
+  <h2>5. Check the node</h2>
+  <pre><code>sudo tierctl id       # node ID, 64 hex characters: write it down
+sudo tierctl peers    # within a minute: other infrastructure nodes, some connected
+sudo journalctl -u tierd | grep advertising</code></pre>
+  <p>
+    The log should show a line like <code>advertising addr=203.0.113.10:7777,[2001:db8::10]:7777</code>
+    with the server's real addresses. If they are missing or wrong, check the firewall and that there
+    is no NAT in front of the server.
+  </p>
+</section>
+
+<section id="backup">
+  <h2>6. Back up the node key</h2>
+  <p>
+    The node key, <code>/var/lib/tier/node_key</code> (physically
+    <code>/var/lib/private/tier/node_key</code>), is the node's identity. If it is lost, the node
+    cannot be restored under the same ID; if it is copied, someone else can impersonate the node.
+    <code>tierctl backup</code> writes one encrypted archive with the node key, the configs, and the
+    other keys on the host; see <a href="/{{ lang }}/docs/administration/#backups">Backups</a>.
+  </p>
+  <pre><code>sudo tierctl backup      # asks for a passphrase, writes ./tier-backup-&lt;host&gt;-&lt;time&gt;.tbk</code></pre>
+  <p>
+    Copy the archive off the server, keep at least two copies in different places, and store the
+    passphrase separately. Never send the key to anyone, including the Tier team: registration
+    proves ownership without revealing it.
+  </p>
+  <p>
+    To move the node to a new server, do steps 1 to 3 there, start and stop <code>tierd</code> once so
+    that systemd creates its state directory, restore the archive with <code>tierd</code> stopped, and
+    check that <code>sudo tierctl id</code> prints the old ID. Shut the old server down first: two nodes
+    with the same key on the network conflict. If the addresses changed, register again.
+  </p>
+</section>
+
+<section id="register">
+  <h2>7. Register the node</h2>
+  <p>
+    Registration adds the node to the public validator registry through a GitHub issue. Once step 5
+    shows the node's public addresses, run:
+  </p>
+  <pre><code>sudo tierctl validator-register</code></pre>
+  <p>
+    The node signs a registry entry with its key (network, key, and public addresses) and prints it
+    with a link. Open the link in a browser signed in to GitHub: it opens the
+    <a href="https://github.com/tier-org/tier-core/issues/new?template=register-validator.yml" target="_blank" rel="noopener noreferrer">registration form</a>
+    with the entry filled in. Optionally fill in Operator and Contact (both public), then submit. If
+    the link does not open, paste the entry into the form unchanged: it is signed, and any edit
+    invalidates it.
+  </p>
+  <p>
+    A bot checks the signature and format with <code>tierctl validator-verify</code>, answers in the
+    issue, and opens a pull request that adds the entry to the registry. A maintainer merges it once
+    the network's witnesses see the node reachable at its registered addresses, which you can follow on
+    <a href="https://explorer.tier.org/" target="_blank" rel="noopener noreferrer">explorer.tier.org</a>.
+    After an address change, run <code>validator-register</code> again; the new entry replaces the old one.
+  </p>
+</section>
+
+<section id="operate">
+  <h2>8. Operate the node</h2>
+  <ul>
+    <li><strong>Keep automatic updates on.</strong> Updates install within a day of publication and restart <code>tierd</code>; a short restart does not hurt the network.</li>
+    <li><strong>Keep the node up.</strong> Witnesses check every validator once a minute over each registered address and record its uptime, the main criterion for the next phase. Reachability and uptime are on the explorer.</li>
+    <li><strong>Watch disk and memory.</strong> Usage is low today and grows once the node joins the committee and keeps a coin store and keeper records.</li>
+    <li><strong>Plan maintenance.</strong> Reboots and upgrades are fine; for long downtime, a note through your contact channel helps.</li>
+  </ul>
+  <pre><code>sudo systemctl status tierd
+sudo journalctl -u tierd -f
+sudo tierctl peers
+apt policy tierd</code></pre>
+</section>
+
+<section id="next">
+  <h2>What comes next</h2>
+  <p>
+    The early phase is free. When the committee opens to validators beyond the foundation, staying
+    in the validator set will require a deposit, and validators without one will no longer be
+    accepted. Validators with good uptime during the early phase are expected to be eligible for
+    coins toward that deposit, at an address derived from the node key. The criteria and timeline
+    will be announced; nothing here is a commitment to pay.
+  </p>
+</section>

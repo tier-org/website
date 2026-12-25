@@ -1,15 +1,15 @@
 ---
 layout: docs.njk
 title: "Network and roles - Tier Docs"
-description: "Tier nodes, roles and presets, discovery, NAT traversal, relaying, and delivery guarantees."
+description: "Tier nodes, roles and presets, keepers, witnesses, discovery, NAT traversal, relaying, offline delivery, and network isolation."
 currentPage: "docs"
 docSlug: "network"
 pageH1: "Network and roles"
 ---
 
 <p>
-  This page describes the network that is implemented today. It is not a specification for
-  planned payment or storage services.
+  This page describes the network that is implemented today. Payments are described in
+  <a href="/{{ lang }}/docs/payments/">Payments</a>.
 </p>
 
 <section>
@@ -40,10 +40,11 @@ pageH1: "Network and roles"
     </thead>
     <tbody>
       <tr><td><code>client</code></td><td>The default. Dials out to infrastructure and is never dialed. Works behind NAT and needs no open inbound port.</td></tr>
-      <tr><td><code>communicator</code></td><td>Reachable infrastructure. Keeps short-lived presence records so clients can find each other, coordinates NAT hole punching, and relays sealed messages when no direct connection can be established. Relays forward ciphertext and never get message contents. Not a mailbox: sender and recipient must both be online.</td></tr>
-      <tr><td><code>validator</code></td><td>Marks topology only. Payment validation is not implemented, and a self-declared validator role grants no payment authority; that would come from a separately approved validator set. The planned role is described in <a href="/{{ lang }}/docs/zk-payments/#validators">Zero-knowledge payments</a>.</td></tr>
-      <tr><td><code>keeper</code></td><td>Defined for persistent storage. The service is not implemented.</td></tr>
+      <tr><td><code>communicator</code></td><td>Reachable infrastructure. Keeps short-lived presence records so clients can find each other, coordinates NAT hole punching, and relays sealed messages when no direct connection can be established. Relays forward ciphertext and never get message contents. Not a mailbox: offline delivery is done by the recipient's node and by keepers.</td></tr>
+      <tr><td><code>validator</code></td><td>Backbone node. Votes on payments only if its key is in the committee named in the network's genesis; the role itself grants no payment authority. See <a href="/{{ lang }}/docs/payments/#committee">Committee and finality</a>.</td></tr>
+      <tr><td><code>keeper</code></td><td>Stores data for others: multisig coins and parcels, and messages for offline recipients. Works only on a validator of the committee; elsewhere the role does nothing. See <a href="#keepers">Keepers</a>.</td></tr>
       <tr><td><code>transmitter</code></td><td>Defined for block relay. The service is not implemented.</td></tr>
+      <tr><td><code>witness</code></td><td>Network observer, run only on the foundation's allowlisted nodes. See <a href="#witnesses">Witnesses</a>.</td></tr>
     </tbody>
   </table>
   <p>
@@ -67,14 +68,15 @@ pageH1: "Network and roles"
     </thead>
     <tbody>
       <tr><td><code>client</code></td><td>client</td><td>The default edge node.</td></tr>
-      <tr><td><code>validator</code></td><td>client, validator, transmitter, communicator</td><td>Backbone node that also serves client-to-client messaging: presence, hole-punch signaling, relay fallback.</td></tr>
-      <tr><td><code>ganesha</code></td><td>all roles</td><td>Experimental, operated by the project to try new roles on mainnet. Do not use for a normal node.</td></tr>
+      <tr><td><code>validator</code></td><td>client, validator, keeper, transmitter, communicator</td><td>Backbone node that also serves client-to-client messaging: presence, hole-punch signaling, relay fallback. Becomes a keeper once it joins the committee.</td></tr>
+      <tr><td><code>ganesha</code></td><td>all roles</td><td>The foundation's own nodes only: new roles run there before they reach <code>validator</code>. Do not use it on your node.</td></tr>
     </tbody>
   </table>
   <p>
     A validator must be reachable: a routable address and an open UDP port, without NAT. Keep it
     always on and low-latency. Explicit <code>roles</code> are the advanced alternative to a
-    preset; see <a href="/{{ lang }}/docs/configuration/">Configuration</a>.
+    preset; see <a href="/{{ lang }}/docs/configuration/">Configuration</a>. To run one, follow
+    <a href="/{{ lang }}/docs/validator/">Run a validator</a>.
   </p>
   <p>
     Reachability and uptime of backbone nodes are shown in the <a href="https://explorer.tier.org/" target="_blank" rel="noopener noreferrer">network explorer</a>.
@@ -107,11 +109,59 @@ pageH1: "Network and roles"
       sealed message.
     </li>
   </ul>
+</section>
+
+<section id="offline-delivery">
+  <h2>Offline delivery</h2>
   <p>
-    Application messages are online-only. The recipient application must be connected and
-    subscribed when a message arrives; the network does not retain messages for offline users.
-    A messenger delivery receipt means delivery to a live subscriber, not that a person has read
-    the message.
+    A <code>tier</code> client connects to its own node, its home node, through the gateway socket.
+    Messages from <code>tier</code> clients (messenger messages and wallet parcels) reach offline
+    recipients:
+  </p>
+  <ul>
+    <li>The recipient's home node keeps a message in its mailbox until the recipient's client connects.</li>
+    <li>If the sender's node cannot hand a message to the recipient's home node within 20 seconds (the home node is not found, or it does not come back in time after its connection died), the message goes to the recipient's keepers. When the sender's node has no route at all, the sending client gives the message to the keepers itself.</li>
+    <li>Keepers hold a message for up to 30 days. The recipient's client takes it when it connects, and once a minute while connected, then deletes it from the keepers.</li>
+    <li>A message counts as handed over only once the home node's QUIC stack has acknowledged it. One written into a connection that dies first is sent again, and kept by keepers if that fails too. A node that stops on <code>SIGTERM</code> or <code>SIGINT</code> closes its connections, so its peers stop sending to it at once.</li>
+  </ul>
+  <p>
+    Applications on a node's admin socket, such as <code>tier-agent</code>, are online-only: the
+    recipient must be connected when a message arrives. A messenger receipt means the recipient's
+    client stored the message, not that a person has read it.
+  </p>
+</section>
+
+<section id="keepers">
+  <h2>Keepers</h2>
+  <p>
+    A keeper stores data for others on demand: the coins of a multisig (certified transfers paying
+    it), the payout parts it executed, parcels its signers leave, messages for recipients that were
+    offline, and other records a client asks to keep. Only a validator of the committee can be a
+    keeper. The <code>validator</code> preset includes the role; on a node outside the committee it
+    does nothing, and an explicit <code>roles</code> list needs <code>keeper</code> for the same effect.
+  </p>
+  <p>
+    Each record is kept by the 7 keepers ranked highest for its recipient by rendezvous hashing over
+    the keeper set, and keepers sync with each other. Records are signed objects, so a keeper can lose
+    one but cannot forge one; reads and deletes are signed by the recipient. Storage is free for now.
+  </p>
+</section>
+
+<section id="witnesses">
+  <h2>Witnesses</h2>
+  <p>
+    A witness is a network observer run by the foundation on its own nodes. Once a minute it probes
+    every infrastructure node over each address the node advertises: it opens a short QUIC
+    connection, checks that the node proves the expected identity, records the handshake time, and
+    closes the connection. The results feed the public status page,
+    <a href="https://explorer.tier.org/" target="_blank" rel="noopener noreferrer">explorer.tier.org</a>.
+  </p>
+  <p>
+    Only node IDs on the network's compiled allowlist may be witnesses; every node ignores the role on
+    any other node. A listed node runs the witness only with the role and a <code>[witness]</code>
+    section in its config (see <a href="/{{ lang }}/docs/configuration/#witness">Configuration</a>).
+    On a private network, <code>TIER_WITNESSES</code> (comma-separated 64-hex node IDs) replaces the
+    allowlist; on <code>mainnet</code> and <code>testnet</code> it is ignored.
   </p>
 </section>
 

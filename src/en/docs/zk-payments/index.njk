@@ -1,15 +1,17 @@
 ---
 layout: docs.njk
 title: "Zero-knowledge payments - Tier Docs"
-description: "The planned Tier payment design: coins held by their owners, hidden amounts and recipients, nullifiers, zero-knowledge proofs, and validator quorums instead of a global ledger."
+description: "The planned next stage of Tier payments: hidden amounts and recipients, nullifiers, recursive zero-knowledge proofs, epochs, and stake, on top of the working committee-confirmed payments."
 currentPage: "docs"
 docSlug: "zk-payments"
 pageH1: "Zero-knowledge payments"
 ---
 
 <p>
-  <strong>Status: design.</strong> Payments are not implemented in the current software. This page
-  describes the intended design; details may change before release.
+  <strong>Status: design.</strong> The first stage of payments works today: transparent coins,
+  confirmed by the genesis committee (see <a href="/{{ lang }}/docs/payments/">Payments</a>). This page
+  describes the full design, including the zero-knowledge stage that is not implemented yet; details
+  may change before release.
 </p>
 
 <section id="idea">
@@ -146,8 +148,8 @@ pageH1: "Zero-knowledge payments"
       <tr><th>Stage</th><th>Scope</th></tr>
     </thead>
     <tbody>
-      <tr><td>First</td><td>Validators with a closed set fixed at genesis. Transparent coins spent by the owner's signature, without zero-knowledge proofs. Transfers finalized by quorum certificates. Delivery to online recipients.</td></tr>
-      <tr><td>Next</td><td>Zero-knowledge coins with hidden amounts and nullifiers, epochs, keepers and offline delivery, stake.</td></tr>
+      <tr><td>First (works today)</td><td>A committee fixed at genesis. Transparent coins spent by the owner's signature, without zero-knowledge proofs. Transfers finalized by quorum certificates. Multisig wallets. Delivery to online and offline recipients, with keepers.</td></tr>
+      <tr><td>Next</td><td>Zero-knowledge coins with hidden amounts and nullifiers, epochs, committee changes, stake.</td></tr>
     </tbody>
   </table>
   <p>The order and contents of stages may change.</p>
