@@ -1,0 +1,67 @@
+---
+layout: base.njk
+title: "钱包 - Tier"
+description: "Tier Wallet 是 Tier 币的终端钱包：密钥保留在您这一侧，付款经验证者委员会认证即为最终，支持多签钱包，并可向离线接收方付款。"
+currentPage: "wallet"
+---
+
+<h1>钱包</h1>
+<p class="project-description">
+  Tier Wallet 是 Tier 币的终端钱包。它持有币、向其他 Tier 地址付款、接收付款，并运行共享的多签钱包。它与即时通讯工具一起，是
+  <code>tier</code> 客户端的一部分。
+</p>
+
+<section>
+  <h2>密钥和币在您这一侧</h2>
+  <p>
+    您的密钥保留在客户端，保存在 <code>~/.tier</code> 中，并用口令加密。钱包自行签名每笔转账，并通过本地
+    <code>tierd</code> 网关套接字接入网络；节点从不持有您的密钥，也无法花费您的币。
+  </p>
+  <p>
+    币由其所有者持有，并附带创建它的证明。网络中没有全局余额表：您的余额就是您的钱包所持有的币的集合。请备份钱包及其密钥库。
+  </p>
+  <pre><code>tier wallet id new alice                   # create a wallet, print your address
+tier wallet balance alice                  # spendable coins
+tier wallet pay alice &lt;address&gt; &lt;amount&gt;   # pay another address
+tier wallet receive alice --follow         # take in incoming payments</code></pre>
+</section>
+
+<section>
+  <h2>无需区块的最终性</h2>
+  <p>
+    Tier 没有区块链，也没有全局账本。转账被发送给网络创世文件中指定的验证者委员会。每个成员只为它看到的第一笔花费某枚币的转账投票，因此同一枚币不能被花费两次。一旦持有委员会三分之二以上权重的成员签名，转账即为最终，接收方的钱包会自行验证这些签名。
+  </p>
+  <p>
+    在主网上，委员会有四名成员，由基金会运营，即使其中一名成员出现故障也能继续工作。
+  </p>
+</section>
+
+<section>
+  <h2>向离线用户付款</h2>
+  <p>
+    接收方无需在线。已确认的付款像消息一样，以密封包裹的形式送达：它在接收方节点的邮箱中等待，或由存储者（keeper）保存最多 30 天，接收方的钱包在连接时将其收取。
+  </p>
+</section>
+
+<section>
+  <h2>多签钱包</h2>
+  <p>
+    多签钱包有一组签名者和一个阈值，例如 2/3。任何签名者都可以提出一笔付款，当足够多的签名者批准后即予支付；任何单个密钥都无法花费这些币。签名者变更时地址保持不变，并且它的校验和使用专属前缀计算，因此多签地址不会与个人地址混淆。
+  </p>
+  <pre><code>tier wallet multisig create alice team --threshold 2 --member alice --member &lt;address&gt; --member &lt;address&gt;
+tier wallet multisig propose alice team &lt;address&gt; &lt;amount&gt;
+tier wallet multisig approve bob team &lt;id&gt;</code></pre>
+</section>
+
+<section>
+  <h2>状态</h2>
+  <p>
+    这是 Tier 支付的第一个透明阶段：任何看到转账的人都能看到金额和地址。隐藏金额和接收方、使用零知识证明，是下一个阶段；参见
+    <a href="/cn/docs/zk-payments/">零知识支付</a>。
+  </p>
+  <p>
+    完整文档：<a href="/cn/docs/wallet/">钱包</a>、
+    <a href="/cn/docs/payments/">支付</a>、
+    <a href="/cn/docs/addresses/">地址</a>。
+  </p>
+</section>

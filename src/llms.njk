@@ -82,7 +82,7 @@ Validators: Ubuntu 24.04, public IP without NAT, UDP 7777 open, automatic update
 ## Overview
 
 - [Home]({{ site.url }}/): philosophy, network, software
-{%- for slug in ["network", "agent", "messenger"] %}
+{%- for slug in ["network", "agent", "messenger", "wallet"] %}
 {%- set p = collections.all | pageByUrl("/en/" + slug + "/") %}
 - [{{ p.data.title | replace(" - Tier", "") }}]({{ site.url }}{{ p.url }}): {{ p.data.description }}
 {%- endfor %}

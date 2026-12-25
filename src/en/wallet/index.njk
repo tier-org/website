@@ -1,0 +1,88 @@
+---
+layout: base.njk
+title: "Wallet - Tier"
+description: "Tier Wallet is a terminal wallet for Tier coins: keys kept on your side, payments final when the validator committee certifies them, multisig wallets, and payments that reach offline recipients."
+currentPage: "wallet"
+---
+
+<h1>Wallet</h1>
+<p class="project-description">
+  Tier Wallet is a terminal wallet for Tier coins. It holds coins, pays
+  other Tier addresses, takes in payments, and runs shared multisig
+  wallets. It is part of the <code>tier</code> client, next to the
+  messenger.
+</p>
+
+<section>
+  <h2>Keys and coins on your side</h2>
+  <p>
+    Your keys stay with the client, in <code>~/.tier</code>, encrypted
+    with a passphrase. The wallet signs every transfer itself and reaches
+    the network through the local <code>tierd</code> gateway socket; the
+    node never holds your keys and cannot spend your coins.
+  </p>
+  <p>
+    A coin is held by its owner, together with the proof that created it.
+    There is no network-wide table of balances: your balance is the set of
+    coins your wallet holds. Keep the wallet and its keystore backed up.
+  </p>
+  <pre><code>tier wallet id new alice                   # create a wallet, print your address
+tier wallet balance alice                  # spendable coins
+tier wallet pay alice &lt;address&gt; &lt;amount&gt;   # pay another address
+tier wallet receive alice --follow         # take in incoming payments</code></pre>
+</section>
+
+<section>
+  <h2>Final without blocks</h2>
+  <p>
+    Tier has no blockchain and no global ledger. A transfer goes to the
+    validator committee named in the network's genesis. Each member votes
+    for the first transfer it sees that spends a given coin, so the same
+    coin cannot be spent twice. Once members holding more than two thirds
+    of the committee's weight have signed, the transfer is final, and the
+    recipient's wallet checks the signatures itself.
+  </p>
+  <p>
+    On mainnet the committee has four members, run by the foundation, and
+    keeps working if one of them fails.
+  </p>
+</section>
+
+<section>
+  <h2>Paying someone offline</h2>
+  <p>
+    The recipient does not have to be online. The confirmed payment travels
+    to them as a sealed parcel, like a message: it waits in the mailbox of
+    the recipient's node, or with keepers for up to 30 days, and the
+    recipient's wallet takes it in when it connects.
+  </p>
+</section>
+
+<section>
+  <h2>Multisig wallets</h2>
+  <p>
+    A multisig wallet has a set of signers and a threshold, for example
+    2 of 3. Any signer proposes a payout, and it is paid once enough signers
+    approve; no single key can spend the coins. The address stays the same
+    when signers change, and it is checksummed with its own prefix, so a
+    multisig address and a personal address cannot be confused.
+  </p>
+  <pre><code>tier wallet multisig create alice team --threshold 2 --member alice --member &lt;address&gt; --member &lt;address&gt;
+tier wallet multisig propose alice team &lt;address&gt; &lt;amount&gt;
+tier wallet multisig approve bob team &lt;id&gt;</code></pre>
+</section>
+
+<section>
+  <h2>Status</h2>
+  <p>
+    This is the first, transparent stage of Tier payments: amounts and
+    addresses are visible to whoever sees a transfer. Hidden amounts and
+    recipients, with zero-knowledge proofs, are the next stage; see
+    <a href="/en/docs/zk-payments/">Zero-knowledge payments</a>.
+  </p>
+  <p>
+    Full documentation: <a href="/en/docs/wallet/">Wallet</a>,
+    <a href="/en/docs/payments/">Payments</a>,
+    <a href="/en/docs/addresses/">Addresses</a>.
+  </p>
+</section>
