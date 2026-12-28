@@ -1,0 +1,164 @@
+---
+layout: docs.njk
+title: "Активы и токены - Документация Tier"
+description: "Активы в Tier: токены TIER и BYTE, токены, которые может создать любой, их права и возможности, выпуск, заморозка, конфискация, сжигание и адреса активов."
+currentPage: "docs"
+docSlug: "assets"
+pageH1: "Активы и токены"
+---
+
+<p>
+  Каждая монета в Tier несёт актив - вид токена. В сеть встроены два актива, TIER и BYTE, а
+  создать новые может любой с помощью <code>tier wallet asset</code>. Все активы движутся
+  одинаково: кошельки ими платят, комитет валидаторов подтверждает переводы, а посылки доставляют
+  монеты получателям (см. <a href="/{{ lang }}/docs/payments/">Платежи</a>).
+</p>
+
+<section id="assets-and-coins">
+  <h2>Активы и монеты</h2>
+  <ul>
+    <li><strong>Актив</strong> - вид токена: TIER, BYTE или созданный кем-то токен, со своим тикером, числом знаков после запятой и правами.</li>
+    <li><strong>Монета</strong> - один выход перевода: один владелец, один актив, одна сумма. Она тратится один раз и целиком; сдача уходит в новую монету.</li>
+    <li><strong>Баланс</strong> - сумма непотраченных монет владельца в одном активе. <code>tier wallet balance</code> показывает его по каждому активу.</li>
+  </ul>
+  <p>
+    Суммы - целые числа минимальных единиц. Число знаков после запятой (<em>decimals</em>) актива
+    задаёт, как минимальная единица соотносится с отображаемой суммой: при 9 знаках 1 токен равен
+    10<sup>9</sup> минимальных единиц. Команды принимают и печатают минимальные единицы.
+  </p>
+</section>
+
+<section id="tier">
+  <h2>TIER</h2>
+  <p>
+    TIER - токен сети, предназначенный для стейкинга валидаторов и управления сетью (governance).
+  </p>
+  <table>
+    <tbody>
+      <tr><td>Знаков после запятой</td><td>9</td></tr>
+      <tr><td>Эмиссия</td><td>10<sup>9</sup> TIER (10<sup>18</sup> минимальных единиц), фиксированная: вся выпущена в генезисе, дополнительного выпуска нет</td></tr>
+      <tr><td>Держатель в генезисе</td><td>Мультиподписной кошелёк <code>foundation</code>, 2 из 4</td></tr>
+      <tr><td>Права</td><td>Нет</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <code>tier wallet pay</code> платит в TIER, если <code>--asset</code> не указывает другой актив.
+  </p>
+</section>
+
+<section id="byte">
+  <h2>BYTE</h2>
+  <p>
+    BYTE - актив, в котором платятся комиссии за транзакции. Комиссия необязательна, и валидаторы её
+    не требуют. BYTE ещё не выпускался, поэтому сегодня любая комиссия равна 0, и платёж в любом
+    другом активе идёт с комиссией 0.
+  </p>
+  <table>
+    <tbody>
+      <tr><td>Знаков после запятой</td><td>0</td></tr>
+      <tr><td>Эмиссия</td><td>В генезисе ничего не выпущено, лимита эмиссии нет</td></tr>
+      <tr><td>Права</td><td>Нет</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="create">
+  <h2>Создание токена</h2>
+  <pre><code>tier wallet asset create alice GOLD --decimals 6 --name "Gold points" --max-supply 1000000000000
+tier wallet asset show &lt;asset&gt;</code></pre>
+  <p>
+    <code>create</code> регистрирует актив в реестре сети, который ведёт комитет, и печатает его
+    адрес. Тикер - от 1 до 16 печатных символов ASCII без пробелов, название - до 64 байт, uri - до
+    256 символов; знаков после запятой - от 0 до 18. Тикеры не уникальны: актив определяется
+    адресом, а не тикером.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Параметр</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>--decimals &lt;n&gt;</code></td><td>Обязателен; задаётся навсегда.</td></tr>
+      <tr><td><code>--name</code>, <code>--uri</code>, <code>--metadata-hash</code></td><td>Описание; держатель права изменения может позже поменять его вместе с тикером.</td></tr>
+      <tr><td><code>--max-supply &lt;n&gt;</code></td><td>Лимит эмиссии в минимальных единицах; задаётся навсегда. Без него лимита нет.</td></tr>
+      <tr><td><code>--freezable</code></td><td>Держатель права заморозки может заморозить владельца: его монеты этого актива нельзя ни потратить, ни получить.</td></tr>
+      <tr><td><code>--seizable</code></td><td>Держатель права заморозки может конфисковать монеты замороженного владельца. Требует <code>--freezable</code>.</td></tr>
+      <tr><td><code>--pausable</code></td><td>Держатель права заморозки может приостановить все переводы актива.</td></tr>
+      <tr><td><code>--mint-authority</code>, <code>--freeze-authority</code>, <code>--update-authority</code></td><td>Кто держит каждое право; по умолчанию создатель (право заморозки - только если актив можно замораживать или приостанавливать). <code>--update-authority none</code> фиксирует описание с самого начала.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Возможности и лимит эмиссии задаются при создании и не меняются, поэтому держатели токена могут
+    на них полагаться.
+  </p>
+</section>
+
+<section id="authorities">
+  <h2>Права</h2>
+  <p>
+    У каждого актива три права, и каждое держит ключ (идентичность кошелька или адрес Tier) или
+    <a href="/{{ lang }}/docs/wallet/#multisig">мультиподписной кошелёк</a>:
+  </p>
+  <ul>
+    <li><strong>Право выпуска</strong> - выпуск новых единиц в пределах лимита эмиссии.</li>
+    <li><strong>Право заморозки</strong> - заморозка и разморозка владельцев, приостановка и возобновление переводов актива, конфискация замороженных монет, насколько это позволяют возможности актива.</li>
+    <li><strong>Право изменения</strong> - изменение тикера, названия, uri и хеша метаданных.</li>
+  </ul>
+  <pre><code>tier wallet asset authority alice &lt;asset&gt; mint &lt;who&gt;        # hand it over
+tier wallet asset authority alice &lt;asset&gt; mint none --yes   # renounce it for good</code></pre>
+  <p>
+    Право, от которого отказались навсегда, восстановить нельзя: отказ от права выпуска фиксирует
+    эмиссию на уже выпущенном объёме. Если право держит мультиподписной кошелёк, команда подписанта
+    становится предложением, и оно применяется, когда остальные подписанты одобрят его командой
+    <code>tier wallet multisig approve</code> в пороговом числе.
+  </p>
+</section>
+
+<section id="mint">
+  <h2>Выпуск и сжигание</h2>
+  <pre><code>tier wallet asset mint alice &lt;asset&gt; &lt;address&gt; &lt;amount&gt;
+tier wallet asset mint alice &lt;asset&gt; --csv mint.csv   # "&lt;address&gt;,&lt;amount&gt;" per line, up to 16
+tier wallet asset deliver alice &lt;asset&gt; &lt;nonce&gt;       # send a recorded mint that was not delivered
+tier wallet asset burn alice &lt;asset&gt; &lt;amount&gt;</code></pre>
+  <p>
+    Выпуск сначала записывается в реестр, а затем доставляется получателям посылками, как платёж.
+    Если доставка не удалась, выпуск остаётся записанным, и <code>deliver</code> отправит его позже.
+    <code>burn</code> отправляет монеты на адрес сжигания, с которого никто не может тратить;
+    выпущенный объём при сжигании монет не уменьшается.
+  </p>
+</section>
+
+<section id="freeze">
+  <h2>Заморозка, приостановка и конфискация</h2>
+  <pre><code>tier wallet asset freeze alice &lt;asset&gt; &lt;address&gt;
+tier wallet asset thaw alice &lt;asset&gt; &lt;address&gt;
+tier wallet asset pause alice &lt;asset&gt;
+tier wallet asset unpause alice &lt;asset&gt;
+tier wallet asset seize alice &lt;asset&gt; &lt;coin-id&gt;... --to &lt;address&gt; [--commit &lt;file&gt;]...</code></pre>
+  <p>
+    Валидаторы отклоняют перевод, который тратит монеты замороженного владельца или платит ему, а
+    также любой перевод приостановленного актива. <code>seize</code> переводит до 16 монет
+    замороженных владельцев на другой адрес. Чтобы конфисковать монету, о которой кошелёк держателя
+    права не знает, нужен коммит, который её создал; кошелёк владельца монеты печатает его командой
+    <code>tier wallet coin export &lt;label&gt; &lt;coin-id&gt;</code>.
+  </p>
+  <p>
+    Прежде чем держать токен, проверьте, что может сделать его эмитент: <code>tier wallet asset show</code>
+    показывает его возможности, лимит эмиссии, выпущенный объём и держателей прав.
+  </p>
+</section>
+
+<section id="addresses">
+  <h2>Адреса активов</h2>
+  <p>
+    Встроенные активы команды называют <code>TIER</code> и <code>BYTE</code>, именно в таком
+    регистре, а любой другой актив - по его адресу. ID созданного актива - хеш ключа создателя и
+    случайного seed, а его адрес - этот ID в bech32m с неявным префиксом <code>tiera</code>:
+    58 символов; форма <code>tiera1...</code> тоже принимается. См.
+    <a href="/{{ lang }}/docs/addresses/#kinds">Адреса</a>.
+  </p>
+  <p>
+    Свидетели, которые ведут реестр, отдают все активы в JSON, встроенные первыми:
+    <code>GET /assets</code> и <code>GET /assets/&lt;asset address&gt;</code> (см.
+    <a href="/{{ lang }}/docs/network/#witness-api">API свидетеля</a>).
+  </p>
+</section>

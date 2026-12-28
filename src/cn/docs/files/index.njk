@@ -77,7 +77,7 @@ pageH1: "文件与路径"
       <tr><th>路径</th><th>说明</th></tr>
     </thead>
     <tbody>
-      <tr><td><code>/run/tierd/tierd.sock</code></td><td><code>tierd</code> 管理套接字，权限 <code>0660</code>，位于权限 <code>0750</code> 的运行时目录中。</td></tr>
+      <tr><td><code>/run/tierd/tierd.sock</code></td><td><code>tierd</code> 管理套接字，权限 <code>0660</code>，位于权限 <code>0755</code> 的运行时目录中。</td></tr>
       <tr><td><code>/run/tierd/client.sock</code></td><td>供 <code>tier</code> 使用的 <code>tierd</code> 客户端网关，权限 <code>0666</code>。</td></tr>
       <tr><td><code>/run/tier-agent/agent-query.sock</code></td><td>收集器查询套接字。</td></tr>
       <tr><td>UDP <code>7777</code></td><td>节点默认端口，IPv4 和 IPv6。仅基础设施角色需要可被访问。</td></tr>

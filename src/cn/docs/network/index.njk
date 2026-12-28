@@ -143,6 +143,27 @@ pageH1: "网络与角色"
     在私有网络中，<code>TIER_WITNESSES</code>（以逗号分隔的 64 位十六进制节点 ID）替代白名单；在
     <code>mainnet</code> 和 <code>testnet</code> 上它会被忽略。
   </p>
+
+  <h3 id="witness-api">见证者 API</h3>
+  <p>
+    见证者通过普通 HTTP 以 JSON 提供其结果。同时承担其他角色的见证者也会提供这些角色所存储的内容。每个见证者都根据自己的存储作答，因此它尚未收到的花费在收到之前不会出现。
+  </p>
+  <table>
+    <thead>
+      <tr><th>请求</th><th>提供者</th><th>返回</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>GET /status</code></td><td>每个见证者</td><td>对基础设施节点的探测结果。</td></tr>
+      <tr><td><code>GET /coins/spent</code></td><td>同时是委员会验证者的见证者</td><td>以 <code>{"coin", "tx"}</code> 对表示的最终花费：币以及花费它的交易。不含金额和所有者。</td></tr>
+      <tr><td><code>GET /coins/unspent[?owner=&lt;address&gt;]</code></td><td>同时是存储者的见证者</td><td>它保存的未花费币（多签币、用 <code>--keep</code> 发送的付款、未花费的创世币），包括所有者、资产、金额和状态（<code>unspent</code>，或被投票 <code>locked</code>）。未使用 <code>--keep</code> 发送的付款只存在于收款人的钱包中，不会列出。</td></tr>
+      <tr><td><code>GET /assets</code>、<code>GET /assets/&lt;asset address&gt;</code></td><td>运行注册表的见证者</td><td>所有资产（内置资产在前）或单个资产：代码、名称、小数位数、能力、供应上限、已铸造数量、权限。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    列表按 id 顺序分页：币使用 <code>after=&lt;id&gt;</code> 或 <code>before=&lt;id&gt;</code>，资产使用
+    <code>after=&lt;asset address&gt;</code>；<code>limit</code> 为 1 到 1000，默认 100；<code>more</code>
+    表示本页之后是否还有更多条目。金额是以最小单位计的十进制字符串。
+  </p>
 </section>
 
 <section id="isolation">

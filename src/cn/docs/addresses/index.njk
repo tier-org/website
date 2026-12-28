@@ -24,13 +24,14 @@ pageH1: "地址"
       <tr><td>客户端地址</td><td>Ed25519 公钥本身</td><td><code>tier</code></td><td><code>tier messenger</code> 和 <code>tier wallet</code> 身份：您分享出去用于接收消息和付款的地址。</td></tr>
       <tr><td>ID 地址</td><td>Ed25519 公钥的 SHA-256（参见<a href="/{{ lang }}/docs/identity/#ids">ID</a>）</td><td><code>tier</code></td><td>节点和托管用户的 ID：<code>tier-agent</code>、<code>tier-vanity</code>。</td></tr>
       <tr><td>多签地址</td><td>多签模块的地址</td><td><code>tierm</code></td><td><code>tier wallet multisig</code>。</td></tr>
+      <tr><td>资产地址</td><td>资产的 id：其创建者密钥和一个种子的哈希</td><td><code>tiera</code></td><td>用 <code>tier wallet asset</code> 创建的代币（参见<a href="/{{ lang }}/docs/assets/#addresses">资产地址</a>）。内置资产名为 <code>TIER</code> 和 <code>BYTE</code>。</td></tr>
     </tbody>
   </table>
   <p>
     客户端地址和 ID 地址使用相同的前缀，看起来相似，但编码的是不同的字节：一个是密钥，一个是其哈希。多签地址的
     校验和基于 <code>tierm</code> 计算，因此它永远不会被验证为个人地址，反之亦然，向多签付款也不会与向个人付款
-    混淆。它与其他地址一样以不带可见前缀的形式打印，因此每个地址都是 58 个字符；也接受带 <code>tierm1</code>
-    前缀的形式。
+    混淆。资产地址同样以 <code>tiera</code> 计算校验和。两者都与其他地址一样以不带可见前缀的形式打印，因此每个地址都是
+    58 个字符；也接受带 <code>tierm1</code> 和 <code>tiera1</code> 前缀的形式。
   </p>
 </section>
 

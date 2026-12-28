@@ -87,13 +87,23 @@ tierd networks</code></pre>
       <tr><td><code>wallet id new|import|ls|show ...</code></td><td>钱包身份，保存在单独的密钥库中。</td></tr>
       <tr><td><code>wallet balance &lt;label&gt;</code></td><td>按资产列出可花费的币。</td></tr>
       <tr><td><code>wallet list &lt;label&gt;</code></td><td>钱包已知的每一枚币及其状态。</td></tr>
-      <tr><td><code>wallet pay &lt;label&gt; &lt;address&gt; &lt;amount&gt; [--fee &lt;n&gt;] [--keep]</code></td><td>付款；<code>--keep</code> 还会把包裹交给收款人的存储者保存。</td></tr>
+      <tr><td><code>wallet pay &lt;label&gt; &lt;address&gt; &lt;amount&gt; [--fee &lt;n&gt;] [--asset &lt;asset&gt;] [--keep]</code></td><td>支付 TIER，或 <code>--asset</code> 指定的资产；手续费以 BYTE 支付；<code>--keep</code> 还会把包裹交给收款人的存储者保存。</td></tr>
       <tr><td><code>wallet receive &lt;label&gt; [--follow] [--wait &lt;seconds&gt;]</code></td><td>接收付款和多签包裹。</td></tr>
       <tr><td><code>wallet resend &lt;label&gt;</code></td><td>重新投递未到达 <code>tierd</code> 的包裹。</td></tr>
       <tr><td><code>wallet consolidate &lt;label&gt; [--fee &lt;n&gt;]</code></td><td>把最多 16 枚最小的币合并为一枚。</td></tr>
       <tr><td><code>wallet retry &lt;label&gt;</code></td><td>原样重新发送未确认的花费。</td></tr>
       <tr><td><code>wallet abandon &lt;label&gt; &lt;tx-hash&gt; [--yes]</code></td><td>放弃一笔未确认的花费并释放其币。如果已有验证者为其投票，则不安全。</td></tr>
-      <tr><td><code>wallet multisig ...</code></td><td><code>create</code>、<code>add</code>、<code>ls</code>、<code>show</code>、<code>proposal</code>、<code>sync</code>、<code>balance</code>、<code>propose</code>、<code>approve</code>、<code>reject</code>、<code>withdraw</code>、<code>cancel</code>、<code>execute</code>、<code>run</code>、<code>consolidate</code>、<code>set-config</code>、<code>executor claim|release|assign</code>。参见<a href="/{{ lang }}/docs/wallet/#multisig">多签钱包</a>。</td></tr>
+      <tr><td><code>wallet multisig ...</code></td><td><code>create</code>、<code>add</code>、<code>ls</code>、<code>show</code>、<code>proposal</code>、<code>sync</code>、<code>balance</code>、<code>propose</code>、<code>approve</code>、<code>reject</code>、<code>withdraw</code>、<code>cancel</code>、<code>execute</code>、<code>run</code>、<code>consolidate</code>、<code>set-config</code>、<code>executor claim|release|assign</code>。<code>propose</code> 和 <code>consolidate</code> 接受 <code>--asset</code>。参见<a href="/{{ lang }}/docs/wallet/#multisig">多签钱包</a>。</td></tr>
+      <tr><td><code>wallet coin export &lt;label&gt; &lt;coin-id&gt;</code></td><td>输出创建某枚币的 commit，供发行方没收时使用。</td></tr>
+      <tr><td><code>wallet asset create &lt;signer&gt; &lt;ticker&gt; --decimals &lt;n&gt; [options]</code></td><td>创建代币。参见<a href="/{{ lang }}/docs/assets/#create">创建代币</a>。</td></tr>
+      <tr><td><code>wallet asset show &lt;asset&gt;</code></td><td>单个资产：元数据、供应量、权限。</td></tr>
+      <tr><td><code>wallet asset update &lt;signer&gt; &lt;asset&gt; [--ticker] [--name] [--uri] [--metadata-hash]</code></td><td>修改描述（更新权限）。</td></tr>
+      <tr><td><code>wallet asset mint &lt;signer&gt; &lt;asset&gt; &lt;address&gt; &lt;amount&gt;</code>、<code>--csv &lt;file&gt;</code></td><td>向最多 16 个收款人发行（铸造权限）。</td></tr>
+      <tr><td><code>wallet asset deliver &lt;signer&gt; &lt;asset&gt; &lt;nonce&gt;</code></td><td>发送一笔已记录但未送达的铸造。</td></tr>
+      <tr><td><code>wallet asset authority &lt;signer&gt; &lt;asset&gt; mint|freeze|update &lt;who&gt;|none</code></td><td>移交某项权限，或永久放弃它（<code>none --yes</code>）。</td></tr>
+      <tr><td><code>wallet asset freeze|thaw &lt;signer&gt; &lt;asset&gt; &lt;address&gt;</code>、<code>pause|unpause &lt;signer&gt; &lt;asset&gt;</code></td><td>冻结权限。</td></tr>
+      <tr><td><code>wallet asset seize &lt;signer&gt; &lt;asset&gt; &lt;coin-id&gt;... --to &lt;address&gt; [--commit &lt;file&gt;]...</code></td><td>没收可没收资产中被冻结所有者的币（冻结权限）。</td></tr>
+      <tr><td><code>wallet asset burn &lt;label&gt; &lt;asset&gt; &lt;amount&gt;</code></td><td>发送到销毁地址；任何人都无法花费。</td></tr>
     </tbody>
   </table>
   <p>

@@ -163,6 +163,30 @@ pageH1: "Network and roles"
     On a private network, <code>TIER_WITNESSES</code> (comma-separated 64-hex node IDs) replaces the
     allowlist; on <code>mainnet</code> and <code>testnet</code> it is ignored.
   </p>
+
+  <h3 id="witness-api">Witness API</h3>
+  <p>
+    A witness serves its results as JSON over plain HTTP. A witness that holds other roles also
+    serves what those roles store. Each witness answers from its own stores, so a spend it has not
+    received yet is missing until it does.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Request</th><th>Served by</th><th>Returns</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>GET /status</code></td><td>Every witness</td><td>Probe results for the infrastructure nodes.</td></tr>
+      <tr><td><code>GET /coins/spent</code></td><td>A witness that is a committee validator</td><td>Final spends as <code>{"coin", "tx"}</code> pairs: the coin and the transaction that spent it. No amounts or owners.</td></tr>
+      <tr><td><code>GET /coins/unspent[?owner=&lt;address&gt;]</code></td><td>A witness that is a keeper</td><td>The unspent coins it keeps (multisig coins, payments sent with <code>--keep</code>, unspent genesis coins), with owner, asset, amount, and state (<code>unspent</code> or <code>locked</code> by a vote). A payment sent without <code>--keep</code> exists only in its recipient's wallet and is not listed.</td></tr>
+      <tr><td><code>GET /assets</code>, <code>GET /assets/&lt;asset address&gt;</code></td><td>A witness that runs the registry</td><td>Every asset, built-ins first, or one asset: ticker, name, decimals, capabilities, supply cap, minted amount, authorities.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Lists are paged in id order: <code>after=&lt;id&gt;</code> or <code>before=&lt;id&gt;</code> for the
+    coins, <code>after=&lt;asset address&gt;</code> for assets; <code>limit</code> is 1 to 1000, 100 by
+    default; <code>more</code> says whether another item lies beyond the page. Amounts are decimal
+    strings in minimal units.
+  </p>
 </section>
 
 <section id="isolation">

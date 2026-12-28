@@ -31,7 +31,7 @@ journalctl -u tierd -f</code></pre>
   <ul>
     <li><code>DynamicUser=yes</code>: a transient service account allocated by systemd.</li>
     <li>Persistent state in <code>/var/lib/tier</code>, mode <code>0700</code>. With a dynamic user, systemd keeps it at <code>/var/lib/private/tier</code> and links it as <code>/var/lib/tier</code>.</li>
-    <li>Runtime directory <code>/run/tierd</code>, mode <code>0750</code>, for the admin and client sockets.</li>
+    <li>Runtime directory <code>/run/tierd</code>, mode <code>0755</code>, for the admin and client sockets: any local user can reach the client socket, while the admin socket stays <code>0660</code>.</li>
     <li>No capabilities, <code>NoNewPrivileges</code>, read-only system (<code>ProtectSystem=strict</code>), no access to home directories, private <code>/tmp</code> and devices.</li>
     <li>Protected kernel tunables, modules, logs, control groups, clock, and hostname.</li>
     <li>Only <code>AF_INET</code>, <code>AF_INET6</code>, and <code>AF_UNIX</code> sockets; no new namespaces, no SUID/SGID, no writable-executable memory, native system calls only, filtered to <code>@system-service</code> without <code>@privileged</code> and <code>@resources</code>.</li>

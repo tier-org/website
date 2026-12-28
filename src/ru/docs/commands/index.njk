@@ -88,13 +88,23 @@ tierd networks</code></pre>
       <tr><td><code>wallet id new|import|ls|show ...</code></td><td>Идентичности кошелька, в отдельном хранилище ключей.</td></tr>
       <tr><td><code>wallet balance &lt;label&gt;</code></td><td>Доступные для траты монеты по активам.</td></tr>
       <tr><td><code>wallet list &lt;label&gt;</code></td><td>Все монеты, известные кошельку, с их статусом.</td></tr>
-      <tr><td><code>wallet pay &lt;label&gt; &lt;address&gt; &lt;amount&gt; [--fee &lt;n&gt;] [--keep]</code></td><td>Заплатить; <code>--keep</code> также оставляет посылку у хранителей получателя.</td></tr>
+      <tr><td><code>wallet pay &lt;label&gt; &lt;address&gt; &lt;amount&gt; [--fee &lt;n&gt;] [--asset &lt;asset&gt;] [--keep]</code></td><td>Заплатить в TIER или в активе, указанном в <code>--asset</code>; комиссия - в BYTE; <code>--keep</code> также оставляет посылку у хранителей получателя.</td></tr>
       <tr><td><code>wallet receive &lt;label&gt; [--follow] [--wait &lt;seconds&gt;]</code></td><td>Принять платежи и посылки мультиподписных кошельков.</td></tr>
       <tr><td><code>wallet resend &lt;label&gt;</code></td><td>Повторно доставить посылки, которые не дошли до <code>tierd</code>.</td></tr>
       <tr><td><code>wallet consolidate &lt;label&gt; [--fee &lt;n&gt;]</code></td><td>Объединить до 16 самых мелких монет в одну.</td></tr>
       <tr><td><code>wallet retry &lt;label&gt;</code></td><td>Отправить неподтверждённые траты ещё раз, без изменений.</td></tr>
       <tr><td><code>wallet abandon &lt;label&gt; &lt;tx-hash&gt; [--yes]</code></td><td>Отказаться от неподтверждённой траты и освободить её монеты. Небезопасно, если за неё проголосовал хоть один валидатор.</td></tr>
-      <tr><td><code>wallet multisig ...</code></td><td><code>create</code>, <code>add</code>, <code>ls</code>, <code>show</code>, <code>proposal</code>, <code>sync</code>, <code>balance</code>, <code>propose</code>, <code>approve</code>, <code>reject</code>, <code>withdraw</code>, <code>cancel</code>, <code>execute</code>, <code>run</code>, <code>consolidate</code>, <code>set-config</code>, <code>executor claim|release|assign</code>. См. <a href="/{{ lang }}/docs/wallet/#multisig">Мультиподписные кошельки</a>.</td></tr>
+      <tr><td><code>wallet multisig ...</code></td><td><code>create</code>, <code>add</code>, <code>ls</code>, <code>show</code>, <code>proposal</code>, <code>sync</code>, <code>balance</code>, <code>propose</code>, <code>approve</code>, <code>reject</code>, <code>withdraw</code>, <code>cancel</code>, <code>execute</code>, <code>run</code>, <code>consolidate</code>, <code>set-config</code>, <code>executor claim|release|assign</code>. <code>propose</code> и <code>consolidate</code> принимают <code>--asset</code>. См. <a href="/{{ lang }}/docs/wallet/#multisig">Мультиподписные кошельки</a>.</td></tr>
+      <tr><td><code>wallet coin export &lt;label&gt; &lt;coin-id&gt;</code></td><td>Напечатать коммит, создавший монету, для конфискации эмитентом.</td></tr>
+      <tr><td><code>wallet asset create &lt;signer&gt; &lt;ticker&gt; --decimals &lt;n&gt; [options]</code></td><td>Создать токен. См. <a href="/{{ lang }}/docs/assets/#create">Создание токена</a>.</td></tr>
+      <tr><td><code>wallet asset show &lt;asset&gt;</code></td><td>Один актив: метаданные, эмиссия, права.</td></tr>
+      <tr><td><code>wallet asset update &lt;signer&gt; &lt;asset&gt; [--ticker] [--name] [--uri] [--metadata-hash]</code></td><td>Изменить описание (право изменения).</td></tr>
+      <tr><td><code>wallet asset mint &lt;signer&gt; &lt;asset&gt; &lt;address&gt; &lt;amount&gt;</code>, <code>--csv &lt;file&gt;</code></td><td>Выпустить до 16 получателям (право выпуска).</td></tr>
+      <tr><td><code>wallet asset deliver &lt;signer&gt; &lt;asset&gt; &lt;nonce&gt;</code></td><td>Отправить записанный выпуск, который не был доставлен.</td></tr>
+      <tr><td><code>wallet asset authority &lt;signer&gt; &lt;asset&gt; mint|freeze|update &lt;who&gt;|none</code></td><td>Передать право или отказаться от него навсегда (<code>none --yes</code>).</td></tr>
+      <tr><td><code>wallet asset freeze|thaw &lt;signer&gt; &lt;asset&gt; &lt;address&gt;</code>, <code>pause|unpause &lt;signer&gt; &lt;asset&gt;</code></td><td>Право заморозки.</td></tr>
+      <tr><td><code>wallet asset seize &lt;signer&gt; &lt;asset&gt; &lt;coin-id&gt;... --to &lt;address&gt; [--commit &lt;file&gt;]...</code></td><td>Конфисковать монеты замороженных владельцев у актива с возможностью конфискации (право заморозки).</td></tr>
+      <tr><td><code>wallet asset burn &lt;label&gt; &lt;asset&gt; &lt;amount&gt;</code></td><td>Отправить на адрес сжигания; потратить их не сможет никто.</td></tr>
     </tbody>
   </table>
   <p>

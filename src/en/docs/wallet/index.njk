@@ -1,7 +1,7 @@
 ---
 layout: docs.njk
 title: "Wallet - Tier Docs"
-description: "tier wallet: wallet identities, balances, payments, receiving, consolidation, unconfirmed spends, and multisig wallets."
+description: "tier wallet: wallet identities, balances, payments in TIER and other tokens, receiving, consolidation, unconfirmed spends, multisig wallets, and token commands."
 currentPage: "docs"
 docSlug: "wallet"
 pageH1: "Wallet"
@@ -39,6 +39,8 @@ tier wallet id import alice ./seed   # store an existing 32-byte seed</code></pr
   <pre><code>tier wallet balance alice    # spendable coins, by asset
 tier wallet list alice       # every coin the wallet knows, with its status</code></pre>
   <p>
+    Each coin carries an asset: TIER, BYTE, or a token someone created (see
+    <a href="/{{ lang }}/docs/assets/">Assets and tokens</a>), so the balance is shown per asset.
     A balance is not a number stored in the network: it is the set of unspent coins the wallet
     holds, each with the proof that created it. Keep the wallet database and its keystore backed
     up (see <a href="/{{ lang }}/docs/administration/#backups">Backups</a>).
@@ -48,13 +50,19 @@ tier wallet list alice       # every coin the wallet knows, with its status</cod
 <section id="pay">
   <h2>Paying</h2>
   <pre><code>tier wallet pay alice &lt;address&gt; &lt;amount&gt;
-tier wallet pay alice &lt;address&gt; &lt;amount&gt; --fee &lt;n&gt; --keep</code></pre>
+tier wallet pay alice &lt;address&gt; &lt;amount&gt; --asset &lt;asset&gt; --keep</code></pre>
   <p>
-    The wallet selects coins that cover the amount and the fee, builds a transfer that pays the
+    A payment is in TIER unless <code>--asset</code> names another asset: <code>BYTE</code> or a
+    token's address. Amounts are in minimal units: 1 TIER is 10<sup>9</sup>. <code>--fee</code>
+    adds a fee in BYTE; a fee is optional, and since no BYTE has been issued yet, it is 0.
+  </p>
+  <p>
+    The wallet selects coins that cover the amount, builds a transfer that pays the
     recipient and returns the change to you, and submits it through <code>tierd</code> to the
     validator committee. Once more than two thirds of the committee's weight have signed it, the
     transfer is final, and the wallet delivers the parcel with the new coin to the recipient.
-    <code>--keep</code> also leaves the parcel with the recipient's keepers.
+    <code>--keep</code> also leaves the parcel with the recipient's keepers, where the coin is
+    public: its owner and amount can be read by anyone.
   </p>
   <p>
     One transfer takes a limited number of input coins. If a payment needs more, merge small coins
@@ -139,6 +147,7 @@ tier wallet multisig run alice team --every 10       # stay on and execute appro
   <p>
     <code>executor release</code> gives the role up; <code>executor assign</code> hands it to another
     signer and needs the threshold. <code>multisig consolidate</code> lets the executor merge small coins.
+    <code>propose</code> and <code>consolidate</code> take <code>--asset</code> for coins other than TIER.
   </p>
 
   <h3>Changing signers</h3>
@@ -154,6 +163,26 @@ tier wallet multisig run alice team --every 10       # stay on and execute appro
     leave, so a signer can recover the multisig's state from the network:
   </p>
   <pre><code>tier wallet multisig sync alice team</code></pre>
+
+  <h3>Token authorities</h3>
+  <p>
+    A multisig can hold a token's mint, freeze, or update authority. A signer's
+    <code>tier wallet asset</code> command then becomes a proposal, applied once the signers approve
+    it at the threshold.
+  </p>
+</section>
+
+<section id="tokens">
+  <h2>Tokens</h2>
+  <pre><code>tier wallet asset show &lt;asset&gt;            # what a token is and who controls it
+tier wallet asset create alice GOLD --decimals 6 --max-supply 1000000000000
+tier wallet asset mint alice &lt;asset&gt; &lt;address&gt; &lt;amount&gt;
+tier wallet asset burn alice &lt;asset&gt; &lt;amount&gt;
+tier wallet coin export alice &lt;coin-id&gt;   # the commit an issuer needs to seize a coin</code></pre>
+  <p>
+    Creating and managing tokens (authorities, freezing, pausing, seizing) is described in
+    <a href="/{{ lang }}/docs/assets/">Assets and tokens</a>.
+  </p>
 </section>
 
 <section id="environment">

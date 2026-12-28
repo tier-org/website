@@ -1,7 +1,7 @@
 ---
 layout: docs.njk
 title: "Кошелёк - Документация Tier"
-description: "tier wallet: идентичности кошелька, баланс, платежи, приём, объединение монет, неподтверждённые траты и мультиподписные кошельки."
+description: "tier wallet: идентичности кошелька, баланс, платежи в TIER и других токенах, приём, объединение монет, неподтверждённые траты, мультиподписные кошельки и команды токенов."
 currentPage: "docs"
 docSlug: "wallet"
 pageH1: "Кошелёк"
@@ -39,6 +39,8 @@ tier wallet id import alice ./seed   # store an existing 32-byte seed</code></pr
   <pre><code>tier wallet balance alice    # spendable coins, by asset
 tier wallet list alice       # every coin the wallet knows, with its status</code></pre>
   <p>
+    Каждая монета несёт актив: TIER, BYTE или токен, созданный кем-то (см.
+    <a href="/{{ lang }}/docs/assets/">Активы и токены</a>), поэтому баланс показывается по каждому активу.
     Баланс - не число, хранящееся в сети, а набор непотраченных монет, которые держит кошелёк, каждая с
     доказательством, которое её создало. Держите резервные копии базы кошелька и его хранилища ключей
     (см. <a href="/{{ lang }}/docs/administration/#backups">Резервные копии</a>).
@@ -48,13 +50,18 @@ tier wallet list alice       # every coin the wallet knows, with its status</cod
 <section id="pay">
   <h2>Оплата</h2>
   <pre><code>tier wallet pay alice &lt;address&gt; &lt;amount&gt;
-tier wallet pay alice &lt;address&gt; &lt;amount&gt; --fee &lt;n&gt; --keep</code></pre>
+tier wallet pay alice &lt;address&gt; &lt;amount&gt; --asset &lt;asset&gt; --keep</code></pre>
   <p>
-    Кошелёк выбирает монеты, покрывающие сумму и комиссию, строит перевод, который платит получателю и
+    Платёж идёт в TIER, если <code>--asset</code> не указывает другой актив: <code>BYTE</code> или адрес
+    токена. Суммы указываются в минимальных единицах: 1 TIER равен 10<sup>9</sup>. <code>--fee</code>
+    добавляет комиссию в BYTE; комиссия необязательна, и поскольку BYTE ещё не выпускался, она равна 0.
+  </p>
+  <p>
+    Кошелёк выбирает монеты, покрывающие сумму, строит перевод, который платит получателю и
     возвращает сдачу вам, и отправляет его через <code>tierd</code> комитету валидаторов. Как только его
     подписали члены комитета с суммарным весом больше двух третей, перевод окончателен, и кошелёк
     доставляет получателю посылку с новой монетой. <code>--keep</code> дополнительно оставляет посылку у
-    хранителей получателя.
+    хранителей получателя, где монета публична: её владельца и сумму может прочитать любой.
   </p>
   <p>
     Один перевод принимает ограниченное число входных монет. Если для платежа нужно больше, сначала
@@ -140,7 +147,7 @@ tier wallet multisig run alice team --every 10       # stay on and execute appro
   <p>
     <code>executor release</code> снимает с себя роль; <code>executor assign</code> передаёт её другому
     подписанту и требует порога. <code>multisig consolidate</code> позволяет исполнителю объединять мелкие
-    монеты.
+    монеты. <code>propose</code> и <code>consolidate</code> принимают <code>--asset</code> для монет не в TIER.
   </p>
 
   <h3>Смена подписантов</h3>
@@ -156,6 +163,26 @@ tier wallet multisig run alice team --every 10       # stay on and execute appro
     подписанты, поэтому подписант может восстановить состояние multisig из сети:
   </p>
   <pre><code>tier wallet multisig sync alice team</code></pre>
+
+  <h3>Права на токены</h3>
+  <p>
+    Мультиподписной кошелёк может держать право выпуска, заморозки или изменения токена. Тогда команда
+    подписанта <code>tier wallet asset</code> становится предложением и применяется, когда его одобрит
+    пороговое число подписантов.
+  </p>
+</section>
+
+<section id="tokens">
+  <h2>Токены</h2>
+  <pre><code>tier wallet asset show &lt;asset&gt;            # what a token is and who controls it
+tier wallet asset create alice GOLD --decimals 6 --max-supply 1000000000000
+tier wallet asset mint alice &lt;asset&gt; &lt;address&gt; &lt;amount&gt;
+tier wallet asset burn alice &lt;asset&gt; &lt;amount&gt;
+tier wallet coin export alice &lt;coin-id&gt;   # the commit an issuer needs to seize a coin</code></pre>
+  <p>
+    Создание токенов и управление ими (права, заморозка, приостановка, конфискация) описаны в разделе
+    <a href="/{{ lang }}/docs/assets/">Активы и токены</a>.
+  </p>
 </section>
 
 <section id="environment">

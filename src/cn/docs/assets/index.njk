@@ -1,0 +1,147 @@
+---
+layout: docs.njk
+title: "资产与代币 - Tier 文档"
+description: "Tier 上的资产：TIER 和 BYTE 代币、任何人都可创建的代币、它们的权限与能力、铸造、冻结、没收、销毁，以及资产地址。"
+currentPage: "docs"
+docSlug: "assets"
+pageH1: "资产与代币"
+---
+
+<p>
+  Tier 上的每枚币都带有一种资产，即一类代币。网络内置两种资产：TIER 和 BYTE，任何人都可以用
+  <code>tier wallet asset</code> 创建更多资产。所有资产的流转方式相同：由钱包支付，由验证者委员会确认转账，由包裹送达（参见
+  <a href="/{{ lang }}/docs/payments/">支付</a>）。
+</p>
+
+<section id="assets-and-coins">
+  <h2>资产与币</h2>
+  <ul>
+    <li><strong>资产</strong>是一类代币：TIER、BYTE，或某人创建的代币，带有代码（ticker）、小数位数和权限。</li>
+    <li><strong>币</strong>是一笔转账的一个输出：一个所有者、一种资产、一个金额。它只能被花费一次且必须全额花费；找零进入一枚新币。</li>
+    <li><strong>余额</strong>是某个所有者持有的同一种资产的未花费币之和。<code>tier wallet balance</code> 按资产分别显示。</li>
+  </ul>
+  <p>
+    金额是最小单位的整数。资产的<em>小数位数</em>（decimals）说明最小单位与显示金额的关系：小数位数为 9 时，1 个代币等于
+    10<sup>9</sup> 个最小单位。命令接受和输出的都是最小单位。
+  </p>
+</section>
+
+<section id="tier">
+  <h2>TIER</h2>
+  <p>
+    TIER 是网络的代币，用于验证者质押和网络治理。
+  </p>
+  <table>
+    <tbody>
+      <tr><td>小数位数</td><td>9</td></tr>
+      <tr><td>供应量</td><td>10<sup>9</sup> TIER（10<sup>18</sup> 个最小单位），固定：全部在创世中发行，不再增发</td></tr>
+      <tr><td>创世持有者</td><td><code>foundation</code> 多签，4 选 2</td></tr>
+      <tr><td>权限</td><td>无</td></tr>
+    </tbody>
+  </table>
+  <p>
+    除非 <code>--asset</code> 指定了其他资产，<code>tier wallet pay</code> 支付的是 TIER。
+  </p>
+</section>
+
+<section id="byte">
+  <h2>BYTE</h2>
+  <p>
+    BYTE 是用于支付交易手续费的资产。手续费是可选的，验证者不要求手续费。目前尚未发行任何 BYTE，因此现在所有手续费都是
+    0，任何其他资产的支付手续费也为 0。
+  </p>
+  <table>
+    <tbody>
+      <tr><td>小数位数</td><td>0</td></tr>
+      <tr><td>供应量</td><td>创世中未发行，无供应上限</td></tr>
+      <tr><td>权限</td><td>无</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="create">
+  <h2>创建代币</h2>
+  <pre><code>tier wallet asset create alice GOLD --decimals 6 --name "Gold points" --max-supply 1000000000000
+tier wallet asset show &lt;asset&gt;</code></pre>
+  <p>
+    <code>create</code> 在由委员会运行的网络注册表中登记该资产，并输出其地址。代码为 1 到 16 个不含空格的可打印 ASCII 字符，名称最长
+    64 字节，uri 最长 256 个字符；小数位数为 0 到 18。代码不要求唯一：资产由其地址而不是代码来标识。
+  </p>
+  <table>
+    <thead>
+      <tr><th>选项</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>--decimals &lt;n&gt;</code></td><td>必填；永久固定。</td></tr>
+      <tr><td><code>--name</code>、<code>--uri</code>、<code>--metadata-hash</code></td><td>描述；更新权限持有者之后可以修改，连同代码一起。</td></tr>
+      <tr><td><code>--max-supply &lt;n&gt;</code></td><td>以最小单位计的供应上限；永久固定。不指定则没有上限。</td></tr>
+      <tr><td><code>--freezable</code></td><td>冻结权限持有者可以冻结某个所有者：其持有的该资产的币既不能花费也不能接收。</td></tr>
+      <tr><td><code>--seizable</code></td><td>冻结权限持有者可以没收被冻结所有者的币。需要 <code>--freezable</code>。</td></tr>
+      <tr><td><code>--pausable</code></td><td>冻结权限持有者可以停止该资产的所有转账。</td></tr>
+      <tr><td><code>--mint-authority</code>、<code>--freeze-authority</code>、<code>--update-authority</code></td><td>各权限由谁持有；默认为创建者（冻结权限：仅当资产可冻结或可暂停时）。<code>--update-authority none</code> 从一开始就固定描述。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    能力和供应上限在创建时固定，因此持有者可以依赖它们。
+  </p>
+</section>
+
+<section id="authorities">
+  <h2>权限</h2>
+  <p>
+    每种资产有三项权限，每项权限由一个密钥（钱包身份或 Tier 地址）或一个<a href="/{{ lang }}/docs/wallet/#multisig">多签</a>持有：
+  </p>
+  <ul>
+    <li><strong>铸造权限</strong>发行新的单位，不超过供应上限。</li>
+    <li><strong>冻结权限</strong>在资产能力允许的范围内冻结和解冻所有者、暂停和恢复资产，以及没收被冻结的币。</li>
+    <li><strong>更新权限</strong>修改代码、名称、uri 和元数据哈希。</li>
+  </ul>
+  <pre><code>tier wallet asset authority alice &lt;asset&gt; mint &lt;who&gt;        # hand it over
+tier wallet asset authority alice &lt;asset&gt; mint none --yes   # renounce it for good</code></pre>
+  <p>
+    被永久放弃的权限永远无法恢复：永久放弃铸造权限会把供应量固定在已铸造的数量。当权限由多签持有时，签名者的命令会变成提案，在其他签名者用
+    <code>tier wallet multisig approve</code> 批准达到阈值后生效。
+  </p>
+</section>
+
+<section id="mint">
+  <h2>铸造与销毁</h2>
+  <pre><code>tier wallet asset mint alice &lt;asset&gt; &lt;address&gt; &lt;amount&gt;
+tier wallet asset mint alice &lt;asset&gt; --csv mint.csv   # "&lt;address&gt;,&lt;amount&gt;" per line, up to 16
+tier wallet asset deliver alice &lt;asset&gt; &lt;nonce&gt;       # send a recorded mint that was not delivered
+tier wallet asset burn alice &lt;asset&gt; &lt;amount&gt;</code></pre>
+  <p>
+    铸造先记录在注册表中，然后像支付一样以包裹的形式送达收款人。如果送达失败，铸造仍保留记录，之后可由 <code>deliver</code> 发送。
+    <code>burn</code> 将币发送到销毁地址，任何人都无法从中花费；币被销毁时，已铸造数量不会减少。
+  </p>
+</section>
+
+<section id="freeze">
+  <h2>冻结、暂停与没收</h2>
+  <pre><code>tier wallet asset freeze alice &lt;asset&gt; &lt;address&gt;
+tier wallet asset thaw alice &lt;asset&gt; &lt;address&gt;
+tier wallet asset pause alice &lt;asset&gt;
+tier wallet asset unpause alice &lt;asset&gt;
+tier wallet asset seize alice &lt;asset&gt; &lt;coin-id&gt;... --to &lt;address&gt; [--commit &lt;file&gt;]...</code></pre>
+  <p>
+    验证者会拒绝从被冻结所有者花费或向其支付的转账，以及已暂停资产的所有转账。<code>seize</code> 将被冻结所有者的最多 16
+    枚币转移到另一个地址。要没收权限持有者的钱包不知道的币，需要创建该币的 commit；持有者的钱包可以用
+    <code>tier wallet coin export &lt;label&gt; &lt;coin-id&gt;</code> 输出它。
+  </p>
+  <p>
+    持有某个代币之前，先查看其发行方能做什么：<code>tier wallet asset show</code> 会列出它的能力、供应上限、已铸造数量和权限。
+  </p>
+</section>
+
+<section id="addresses">
+  <h2>资产地址</h2>
+  <p>
+    命令用 <code>TIER</code> 和 <code>BYTE</code>（大小写须完全一致）指代内置资产，用地址指代其他任何资产。所创建资产的 id
+    是其创建者密钥和一个随机种子的哈希，其地址是该 id 以隐式前缀 <code>tiera</code> 编码的 bech32m：58 个字符，也接受
+    <code>tiera1...</code> 形式。参见<a href="/{{ lang }}/docs/addresses/#kinds">地址</a>。
+  </p>
+  <p>
+    运行注册表的见证者以 JSON 提供所有资产，内置资产在前：<code>GET /assets</code> 和
+    <code>GET /assets/&lt;asset address&gt;</code>（参见<a href="/{{ lang }}/docs/network/#witness-api">见证者 API</a>）。
+  </p>
+</section>

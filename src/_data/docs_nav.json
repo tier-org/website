@@ -88,6 +88,10 @@
           "slug": "payments"
         },
         {
+          "title": "Assets and tokens",
+          "slug": "assets"
+        },
+        {
           "title": "Zero-knowledge payments",
           "slug": "zk-payments"
         }
@@ -196,6 +200,10 @@
           "slug": "payments"
         },
         {
+          "title": "Активы и токены",
+          "slug": "assets"
+        },
+        {
           "title": "Платежи с нулевым разглашением",
           "slug": "zk-payments"
         }
@@ -302,6 +310,10 @@
         {
           "title": "支付",
           "slug": "payments"
+        },
+        {
+          "title": "资产与代币",
+          "slug": "assets"
         },
         {
           "title": "零知识支付",

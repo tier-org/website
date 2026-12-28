@@ -30,7 +30,7 @@ journalctl -u tierd -f</code></pre>
   <ul>
     <li><code>DynamicUser=yes</code>: временная служебная учётная запись, которую выделяет systemd.</li>
     <li>Постоянное состояние в <code>/var/lib/tier</code>, права <code>0700</code>. С динамическим пользователем systemd хранит его в <code>/var/lib/private/tier</code> и делает ссылку <code>/var/lib/tier</code>.</li>
-    <li>Каталог времени выполнения <code>/run/tierd</code>, права <code>0750</code>, для сокетов администрирования и клиентов.</li>
+    <li>Каталог времени выполнения <code>/run/tierd</code>, права <code>0755</code>, для сокетов администрирования и клиентов: клиентский сокет доступен любому локальному пользователю, а сокет администрирования остаётся с правами <code>0660</code>.</li>
     <li>Никаких capabilities, <code>NoNewPrivileges</code>, система только для чтения (<code>ProtectSystem=strict</code>), нет доступа к домашним каталогам, приватные <code>/tmp</code> и устройства.</li>
     <li>Защищены параметры ядра, модули, логи, control groups, часы и имя хоста.</li>
     <li>Только сокеты <code>AF_INET</code>, <code>AF_INET6</code> и <code>AF_UNIX</code>; нельзя создавать namespaces, нет SUID/SGID, нет памяти с правами на запись и исполнение одновременно, только нативные системные вызовы, отфильтрованные до <code>@system-service</code> без <code>@privileged</code> и <code>@resources</code>.</li>

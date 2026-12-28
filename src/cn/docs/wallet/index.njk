@@ -1,7 +1,7 @@
 ---
 layout: docs.njk
 title: "钱包 - Tier 文档"
-description: "tier wallet：钱包身份、余额、付款、收款、合并零钱、未确认的花费以及多签钱包。"
+description: "tier wallet：钱包身份、余额、以 TIER 和其他代币付款、收款、合并零钱、未确认的花费、多签钱包以及代币命令。"
 currentPage: "docs"
 docSlug: "wallet"
 pageH1: "钱包"
@@ -35,6 +35,8 @@ tier wallet id import alice ./seed   # store an existing 32-byte seed</code></pr
   <pre><code>tier wallet balance alice    # spendable coins, by asset
 tier wallet list alice       # every coin the wallet knows, with its status</code></pre>
   <p>
+    每枚币都带有一种资产：TIER、BYTE，或某人创建的代币（参见
+    <a href="/{{ lang }}/docs/assets/">资产与代币</a>），因此余额按资产分别显示。
     余额不是存储在网络中的一个数字，而是钱包持有的未花费币的集合，每枚币都附带创建它的证明。请备份钱包数据库及其
     密钥库（参见<a href="/{{ lang }}/docs/administration/#backups">备份</a>）。
   </p>
@@ -43,11 +45,15 @@ tier wallet list alice       # every coin the wallet knows, with its status</cod
 <section id="pay">
   <h2>付款</h2>
   <pre><code>tier wallet pay alice &lt;address&gt; &lt;amount&gt;
-tier wallet pay alice &lt;address&gt; &lt;amount&gt; --fee &lt;n&gt; --keep</code></pre>
+tier wallet pay alice &lt;address&gt; &lt;amount&gt; --asset &lt;asset&gt; --keep</code></pre>
   <p>
-    钱包选取足以覆盖金额和手续费的币，构建一笔向收款人付款并把找零退回给您的转账，再通过 <code>tierd</code>
+    除非 <code>--asset</code> 指定了其他资产（<code>BYTE</code> 或某个代币的地址），付款使用 TIER。金额以最小单位计：1 TIER 等于
+    10<sup>9</sup>。<code>--fee</code> 以 BYTE 附加手续费；手续费是可选的，由于目前尚未发行任何 BYTE，它为 0。
+  </p>
+  <p>
+    钱包选取足以覆盖金额的币，构建一笔向收款人付款并把找零退回给您的转账，再通过 <code>tierd</code>
     提交给验证者委员会。一旦委员会中权重合计超过三分之二的成员签署，转账即为最终，钱包随后把包含新币的包裹送达收款人。
-    <code>--keep</code> 还会把包裹留给收款人的存储者（keeper）。
+    <code>--keep</code> 还会把包裹留给收款人的存储者（keeper），在那里该币是公开的：任何人都能读取其所有者和金额。
   </p>
   <p>
     一笔转账可接受的输入币数量有限。如果一笔付款需要更多输入币，请先合并小额币：
@@ -123,6 +129,7 @@ tier wallet multisig run alice team --every 10       # stay on and execute appro
   <p>
     <code>executor release</code> 放弃该角色；<code>executor assign</code> 把它交给另一个签名者，需要达到阈值。
     <code>multisig consolidate</code> 让执行者合并小额币。
+    <code>propose</code> 和 <code>consolidate</code> 接受 <code>--asset</code>，用于 TIER 以外的币。
   </p>
 
   <h3>更换签名者</h3>
@@ -136,6 +143,23 @@ tier wallet multisig run alice team --every 10       # stay on and execute appro
     存储者保存多签的币、它已执行的付款部分以及签名者留下的包裹，因此签名者可以从网络恢复多签的状态：
   </p>
   <pre><code>tier wallet multisig sync alice team</code></pre>
+
+  <h3>代币权限</h3>
+  <p>
+    多签可以持有某个代币的铸造权限、冻结权限或更新权限。此时签名者的 <code>tier wallet asset</code> 命令会变成提案，在签名者批准达到阈值后生效。
+  </p>
+</section>
+
+<section id="tokens">
+  <h2>代币</h2>
+  <pre><code>tier wallet asset show &lt;asset&gt;            # what a token is and who controls it
+tier wallet asset create alice GOLD --decimals 6 --max-supply 1000000000000
+tier wallet asset mint alice &lt;asset&gt; &lt;address&gt; &lt;amount&gt;
+tier wallet asset burn alice &lt;asset&gt; &lt;amount&gt;
+tier wallet coin export alice &lt;coin-id&gt;   # the commit an issuer needs to seize a coin</code></pre>
+  <p>
+    代币的创建和管理（权限、冻结、暂停、没收）参见<a href="/{{ lang }}/docs/assets/">资产与代币</a>。
+  </p>
 </section>
 
 <section id="environment">

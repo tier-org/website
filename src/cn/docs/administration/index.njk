@@ -30,7 +30,7 @@ journalctl -u tierd -f</code></pre>
   <ul>
     <li><code>DynamicUser=yes</code>：由 systemd 分配的临时服务账户。</li>
     <li>持久状态位于 <code>/var/lib/tier</code>，权限 <code>0700</code>。使用动态用户时，systemd 实际将其存放在 <code>/var/lib/private/tier</code>，并链接为 <code>/var/lib/tier</code>。</li>
-    <li>运行时目录 <code>/run/tierd</code>，权限 <code>0750</code>，用于管理套接字和客户端套接字。</li>
+    <li>运行时目录 <code>/run/tierd</code>，权限 <code>0755</code>，用于管理套接字和客户端套接字：任何本地用户都可以访问客户端套接字，而管理套接字保持 <code>0660</code>。</li>
     <li>无任何 capability，<code>NoNewPrivileges</code>，系统只读（<code>ProtectSystem=strict</code>），无法访问主目录，私有的 <code>/tmp</code> 和设备。</li>
     <li>保护内核参数、模块、日志、控制组、时钟和主机名。</li>
     <li>仅允许 <code>AF_INET</code>、<code>AF_INET6</code> 和 <code>AF_UNIX</code> 套接字；不能创建新的命名空间，无 SUID/SGID，无可写可执行内存，仅允许原生系统调用，并过滤为 <code>@system-service</code>，排除 <code>@privileged</code> 和 <code>@resources</code>。</li>

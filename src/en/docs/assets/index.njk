@@ -1,0 +1,162 @@
+---
+layout: docs.njk
+title: "Assets and tokens - Tier Docs"
+description: "Assets on Tier: the TIER and BYTE tokens, tokens anyone can create, their authorities and capabilities, minting, freezing, seizing, burning, and asset addresses."
+currentPage: "docs"
+docSlug: "assets"
+pageH1: "Assets and tokens"
+---
+
+<p>
+  Every coin on Tier carries an asset: a kind of token. Two assets are built into the network,
+  TIER and BYTE, and anyone can create more with <code>tier wallet asset</code>. All assets move
+  the same way: wallets pay them, the validator committee confirms the transfers, and parcels
+  deliver them (see <a href="/{{ lang }}/docs/payments/">Payments</a>).
+</p>
+
+<section id="assets-and-coins">
+  <h2>Assets and coins</h2>
+  <ul>
+    <li>An <strong>asset</strong> is a kind of token: TIER, BYTE, or one someone created, with its ticker, decimals, and authorities.</li>
+    <li>A <strong>coin</strong> is one output of a transfer: one owner, one asset, one amount. It is spent once and in full; change goes to a new coin.</li>
+    <li>A <strong>balance</strong> is the sum of an owner's unspent coins of one asset. <code>tier wallet balance</code> shows it per asset.</li>
+  </ul>
+  <p>
+    Amounts are whole numbers of minimal units. An asset's <em>decimals</em> say how a minimal unit
+    relates to a display amount: with 9 decimals, 1 token is 10<sup>9</sup> minimal units. Commands
+    take and print minimal units.
+  </p>
+</section>
+
+<section id="tier">
+  <h2>TIER</h2>
+  <p>
+    TIER is the network's token, meant for validator staking and network governance.
+  </p>
+  <table>
+    <tbody>
+      <tr><td>Decimals</td><td>9</td></tr>
+      <tr><td>Supply</td><td>10<sup>9</sup> TIER (10<sup>18</sup> minimal units), fixed: all of it issued in the genesis, no further issuance</td></tr>
+      <tr><td>Genesis holder</td><td>The <code>foundation</code> multisig, 2 of 4</td></tr>
+      <tr><td>Authorities</td><td>None</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <code>tier wallet pay</code> pays TIER unless <code>--asset</code> names another asset.
+  </p>
+</section>
+
+<section id="byte">
+  <h2>BYTE</h2>
+  <p>
+    BYTE is the asset transaction fees are paid in. A fee is optional and validators require none.
+    No BYTE has been issued yet, so every fee today is 0, and a payment of any other asset takes
+    fee 0.
+  </p>
+  <table>
+    <tbody>
+      <tr><td>Decimals</td><td>0</td></tr>
+      <tr><td>Supply</td><td>Nothing issued in the genesis, no supply cap</td></tr>
+      <tr><td>Authorities</td><td>None</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="create">
+  <h2>Creating a token</h2>
+  <pre><code>tier wallet asset create alice GOLD --decimals 6 --name "Gold points" --max-supply 1000000000000
+tier wallet asset show &lt;asset&gt;</code></pre>
+  <p>
+    <code>create</code> registers the asset in the network's registry, run by the committee, and
+    prints its address. The ticker is 1 to 16 printable ASCII characters without spaces, the name
+    up to 64 bytes, the uri up to 256 characters; decimals are 0 to 18. Tickers are not unique:
+    an asset is identified by its address, not its ticker.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Option</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>--decimals &lt;n&gt;</code></td><td>Required; fixed for good.</td></tr>
+      <tr><td><code>--name</code>, <code>--uri</code>, <code>--metadata-hash</code></td><td>Description; the update authority can change it later, together with the ticker.</td></tr>
+      <tr><td><code>--max-supply &lt;n&gt;</code></td><td>Supply cap in minimal units; fixed for good. Without it, there is no cap.</td></tr>
+      <tr><td><code>--freezable</code></td><td>The freeze authority can freeze an owner: their coins of this asset can neither be spent nor received.</td></tr>
+      <tr><td><code>--seizable</code></td><td>The freeze authority can take a frozen owner's coins. Needs <code>--freezable</code>.</td></tr>
+      <tr><td><code>--pausable</code></td><td>The freeze authority can stop every transfer of the asset.</td></tr>
+      <tr><td><code>--mint-authority</code>, <code>--freeze-authority</code>, <code>--update-authority</code></td><td>Who holds each authority; by default the creator (freeze: only if the asset is freezable or pausable). <code>--update-authority none</code> fixes the description from the start.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Capabilities and the supply cap are fixed at creation, so holders can rely on them.
+  </p>
+</section>
+
+<section id="authorities">
+  <h2>Authorities</h2>
+  <p>
+    Each asset has three authorities, and each is held by a key (a wallet identity or a Tier
+    address) or by a <a href="/{{ lang }}/docs/wallet/#multisig">multisig</a>:
+  </p>
+  <ul>
+    <li><strong>Mint</strong> issues new units, up to the supply cap.</li>
+    <li><strong>Freeze</strong> freezes and thaws owners, pauses and unpauses the asset, and seizes frozen coins, as far as the asset's capabilities allow.</li>
+    <li><strong>Update</strong> changes the ticker, name, uri, and metadata hash.</li>
+  </ul>
+  <pre><code>tier wallet asset authority alice &lt;asset&gt; mint &lt;who&gt;        # hand it over
+tier wallet asset authority alice &lt;asset&gt; mint none --yes   # renounce it for good</code></pre>
+  <p>
+    A renounced authority can never be restored: renouncing the mint authority fixes the supply
+    at what has been minted. When an authority is a multisig, a signer's command becomes a
+    proposal, and it is applied once the other signers approve it with
+    <code>tier wallet multisig approve</code> at the threshold.
+  </p>
+</section>
+
+<section id="mint">
+  <h2>Minting and burning</h2>
+  <pre><code>tier wallet asset mint alice &lt;asset&gt; &lt;address&gt; &lt;amount&gt;
+tier wallet asset mint alice &lt;asset&gt; --csv mint.csv   # "&lt;address&gt;,&lt;amount&gt;" per line, up to 16
+tier wallet asset deliver alice &lt;asset&gt; &lt;nonce&gt;       # send a recorded mint that was not delivered
+tier wallet asset burn alice &lt;asset&gt; &lt;amount&gt;</code></pre>
+  <p>
+    A mint is first recorded in the registry, then delivered to its recipients as parcels, like a
+    payment. If delivery fails, the mint stays recorded and <code>deliver</code> sends it later.
+    <code>burn</code> sends coins to the burn address, which no one can spend from; the minted amount
+    does not go down when coins are burned.
+  </p>
+</section>
+
+<section id="freeze">
+  <h2>Freezing, pausing, and seizing</h2>
+  <pre><code>tier wallet asset freeze alice &lt;asset&gt; &lt;address&gt;
+tier wallet asset thaw alice &lt;asset&gt; &lt;address&gt;
+tier wallet asset pause alice &lt;asset&gt;
+tier wallet asset unpause alice &lt;asset&gt;
+tier wallet asset seize alice &lt;asset&gt; &lt;coin-id&gt;... --to &lt;address&gt; [--commit &lt;file&gt;]...</code></pre>
+  <p>
+    Validators refuse a transfer that spends from or pays to a frozen owner, and every transfer of a
+    paused asset. <code>seize</code> moves up to 16 coins of frozen owners to another address. To seize
+    a coin its wallet does not know, the authority needs the commit that created it; the holder's
+    wallet prints it with <code>tier wallet coin export &lt;label&gt; &lt;coin-id&gt;</code>.
+  </p>
+  <p>
+    Before holding a token, check what its issuer can do: <code>tier wallet asset show</code> lists
+    its capabilities, supply cap, minted amount, and authorities.
+  </p>
+</section>
+
+<section id="addresses">
+  <h2>Asset addresses</h2>
+  <p>
+    Commands name the built-in assets <code>TIER</code> and <code>BYTE</code>, in that exact case,
+    and any other asset by its address. A created asset's id is a hash of its creator's key and a
+    random seed, and its address is that id in bech32m with the implicit prefix <code>tiera</code>:
+    58 characters, and <code>tiera1...</code> is accepted too. See
+    <a href="/{{ lang }}/docs/addresses/#kinds">Addresses</a>.
+  </p>
+  <p>
+    Witnesses that run the registry serve every asset as JSON, built-ins first:
+    <code>GET /assets</code> and <code>GET /assets/&lt;asset address&gt;</code> (see
+    <a href="/{{ lang }}/docs/network/#witness-api">Witness API</a>).
+  </p>
+</section>

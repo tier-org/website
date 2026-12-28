@@ -23,6 +23,7 @@ pageH1: "Overview"
     <li><code>tier</code> is the user client: a terminal messenger (<code>tier messenger</code>) and a wallet (<code>tier wallet</code>), each with its own identities. Keys stay with the client; nodes only carry sealed messages.</li>
     <li>A message for an offline recipient waits in the mailbox of the recipient's node, or with keepers for up to 30 days, until the recipient's client connects.</li>
     <li>Payments: transfers are confirmed by the validator committee named in the network's genesis, without blocks. The wallet pays, receives, and keeps coins; multisig wallets pay out after a threshold of signer approvals.</li>
+    <li>Assets: TIER, the network's token, BYTE, the fee asset, and tokens anyone can create, with mint, freeze, and update authorities held by a key or a multisig (see <a href="/{{ lang }}/docs/assets/">Assets and tokens</a>).</li>
     <li>Keepers, validators of the committee, store data for others: multisig coins and parcels, and messages for offline recipients.</li>
     <li><code>tier-agent</code> sends and collects best-effort host telemetry.</li>
   </ul>

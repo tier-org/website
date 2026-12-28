@@ -1,14 +1,15 @@
 ---
 layout: base.njk
 title: "Wallet - Tier"
-description: "Tier Wallet is a terminal wallet for Tier coins: keys kept on your side, payments final when the validator committee certifies them, multisig wallets, and payments that reach offline recipients."
+description: "Tier Wallet is a terminal wallet for TIER and other tokens: keys kept on your side, payments final when the validator committee certifies them, multisig wallets, and payments that reach offline recipients."
 currentPage: "wallet"
 ---
 
 <h1>Wallet</h1>
 <p class="project-description">
-  Tier Wallet is a terminal wallet for Tier coins. It holds coins, pays
-  other Tier addresses, takes in payments, and runs shared multisig
+  Tier Wallet is a terminal wallet for TIER, the network's token, and
+  for tokens anyone can create. It holds coins, pays other Tier
+  addresses, takes in payments, issues tokens, and runs shared multisig
   wallets. It is part of the <code>tier</code> client, next to the
   messenger.
 </p>
@@ -73,6 +74,25 @@ tier wallet multisig approve bob team &lt;id&gt;</code></pre>
 </section>
 
 <section>
+  <h2>Tokens</h2>
+  <p>
+    TIER is the network's token, meant for validator staking and network
+    governance. Its supply is fixed at 10<sup>9</sup> TIER, all of it issued
+    in the genesis. Fees are paid in BYTE, a second built-in asset; a fee is
+    optional, and today every fee is 0.
+  </p>
+  <p>
+    Anyone can create a token: a ticker, decimals, an optional supply cap,
+    and authorities to mint, freeze, and update it, held by a key or a
+    multisig, handed over or renounced for good. Before holding a token,
+    check what its issuer can do with <code>tier wallet asset show</code>.
+  </p>
+  <pre><code>tier wallet asset create alice GOLD --decimals 6 --max-supply 1000000000000
+tier wallet asset mint alice &lt;asset&gt; &lt;address&gt; &lt;amount&gt;
+tier wallet pay alice &lt;address&gt; &lt;amount&gt; --asset &lt;asset&gt;</code></pre>
+</section>
+
+<section>
   <h2>Status</h2>
   <p>
     This is the first, transparent stage of Tier payments: amounts and
@@ -83,6 +103,7 @@ tier wallet multisig approve bob team &lt;id&gt;</code></pre>
   <p>
     Full documentation: <a href="/en/docs/wallet/">Wallet</a>,
     <a href="/en/docs/payments/">Payments</a>,
+    <a href="/en/docs/assets/">Assets and tokens</a>,
     <a href="/en/docs/addresses/">Addresses</a>.
   </p>
 </section>

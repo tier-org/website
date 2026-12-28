@@ -4,9 +4,9 @@ eleventyExcludeFromCollections: true
 ---
 # Tier
 
-> Tier is an open-source peer-to-peer network, written in C++, for end-to-end encrypted messaging and payments, with telemetry and data transfer as further applications. It has no blockchain and no global ledger: nodes deliver sealed messages, and payments are final when a validator committee certifies them. Messaging (also to offline recipients), transparent payments, multisig wallets, and telemetry work today on mainnet. Zero-knowledge payments, paid network roles, and decentralized computing are designed but not implemented yet.
+> Tier is an open-source peer-to-peer network, written in C++, for end-to-end encrypted messaging and payments in its TIER token and user-created tokens, with telemetry and data transfer as further applications. It has no blockchain and no global ledger: nodes deliver sealed messages, and payments are final when a validator committee certifies them. Messaging (also to offline recipients), transparent payments, multisig wallets, and telemetry work today on mainnet. Zero-knowledge payments, paid network roles, and decentralized computing are designed but not implemented yet.
 
-The full English documentation as one plain-text file: {{ site.url }}/llms-full.txt. Source code: https://github.com/tier-org/tier-core (Apache License 2.0). Current release line: tierd 0.8. Contact: hello@tier.org.
+The full English documentation as one plain-text file: {{ site.url }}/llms-full.txt. Source code: https://github.com/tier-org/tier-core (Apache License 2.0). Current release: tierd 0.8.11. Contact: hello@tier.org.
 
 ## What works today
 
@@ -15,6 +15,7 @@ The full English documentation as one plain-text file: {{ site.url }}/llms-full.
 - `tier`, the user client: `tier messenger` (keyboard-driven terminal messenger) and `tier wallet` (coins and multisig wallets). Keys stay with the client in `~/.tier`, encrypted with a passphrase; the node never holds them.
 - Offline delivery: a message for an offline recipient waits in the mailbox of the recipient's node, or with keepers for up to 30 days, until the recipient's client connects.
 - Payments, first stage: transparent coins held by their owners, confirmed by the validator committee named in the network's genesis, without blocks. Multisig wallets pay out after a threshold of signer approvals.
+- Assets: every coin carries an asset. TIER is the network's token, meant for validator staking and network governance. BYTE is the asset fees are paid in. Anyone can create a token with `tier wallet asset create`, with mint, freeze, and update authorities held by a key or a multisig.
 - Keepers (committee validators) store multisig coins, parcels, and messages for offline recipients; each record is kept by 7 keepers.
 - `tier-agent`: best-effort host telemetry from agents to a collector, with an optional local web dashboard.
 - Public validator registry and witnesses that check validator reachability once a minute, shown on https://explorer.tier.org/.
@@ -33,9 +34,14 @@ The full English documentation as one plain-text file: {{ site.url }}/llms-full.
 - Node identity: an Ed25519 key in `/var/lib/tier/node_key`; the node (peer) ID is the SHA-256 of the public key, 64 hex characters.
 - Client address: the Ed25519 public key of a `tier` identity in bech32m form, 58 characters, with the implicit prefix `tier` folded into the checksum (`tier1...` is the same address with a visible prefix). Multisig addresses use the implicit prefix `tierm`, so they cannot be confused with personal addresses.
 - Message encryption suites: `classical` (X25519), `hybrid` (X25519 + ML-KEM-768, default), `pq` (ML-KEM-768); each with HKDF-SHA256 and ChaCha20-Poly1305, signed with Ed25519. No ratchet: messages are sealed to long-term keys.
-- Finality: a transfer is final once committee members holding more than two thirds of the committee's weight have signed it. On mainnet the committee has 4 members of equal weight and tolerates 1 faulty member. All genesis coins belong to the 2-of-4 `foundation` multisig.
+- TIER: 9 decimals, fixed supply of 10^9 TIER (10^18 minimal units), all issued in the genesis to the 2-of-4 `foundation` multisig, no authorities. `tier wallet pay` pays TIER unless `--asset` names another asset.
+- BYTE: 0 decimals, nothing issued yet, no supply cap. Fees are optional, paid in BYTE, and 0 today.
+- Created tokens: ticker 1-16 characters (not unique), 0-18 decimals, optional supply cap, optional capabilities fixed at creation: `freezable`, `seizable` (needs freezable), `pausable`. Authorities can be handed over or renounced for good (`none`). Mints go to up to 16 recipients at a time; `burn` sends coins to an unspendable address. Check a token with `tier wallet asset show <asset>` before holding it: a freeze authority of a seizable token can take frozen owners' coins.
+- Asset addresses: built-ins are named `TIER` and `BYTE`; a created asset is named by its address, the asset id in bech32m with the implicit prefix `tiera` (58 characters).
+- Finality: a transfer is final once committee members holding more than two thirds of the committee's weight have signed it. On mainnet the committee has 4 members of equal weight and tolerates 1 faulty member. All genesis coins (the whole TIER supply) belong to the 2-of-4 `foundation` multisig.
 - Roles: `client` (default edge node, works behind NAT, no open port), `communicator`, `validator`, `keeper`, `transmitter`, `witness`. Presets: `client`, `validator` (client + validator + keeper + transmitter + communicator). A role in configuration grants no payment authority; only the genesis committee signs transfers.
-- Ports and sockets: UDP 7777 (must be reachable only for infrastructure roles); admin socket `/run/tierd/tierd.sock` for `tierctl` and `tier-agent`; client gateway `/run/tierd/client.sock` for `tier`.
+- Ports and sockets: UDP 7777 (must be reachable only for infrastructure roles); admin socket `/run/tierd/tierd.sock` (root and the service only) for `tierctl` and `tier-agent`; client gateway `/run/tierd/client.sock` (any local user) for `tier`.
+- Witness HTTP API (JSON): `/status` (node probes), `/coins/spent` (committee validators), `/coins/unspent` (keepers), `/assets` and `/assets/<asset address>` (registry).
 - Networks are isolated: the network name is part of the TLS handshake and of every signed record.
 
 ## Quick start
@@ -55,6 +61,8 @@ tier wallet id new alice
 tier wallet balance alice
 tier wallet pay alice <address> <amount>
 tier wallet receive alice --follow
+tier wallet asset show <asset>
+tier wallet asset create alice GOLD --decimals 6
 
 # back up keys, configs, and wallets
 sudo tierctl backup
@@ -65,6 +73,8 @@ Validators: Ubuntu 24.04, public IP without NAT, UDP 7777 open, automatic update
 ## Common misconceptions
 
 - Tier is not a blockchain and has no global ledger or blocks. A balance is the set of coins a wallet holds, not a number stored by the network.
+- Tickers are not unique: identify a token by its `tiera` address, never by its ticker alone.
+- Fees are not required: they are optional, paid in BYTE, and 0 today.
 - Payments are not private yet: zero-knowledge payments are the next stage, not the current one.
 - Setting `preset = "validator"` does not make a node a payment validator; only membership in the genesis committee does.
 - The network does not store messages permanently: a node mailbox or keepers hold a sealed message only until it is delivered, at most 30 days.

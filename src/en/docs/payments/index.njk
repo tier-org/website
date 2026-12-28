@@ -18,8 +18,9 @@ pageH1: "Payments"
 <section id="coins">
   <h2>Coins</h2>
   <ul>
-    <li>A coin is an object held by its owner: an amount, an asset, an owner, and the certified transfer that created it.</li>
-    <li>A balance is the set of unspent coins a wallet holds. The network keeps no table of balances.</li>
+    <li>A coin is an object held by its owner: an amount, an asset, an owner, and the certified transfer that created it. The asset is TIER, BYTE, or a token someone created (see <a href="/{{ lang }}/docs/assets/">Assets and tokens</a>).</li>
+    <li>A balance is the set of unspent coins of one asset a wallet holds. The network keeps no table of balances.</li>
+    <li>A fee is optional and paid in BYTE. No BYTE has been issued yet, so every fee today is 0.</li>
     <li>The model is UTXO-like. A transfer consumes its input coins entirely and creates new ones, including the change back to the sender.</li>
     <li>An owner is a key (the SHA-256 of an Ed25519 public key) or a module, such as a multisig.</li>
   </ul>
@@ -83,8 +84,10 @@ pageH1: "Payments"
   <h2>Issuance</h2>
   <p>
     The genesis file is public: it names the committee, the multisig modules, and the genesis
-    coins. On mainnet all genesis coins belong to the <code>foundation</code> multisig. Ordinary
-    wallets receive coins only by transfer.
+    coins. On mainnet the genesis issues the whole supply of TIER, 10<sup>9</sup> TIER, to the
+    <code>foundation</code> multisig. Ordinary wallets receive coins only by transfer. Other tokens
+    are issued by their mint authorities through the asset registry (see
+    <a href="/{{ lang }}/docs/assets/#mint">Minting and burning</a>).
   </p>
 </section>
 

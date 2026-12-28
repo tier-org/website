@@ -25,14 +25,16 @@ pageH1: "Addresses"
       <tr><td>Client address</td><td>The Ed25519 public key itself</td><td><code>tier</code></td><td><code>tier messenger</code> and <code>tier wallet</code> identities: what you share to receive messages and payments.</td></tr>
       <tr><td>ID address</td><td>The SHA-256 of an Ed25519 public key (see <a href="/{{ lang }}/docs/identity/#ids">IDs</a>)</td><td><code>tier</code></td><td>Node and hosted-user IDs: <code>tier-agent</code>, <code>tier-vanity</code>.</td></tr>
       <tr><td>Multisig address</td><td>The multisig module's address</td><td><code>tierm</code></td><td><code>tier wallet multisig</code>.</td></tr>
+      <tr><td>Asset address</td><td>The asset's id: a hash of its creator's key and a seed</td><td><code>tiera</code></td><td>Tokens created with <code>tier wallet asset</code> (see <a href="/{{ lang }}/docs/assets/#addresses">Asset addresses</a>). The built-in assets are named <code>TIER</code> and <code>BYTE</code>.</td></tr>
     </tbody>
   </table>
   <p>
     Client and ID addresses share the prefix and look alike, but they encode different bytes: a key
     and its hash. A multisig address is checksummed under <code>tierm</code>, so it never verifies as
     a personal address or the other way round, and paying a multisig cannot be confused with paying
-    a person. It is printed without a visible prefix, like the others, so every address has 58
-    characters; the <code>tierm1</code>-prefixed form is also accepted.
+    a person. An asset address is checksummed under <code>tiera</code> in the same way. Both are
+    printed without a visible prefix, like the others, so every address has 58 characters; the
+    <code>tierm1</code>- and <code>tiera1</code>-prefixed forms are also accepted.
   </p>
 </section>
 

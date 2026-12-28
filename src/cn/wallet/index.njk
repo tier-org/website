@@ -1,13 +1,13 @@
 ---
 layout: base.njk
 title: "钱包 - Tier"
-description: "Tier Wallet 是 Tier 币的终端钱包：密钥保留在您这一侧，付款经验证者委员会认证即为最终，支持多签钱包，并可向离线接收方付款。"
+description: "Tier Wallet 是 TIER 及其他代币的终端钱包：密钥保留在您这一侧，付款经验证者委员会认证即为最终，支持多签钱包，并可向离线接收方付款。"
 currentPage: "wallet"
 ---
 
 <h1>钱包</h1>
 <p class="project-description">
-  Tier Wallet 是 Tier 币的终端钱包。它持有币、向其他 Tier 地址付款、接收付款，并运行共享的多签钱包。它与即时通讯工具一起，是
+  Tier Wallet 是 TIER（网络的代币）以及任何人都可创建的代币的终端钱包。它持有币、向其他 Tier 地址付款、接收付款、发行代币，并运行共享的多签钱包。它与即时通讯工具一起，是
   <code>tier</code> 客户端的一部分。
 </p>
 
@@ -54,6 +54,21 @@ tier wallet multisig approve bob team &lt;id&gt;</code></pre>
 </section>
 
 <section>
+  <h2>代币</h2>
+  <p>
+    TIER 是网络的代币，用于验证者质押和网络治理。其供应量固定为 10<sup>9</sup> TIER，全部在创世中发行。手续费以第二种内置资产
+    BYTE 支付；手续费是可选的，目前所有手续费都是 0。
+  </p>
+  <p>
+    任何人都可以创建代币：代码、小数位数、可选的供应上限，以及铸造、冻结和更新它的权限；这些权限由一个密钥或一个多签持有，可以移交，也可以永久放弃。持有某个代币之前，先用
+    <code>tier wallet asset show</code> 查看其发行方能做什么。
+  </p>
+  <pre><code>tier wallet asset create alice GOLD --decimals 6 --max-supply 1000000000000
+tier wallet asset mint alice &lt;asset&gt; &lt;address&gt; &lt;amount&gt;
+tier wallet pay alice &lt;address&gt; &lt;amount&gt; --asset &lt;asset&gt;</code></pre>
+</section>
+
+<section>
   <h2>状态</h2>
   <p>
     这是 Tier 支付的第一个透明阶段：任何看到转账的人都能看到金额和地址。隐藏金额和接收方、使用零知识证明，是下一个阶段；参见
@@ -62,6 +77,7 @@ tier wallet multisig approve bob team &lt;id&gt;</code></pre>
   <p>
     完整文档：<a href="/cn/docs/wallet/">钱包</a>、
     <a href="/cn/docs/payments/">支付</a>、
+    <a href="/cn/docs/assets/">资产与代币</a>、
     <a href="/cn/docs/addresses/">地址</a>。
   </p>
 </section>
