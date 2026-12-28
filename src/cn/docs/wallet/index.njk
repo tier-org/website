@@ -92,7 +92,7 @@ tier wallet receive alice --follow     # stay on and take in payments as they ar
   <h2>多签钱包</h2>
   <p>
     多签持有的币只有在达到阈值数量的签名者批准后才会付出。它在网络中注册，签名者集合变化时其地址保持不变。网络的
-    创世文件已经定义了一个多签 <code>foundation</code>：持有创世发行量的 2-of-4 多签。
+    创世文件已经定义了一个多签 <code>foundation</code>：持有创世发行量的多签。
   </p>
   <pre><code># create one with you as a signer, 2 of 3
 tier wallet multisig create alice team --threshold 2 --member alice --member &lt;address&gt; --member &lt;address&gt;
