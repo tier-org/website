@@ -36,9 +36,8 @@ pageH1: "Payments"
   </ol>
   <p>
     The committee is committee 0 in the network's genesis file, shipped in the package as
-    <code>/usr/share/tier/genesis/mainnet.json</code>. On mainnet it has four members of equal
-    weight, run by the foundation; a network of <code>3f + 1</code> members tolerates
-    <code>f</code> faulty ones, so four tolerate one. Validators outside the committee keep the
+    <code>/usr/share/tier/genesis/mainnet.json</code>. On mainnet it is run by the foundation. A
+    committee of <code>3f + 1</code> members of equal weight tolerates <code>f</code> faulty ones. Validators outside the committee keep the
     network running but do not vote; see <a href="/{{ lang }}/docs/validator/">Run a validator</a>.
   </p>
   <p>
@@ -95,7 +94,7 @@ pageH1: "Payments"
   <h2>Not yet implemented</h2>
   <ul>
     <li>Hidden amounts and recipients, nullifiers, and zero-knowledge proofs.</li>
-    <li>Committee changes beyond genesis, stake, and deposits for validators.</li>
+    <li>Committee changes beyond genesis and deposits for validators.</li>
     <li>Block relay (the <code>transmitter</code> role).</li>
   </ul>
   <p>See <a href="/{{ lang }}/docs/zk-payments/#stages">Stages</a>.</p>

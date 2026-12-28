@@ -4,15 +4,15 @@ eleventyExcludeFromCollections: true
 ---
 # Tier
 
-> Tier is an open-source peer-to-peer network, written in C++, for end-to-end encrypted messaging and payments in its TIER token and user-created tokens, with telemetry and data transfer as further applications. It has no blockchain and no global ledger: nodes deliver sealed messages, and payments are final when a validator committee certifies them. Messaging (also to offline recipients), transparent payments, multisig wallets, and telemetry work today on mainnet. Zero-knowledge payments, paid network roles, and decentralized computing are designed but not implemented yet.
+> Tier is an open-source peer-to-peer network, written in C++, for end-to-end encrypted messaging and payments in its TIER token and user-created tokens, with telemetry and data transfer as further applications. It has no blockchain and no global ledger: nodes deliver sealed messages, and payments are final when a validator committee certifies them. Messaging (also to offline recipients), transparent payments, user-created tokens, multisig wallets, and telemetry work today on mainnet. Zero-knowledge payments, paid network roles, and decentralized computing are designed but not implemented yet.
 
-The full English documentation as one plain-text file: {{ site.url }}/llms-full.txt. Source code: https://github.com/tier-org/tier-core (Apache License 2.0). Current release: tierd 0.8.11. Contact: hello@tier.org.
+The full English documentation as one plain-text file: {{ site.url }}/llms-full.txt. Source code: https://github.com/tier-org/tier-core (Apache License 2.0). Current release line: tierd 0.8. Contact: hello@tier.org.
 
 ## What works today
 
 - `tierd`, the node daemon, joins a network (default `mainnet`) and maintains peer discovery over QUIC with TLS 1.3, using hybrid post-quantum key exchange (X25519 + ML-KEM-768).
 - End-to-end encrypted messages. Communicators help clients find each other, coordinate NAT hole punching, and relay sealed messages when no direct path works; they never see plaintext.
-- `tier`, the user client: `tier messenger` (keyboard-driven terminal messenger) and `tier wallet` (coins and multisig wallets). Keys stay with the client in `~/.tier`, encrypted with a passphrase; the node never holds them.
+- `tier`, the user client: `tier messenger` (keyboard-driven terminal messenger) and `tier wallet` (TIER and other tokens, token issuance, multisig wallets). Keys stay with the client in `~/.tier`, encrypted with a passphrase; the node never holds them.
 - Offline delivery: a message for an offline recipient waits in the mailbox of the recipient's node, or with keepers for up to 30 days, until the recipient's client connects.
 - Payments, first stage: transparent coins held by their owners, confirmed by the validator committee named in the network's genesis, without blocks. Multisig wallets pay out after a threshold of signer approvals.
 - Assets: every coin carries an asset. TIER is the network's token, meant for validator staking and network governance. BYTE is the asset fees are paid in. Anyone can create a token with `tier wallet asset create`, with mint, freeze, and update authorities held by a key or a multisig.
@@ -23,7 +23,7 @@ The full English documentation as one plain-text file: {{ site.url }}/llms-full.
 ## Not implemented yet
 
 - Zero-knowledge payments: hidden amounts and recipients, nullifiers, recursive proofs. Today amounts are visible to whoever sees a transfer.
-- Committee changes beyond genesis, stake, validator deposits, and payouts to validators. The mainnet committee is fixed at genesis and run by the foundation.
+- Committee changes beyond genesis, validator deposits, and payouts to validators. The mainnet committee is fixed at genesis and run by the foundation.
 - Block relay (the `transmitter` role), paid network roles, decentralized computing, the planned general-purpose blockchain, and the SDK.
 - Telemetry is online-only: samples sent while the collector is unavailable are lost.
 - No graphical or mobile client: `tier` is a terminal application for Linux.
@@ -38,7 +38,7 @@ The full English documentation as one plain-text file: {{ site.url }}/llms-full.
 - BYTE: 0 decimals, nothing issued yet, no supply cap. Fees are optional, paid in BYTE, and 0 today.
 - Created tokens: ticker 1-16 characters (not unique), 0-18 decimals, optional supply cap, optional capabilities fixed at creation: `freezable`, `seizable` (needs freezable), `pausable`. Authorities can be handed over or renounced for good (`none`). Mints go to up to 16 recipients at a time; `burn` sends coins to an unspendable address. Check a token with `tier wallet asset show <asset>` before holding it: a freeze authority of a seizable token can take frozen owners' coins.
 - Asset addresses: built-ins are named `TIER` and `BYTE`; a created asset is named by its address, the asset id in bech32m with the implicit prefix `tiera` (58 characters).
-- Finality: a transfer is final once committee members holding more than two thirds of the committee's weight have signed it. On mainnet the committee has 4 members of equal weight and tolerates 1 faulty member. All genesis coins (the whole TIER supply) belong to the `foundation` multisig.
+- Finality: a transfer is final once committee members holding more than two thirds of the committee's weight have signed it.  On mainnet the committee is run by the foundation and keeps working while fewer than a third of its weight fails. All genesis coins (the whole TIER supply) belong to the `foundation` multisig.
 - Roles: `client` (default edge node, works behind NAT, no open port), `communicator`, `validator`, `keeper`, `transmitter`, `witness`. Presets: `client`, `validator` (client + validator + keeper + transmitter + communicator). A role in configuration grants no payment authority; only the genesis committee signs transfers.
 - Ports and sockets: UDP 7777 (must be reachable only for infrastructure roles); admin socket `/run/tierd/tierd.sock` (root and the service only) for `tierctl` and `tier-agent`; client gateway `/run/tierd/client.sock` (any local user) for `tier`.
 - Witness HTTP API (JSON): `/status` (node probes), `/coins/spent` (committee validators), `/coins/unspent` (keepers), `/assets` and `/assets/<asset address>` (registry).
